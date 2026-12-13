@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#60B5FF" />
+  <title>まなしゅー — ふやして突破！群衆ランナー</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="stage">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- HUD（プレイ中のみ表示） -->
+      <div id="hud" class="hidden">
+        <div class="hud-top">
+          <div class="progress">
+            <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+            <div id="progress-text" class="progress-text">1 / 10</div>
+            <div class="boss-icon" aria-hidden="true">👹</div>
+          </div>
+          <div id="combo" class="combo hidden"></div>
+        </div>
+        <div id="question-card" class="question-card hidden">
+          <div class="q-badges">
+            <span id="q-subject" class="q-subject"></span>
+            <span id="q-hard" class="q-hard hidden">⚡チャレンジ ×2！</span>
+          </div>
+          <div id="q-prompt" class="q-prompt"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- タイトル -->
+    <section id="title-screen" class="screen">
+      <div class="panel title-panel">
+        <h1 class="logo">まなしゅー</h1>
+        <p class="subtitle">ふやして突破！群衆ランナー</p>
+        <div class="select-block">
+          <div id="course-buttons" class="course-buttons"></div>
+          <div id="genre-chips" class="genre-chips"></div>
+        </div>
+        <button id="start-btn" class="btn btn-primary btn-big" type="button">スタート！</button>
+      </div>
+    </section>
+
+    <!-- リザルト -->
+    <section id="result-screen" class="screen hidden">
+      <div class="result-scroll">
+        <div class="panel result-panel">
+          <div id="result-headline" class="result-headline"></div>
+          <div class="result-summary">
+            <div id="result-rank" class="rank-badge">C</div>
+            <dl class="stats">
+              <div><dt>のこり人数</dt><dd id="stat-remaining">0</dd></div>
+              <div><dt>正答率</dt><dd id="stat-accuracy">0%</dd></div>
+              <div><dt>最大コンボ</dt><dd id="stat-combo">0</dd></div>
+            </dl>
+          </div>
+          <h2 class="block-title">前回からの変化</h2>
+          <div id="result-changes" class="changes"></div>
+          <h2 class="block-title">おしかった問題メモ</h2>
+          <div id="result-memo" class="memo"></div>
+        </div>
+      </div>
+      <div class="result-actions">
+        <button id="retry-btn" class="btn btn-primary" type="button">もう1回あそぶ</button>
+        <button id="back-btn" class="btn btn-secondary" type="button">コースをえらぶ</button>
+      </div>
+    </section>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
