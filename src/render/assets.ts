@@ -27,6 +27,8 @@ const BOSS_ATK_FILES: Record<BossVisualKind, string> = {
 const MOB_FILES = ['mob-lv1', 'mob-lv2', 'mob-lv3', 'mob-lv4'] as const;
 const GATE_FILES = { blue: 'gate-blue', orange: 'gate-orange', gold: 'gate-gold' } as const;
 const LEADER_FILE = 'leader-hero'; // 先頭の別格勇者リーダー（読込前・失敗時は Canvas 仮ビジュアル）
+const GIMMICK_KINDS = ['guard', 'barricade', 'barrel', 'shield'] as const;
+export type GimmickSpriteKind = (typeof GIMMICK_KINDS)[number];
 export type GateSpriteKind = keyof typeof GATE_FILES;
 
 const images = new Map<string, HTMLImageElement | 'loading' | 'failed'>();
@@ -76,6 +78,10 @@ export const getMobImage = (level: number, world = getRenderTheme().assetDir): H
 export const getGateImage = (kind: GateSpriteKind, world = getRenderTheme().assetDir): HTMLImageElement | null =>
   getImage(world, GATE_FILES[kind]);
 
+/** 道中ギミック素材（barrel / shield は未配置でも null → Canvas 描画） */
+export const getGimmickImage = (kind: GimmickSpriteKind, world = getRenderTheme().assetDir): HTMLImageElement | null =>
+  getImage(world, `gimmick-${kind}`);
+
 /** 先頭リーダースプライト（未読込・未配置は null → Canvas 仮描画） */
 export const getLeaderImage = (world = getRenderTheme().assetDir): HTMLImageElement | null => getImage(world, LEADER_FILE);
 
@@ -88,6 +94,7 @@ export function preloadAssets(world = getRenderTheme().assetDir, timeoutMs = 400
     load(world, LEADER_FILE),
     ...MOB_FILES.map((n) => load(world, n)),
     ...Object.values(GATE_FILES).map((n) => load(world, n)),
+    ...GIMMICK_KINDS.map((k) => load(world, `gimmick-${k}`)),
   ]).then(() => undefined);
   const timeout = new Promise<void>((r) => setTimeout(r, timeoutMs));
   return Promise.race([all, timeout]);

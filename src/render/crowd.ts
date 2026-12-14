@@ -264,6 +264,46 @@ export function drawCrowd(
   }
 }
 
+/** 盾バリア: 群衆＋リーダーを囲む青い光のリング（リーダー・バッジは隠さない低アルファ）。shown 省略時は小集団サイズ */
+export function drawShieldBarrier(
+  ctx: CanvasRenderingContext2D,
+  v: View,
+  x: number,
+  y: number,
+  scale: number,
+  time: number,
+  strength = 1,
+  shown = 12,
+): void {
+  if (strength <= 0) return;
+  const { sz } = layout(v, scale, Math.min(MAX_DRAWN, Math.max(1, shown)));
+  const rx = crowdRadiusX(v, scale, shown) + sz * 1.1;
+  const ry = Math.max(sz * 2.2, crowdRadiusY(v, scale, shown) + sz * 3.4);
+  const cy = y - sz * 1.4;
+  const pulse = 0.5 + 0.5 * Math.sin(time * 5);
+  const a = Math.min(1, strength);
+  ctx.save();
+  const g = ctx.createRadialGradient(x, cy, Math.min(rx, ry) * 0.5, x, cy, Math.max(rx, ry));
+  g.addColorStop(0, 'rgba(125,211,252,0)');
+  g.addColorStop(1, `rgba(56,189,248,${(0.16 + 0.08 * pulse) * a})`);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(x, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = Math.max(2, sz * (0.2 + 0.08 * pulse));
+  ctx.strokeStyle = `rgba(186,230,253,${(0.55 + 0.3 * pulse) * a})`;
+  ctx.shadowColor = '#38BDF8';
+  ctx.shadowBlur = sz * 0.9;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = `rgba(255,255,255,${0.8 * a})`;
+  for (let i = 0; i < 4; i++) {
+    const t = time * 1.2 + (i * Math.PI) / 2;
+    sparkle(ctx, x + Math.cos(t) * rx, cy + Math.sin(t) * ry, sz * (0.28 + 0.12 * Math.sin(time * 8 + i)));
+  }
+  ctx.restore();
+}
+
 /** バッジ中心の y（演出の支点用。drawBadge と同じ計算） */
 export function badgeCenterY(v: View, y: number, scale: number, shown: number, pop: number): number {
   const k = (1 + 0.3 * pop) * Math.max(0.7, scale);
