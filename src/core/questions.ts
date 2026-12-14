@@ -1,10 +1,11 @@
 // 出題セットの組み立て（純粋 TS）。
 import type { CourseId, Difficulty, GateQuestion, Question, QuestionBank, Rng, SubjectDef } from './types';
-import { GATE_COUNT, HARD_GATE_INDEXES, MIX_GENRE } from './types';
+import { GATE_COUNT, HARD_GATE_INDEXES } from './types';
 
 /** ⚡弱点突きゲートの位置（道中の hard） */
 const BONUS_GATE_INDEXES: readonly number[] = [3, 6];
 import { pickOne, shuffle } from './rng';
+import { splitGenre } from './genreSel';
 import { generateMathQuestion } from './generator';
 import { COURSES } from '../data/courses';
 import { FUN_BANK, isFunGenre } from '../data/fun';
@@ -41,12 +42,15 @@ export function buildQuestionSet(
 ): GateQuestion[] {
   const def = COURSES[course];
   const allSubjects = def.subjects;
-  const weak: SubjectDef | undefined =
-    genre === MIX_GENRE
-      ? undefined
-      : (allSubjects.find((s) => s.id === genre) ??
-        (isFunGenre(genre) ? { id: genre, generated: false } : undefined));
-  const focus = focusMode && weak !== undefined;
+  // 弱点は複数選択可（'a+b'）。お遊び分野も同じ並びで混ぜられる。無効な ID は無視（全部無効＝ぜんぶ弱点）
+  const weakList: SubjectDef[] = shuffle(
+    splitGenre(genre).flatMap((id): SubjectDef[] => {
+      const s = allSubjects.find((x) => x.id === id) ?? (isFunGenre(id) ? { id, generated: false } : undefined);
+      return s ? [s] : [];
+    }),
+    rng,
+  );
+  const focus = focusMode && weakList.length > 0;
   const subjects = allSubjects;
   const generatedSubject = allSubjects.find((s) => s.generated);
 
@@ -77,7 +81,11 @@ export function buildQuestionSet(
   for (let i = 0; i < GATE_COUNT; i++) {
     const diff: Difficulty = HARD_GATE_INDEXES.includes(i) ? 'hard' : 'normal';
     // ⚡弱点突きゲート（index 3, 6）だけは弱点教科を狙い撃ち。他は全教科ミックス
-    const subject = weak && (focus || BONUS_GATE_INDEXES.includes(i)) ? weak : order[i];
+    const bonusSlot = BONUS_GATE_INDEXES.indexOf(i);
+    const subject =
+      weakList.length > 0 && (focus || bonusSlot >= 0)
+        ? weakList[(focus ? i : bonusSlot) % weakList.length]
+        : order[i];
     let q: Question | null = null;
     if (subject.generated) {
       q = gen(diff);

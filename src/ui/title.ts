@@ -1,5 +1,6 @@
 import { COURSES, COURSE_ORDER } from '../data/courses';
-import { GENRE_LABELS } from '../data/genres';
+import { GENRE_LABELS, genreLabel as genreLabel2 } from '../data/genres';
+import { joinGenre, splitGenre } from '../core/genreSel';
 import { ALL_STAGES } from '../data/worlds';
 import {
   SAVE_SLOT_COUNT,
@@ -35,6 +36,8 @@ export interface TitleOptions {
 }
 
 export function genreLabel(course: CourseId, genre: string): { label: string; hint?: string } {
+  const ids = splitGenre(genre);
+  if (ids.length > 1) return { label: ids.map((g) => genreLabel2(course, g)).join('・') };
   const def = GENRE_LABELS[course]?.[genre];
   if (def) return def;
   return { label: genre === MIX_GENRE ? 'ぜんぶ' : genre };
@@ -59,7 +62,6 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   const chipBox = document.getElementById('genre-chips') as HTMLElement;
   const funBox = document.getElementById('fun-chips') as HTMLElement;
   const focusBtn = document.getElementById('focus-toggle') as HTMLButtonElement;
-  const focusNote = document.getElementById('focus-note') as HTMLElement;
   const playerBtn = document.getElementById('player-btn') as HTMLButtonElement;
   const playerNameEl = document.getElementById('player-name') as HTMLElement;
   const playersModal = document.getElementById('players-modal') as HTMLElement;
@@ -69,7 +71,9 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
 
   const validGenres = (c: CourseId): string[] => [MIX_GENRE, ...COURSES[c].subjects.map((s) => s.id), ...FUN_GENRES];
   let course: CourseId = COURSE_ORDER[0];
-  let genre = MIX_GENRE;
+  /** 弱点（コース教科）とお遊び分野。それぞれ複数選択でき、互いに排他ではない */
+  let weakSel: string[] = [];
+  let funSel: string[] = [];
   let focusMode = false;
   let stageId = '';
 
@@ -77,12 +81,14 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   function loadSelection(): void {
     const init = getActiveSlot(opts.getSave()).lastSelection;
     course = init && COURSES[init.course] ? init.course : COURSE_ORDER[0];
-    genre = init?.genre ?? MIX_GENRE;
-    if (!validGenres(course).includes(genre)) genre = MIX_GENRE;
+    const ids = splitGenre(init?.genre ?? MIX_GENRE).filter((g) => validGenres(course).includes(g));
+    weakSel = ids.filter((g) => !FUN_GENRES.includes(g));
+    funSel = ids.filter((g) => FUN_GENRES.includes(g));
     focusMode = init?.focusMode === true;
     stageId = idOf(nextUnclearedStage(opts.getSave(), course));
   }
   loadSelection();
+  const currentGenre = (): string => joinGenre([...weakSel, ...funSel]);
   const playerName = (): string => getPlayerName(opts.getSave());
 
   function currentStage(): StageDef {
@@ -130,7 +136,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   }
 
   function renderSummary(): void {
-    const g = genreLabel(course, genre).label;
+    const g = genreLabel(course, currentGenre()).label;
     settingsSummary.textContent = focusMode ? `${COURSES[course].label}・集中:${g}` : `${COURSES[course].label}・弱点:${g}`;
     playerNameEl.textContent = playerName();
   }
@@ -149,7 +155,8 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
       b.addEventListener('click', () => {
         if (course !== id) {
           course = id;
-          genre = MIX_GENRE;
+          weakSel = [];
+          funSel = [];
           stageId = idOf(nextUnclearedStage(opts.getSave(), course));
           renderMap();
           renderFoe();
@@ -165,8 +172,10 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   function renderFocus(): void {
     focusBtn.classList.toggle('on', focusMode);
     focusBtn.setAttribute('aria-checked', String(focusMode));
-    focusNote.classList.toggle('hidden', genre !== MIX_GENRE);
   }
+
+  const toggle = (list: string[], g: string): string[] =>
+    list.includes(g) ? list.filter((x) => x !== g) : validGenres(course).filter((x) => x === g || list.includes(x));
 
   function renderChips(): void {
     chipBox.textContent = '';
@@ -176,8 +185,11 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
       const def = genreLabel(course, g);
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'chip' + (g === genre ? ' selected' : '');
-      b.setAttribute('aria-pressed', String(g === genre));
+      const fun = FUN_GENRES.includes(g);
+      // ぜんぶ弱点は「教科の弱点を 1 つも選んでいない」状態。お遊びは独立
+      const on = g === MIX_GENRE ? weakSel.length === 0 : (fun ? funSel : weakSel).includes(g);
+      b.className = 'chip' + (on ? ' selected' : '');
+      b.setAttribute('aria-pressed', String(on));
       b.appendChild(document.createTextNode(g === MIX_GENRE ? 'ぜんぶ弱点' : def.label));
       if (def.hint) {
         const s = document.createElement('small');
@@ -185,7 +197,9 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
         b.appendChild(s);
       }
       b.addEventListener('click', () => {
-        genre = g;
+        if (g === MIX_GENRE) weakSel = [];
+        else if (fun) funSel = toggle(funSel, g);
+        else weakSel = toggle(weakSel, g);
         renderChips();
         renderSummary();
       });
@@ -287,7 +301,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
 
   const start = (): void => {
     closeModal();
-    opts.onStart(course, genre, stageId, focusMode);
+    opts.onStart(course, currentGenre(), stageId, focusMode);
   };
   startBtn.addEventListener('click', start);
 
