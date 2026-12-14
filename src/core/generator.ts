@@ -45,7 +45,7 @@ function elem4Normal(rng: Rng): Draft {
     const ans = a + b;
     return {
       topic: '計算',
-      prompt: `${a}＋${b} は？`,
+      prompt: `${a} + ${b} = ？`,
       correct: String(ans),
       distractors: intDistractors(ans, [ans + 10, ans - 10, a - b], rng, true),
     };
@@ -56,7 +56,7 @@ function elem4Normal(rng: Rng): Draft {
     const ans = a - b;
     return {
       topic: '計算',
-      prompt: `${a}－${b} は？`,
+      prompt: `${a} − ${b} = ？`,
       correct: String(ans),
       distractors: intDistractors(ans, [ans + 10, ans - 10, a + b], rng, true),
     };
@@ -67,7 +67,7 @@ function elem4Normal(rng: Rng): Draft {
     const ans = a * b;
     return {
       topic: '計算',
-      prompt: `${a}×${b} は？`,
+      prompt: `${a} × ${b} = ？`,
       correct: String(ans),
       distractors: intDistractors(ans, [ans + a, ans - a, ans + b, ans - b, a + b], rng, true),
     };
@@ -76,7 +76,7 @@ function elem4Normal(rng: Rng): Draft {
   const q = randInt(rng, 2, 9);
   return {
     topic: '計算',
-    prompt: `${d * q}÷${d} は？`,
+    prompt: `${d * q} ÷ ${d} = ？`,
     correct: String(q),
     distractors: intDistractors(q, [q + 1, q - 1, d], rng, true),
   };
@@ -90,7 +90,7 @@ function elem4Hard(rng: Rng): Draft {
     const ans = a + b;
     return {
       topic: '計算',
-      prompt: `${a}＋${b} は？`,
+      prompt: `${a} + ${b} = ？`,
       correct: String(ans),
       distractors: intDistractors(ans, [ans + 10, ans - 10, ans + 100, ans - 100], rng, true),
     };
@@ -101,7 +101,7 @@ function elem4Hard(rng: Rng): Draft {
     const ans = a - b;
     return {
       topic: '計算',
-      prompt: `${a}－${b} は？`,
+      prompt: `${a} − ${b} = ？`,
       correct: String(ans),
       distractors: intDistractors(ans, [ans + 10, ans - 10, ans + 100, ans - 100], rng, true),
     };
@@ -112,7 +112,7 @@ function elem4Hard(rng: Rng): Draft {
     const ans = a * b;
     return {
       topic: '計算',
-      prompt: `${a}×${b} は？`,
+      prompt: `${a} × ${b} = ？`,
       correct: String(ans),
       distractors: intDistractors(ans, [ans + 10, ans - 10, ans + b, ans - b], rng, true),
     };
@@ -126,7 +126,7 @@ function elem4Hard(rng: Rng): Draft {
     const fmt = (n10: number) => (n10 / 10).toFixed(1);
     return {
       topic: '小数',
-      prompt: `${fmt(a10)}${add ? '＋' : '－'}${fmt(b10)} は？`,
+      prompt: `${fmt(a10)} ${add ? '+' : '−'} ${fmt(b10)} = ？`,
       correct: fmt(x10),
       distractors: pickDistractors(
         fmt(x10),
@@ -144,7 +144,7 @@ function elem4Hard(rng: Rng): Draft {
   const correct = `${n}/${d}`;
   return {
     topic: '分数',
-    prompt: `${a}/${d}＋${b}/${d} は？`,
+    prompt: `${a}/${d} + ${b}/${d} = ？`,
     correct,
     distractors: pickDistractors(
       correct,
@@ -169,7 +169,7 @@ function jr3Normal(rng: Rng): Draft {
     const ans = a + b;
     return {
       topic: '正負の数',
-      prompt: `${paren(a)}＋${paren(b)} は？`,
+      prompt: `${paren(a)} + ${paren(b)} = ？`,
       correct: String(ans),
       distractors: intDistractors(ans, [a - b, -ans, b - a, Math.abs(a) + Math.abs(b)], rng, false),
     };
@@ -181,7 +181,7 @@ function jr3Normal(rng: Rng): Draft {
     const ans = a * b;
     return {
       topic: '正負の数',
-      prompt: `${paren(a)}×${paren(b)} は？`,
+      prompt: `${paren(a)} × ${paren(b)} = ？`,
       correct: String(ans),
       distractors: intDistractors(ans, [-ans, a + b, ans + a, ans - b], rng, false),
     };
@@ -194,7 +194,7 @@ function jr3Normal(rng: Rng): Draft {
     const c = a * x + b;
     return {
       topic: '一次方程式',
-      prompt: `${a}x${sgn(b)}=${c} の x は？`,
+      prompt: `${a}x${sgn(b)}=${c} → x = ？`,
       correct: String(x),
       distractors: intDistractors(x, [-x, x + 1, x - 1, c - b], rng, false),
     };
@@ -206,7 +206,7 @@ function jr3Normal(rng: Rng): Draft {
   const ans = a * x + b;
   return {
     topic: '文字式',
-    prompt: `x=${x} のとき ${a}x+${b} は？`,
+    prompt: `x=${x} のとき ${a}x+${b} = ？`,
     correct: String(ans),
     distractors: intDistractors(ans, [a * x - b, a + x + b, -a * x + b], rng, false),
   };
@@ -236,7 +236,7 @@ function jr3Hard(rng: Rng): Draft {
     const correct = `${k}√${m}`;
     return {
       topic: '平方根',
-      prompt: `√${k * k * m} を簡単に`,
+      prompt: `√${k * k * m} = ？`,
       correct,
       distractors: pickDistractors(
         correct,
@@ -258,7 +258,7 @@ function jr3Hard(rng: Rng): Draft {
       const correct = polyStr(p, q);
       return {
         topic: '展開',
-        prompt: `${factorStr(a)}${factorStr(b)} を展開`,
+        prompt: `${factorStr(a)}${factorStr(b)} を展開！`,
         correct,
         distractors: pickDistractors(
           correct,
@@ -271,7 +271,7 @@ function jr3Hard(rng: Rng): Draft {
     const correct = factorsStr(a, b);
     return {
       topic: '因数分解',
-      prompt: `${polyStr(p, q)} を因数分解`,
+      prompt: `${polyStr(p, q)} を分解！`,
       correct,
       distractors: pickDistractors(
         correct,
@@ -291,7 +291,7 @@ function jr3Hard(rng: Rng): Draft {
     const correct = rootsStr(a, b);
     return {
       topic: '二次方程式',
-      prompt: `${polyStr(a + b, a * b)}=0 の解は？`,
+      prompt: `${polyStr(a + b, a * b)}=0 → x = ？`,
       correct,
       distractors: pickDistractors(
         correct,
@@ -309,7 +309,7 @@ function jr3Hard(rng: Rng): Draft {
   const bs = b < 0 ? `-${-b}` : `+${b}`;
   return {
     topic: '一次関数',
-    prompt: `y=${a}x${bs} の x=${x} のとき y`,
+    prompt: `y=${a}x${bs} で x=${x} なら y = ？`,
     correct: String(ans),
     distractors: intDistractors(ans, [a * x - b, -ans, a + x + b], rng, false),
   };

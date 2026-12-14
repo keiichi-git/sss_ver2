@@ -1,15 +1,23 @@
-import type { ComparisonResult, GameState, PlayResult } from '../core/types';
+import type { ComparisonResult, CourseId, GameState, PlayResult, StageDef } from '../core/types';
+import { bossIconDataUrl } from '../render/bossIcon';
+import { genreLabel } from './title';
 
 export interface ResultData {
   state: GameState;
   result: PlayResult;
   comparison: ComparisonResult;
+  stage: StageDef;
+  outcome: 'win' | 'lose';
+  /** 次のステージ（最終ステージなら null） */
+  next: StageDef | null;
 }
 
 export interface ResultScreen {
   show(data: ResultData): void;
   hide(): void;
   isVisible(): boolean;
+  /** Enter/Space の決定動作（勝ち＋次あり＝つぎの敵へ、それ以外＝もう1回） */
+  primary(): void;
 }
 
 function pct(v: number): string {
@@ -29,46 +37,86 @@ function diffLabel(diff: number): { cls: string; text: string } {
   return { cls: 'flat', text: '→ ±0%' };
 }
 
-export function createResultScreen(onRetry: () => void, onBack: () => void): ResultScreen {
-  const root = document.getElementById('result-screen') as HTMLElement;
-  const scroll = root.querySelector('.result-scroll') as HTMLElement;
-  const headline = document.getElementById('result-headline') as HTMLElement;
-  const rank = document.getElementById('result-rank') as HTMLElement;
-  const remaining = document.getElementById('stat-remaining') as HTMLElement;
-  const accuracy = document.getElementById('stat-accuracy') as HTMLElement;
-  const comboEl = document.getElementById('stat-combo') as HTMLElement;
-  const changes = document.getElementById('result-changes') as HTMLElement;
-  const memo = document.getElementById('result-memo') as HTMLElement;
+const CONFETTI_COLORS = ['#F59E0B', '#EF4444', '#3B82F6', '#10B981', '#A855F7', '#FDE047'];
 
-  (document.getElementById('retry-btn') as HTMLButtonElement).addEventListener('click', onRetry);
-  (document.getElementById('back-btn') as HTMLButtonElement).addEventListener('click', onBack);
+export function createResultScreen(onNext: () => void, onRetry: () => void, onBack: () => void): ResultScreen {
+  const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+  const root = $('result-screen');
+  const scroll = root.querySelector('.result-scroll') as HTMLElement;
+  const sheet = root.querySelector('.scroll-sheet') as HTMLElement;
+  const bossImg = $<HTMLImageElement>('result-boss');
+  const headline = $('result-headline');
+  const bossName = $('result-boss-name');
+  const bossLine = $('result-boss-line');
+  const rank = $('result-rank');
+  const remaining = $('stat-remaining');
+  const wisdom = $('stat-wisdom');
+  const comboEl = $('stat-combo');
+  const changes = $('result-changes');
+  const memo = $('result-memo');
+  const nextBtn = $<HTMLButtonElement>('next-btn');
+  const retryBtn = $<HTMLButtonElement>('retry-btn');
+  const backBtn = $<HTMLButtonElement>('back-btn');
+
+  nextBtn.addEventListener('click', onNext);
+  retryBtn.addEventListener('click', onRetry);
+  backBtn.addEventListener('click', onBack);
+
+  let canNext = false;
+
+  function confetti(): void {
+    const box = el('div', 'confetti');
+    for (let i = 0; i < 26; i++) {
+      const p = document.createElement('i');
+      p.style.left = `${Math.random() * 100}%`;
+      p.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
+      p.style.animationDelay = `${(Math.random() * 2.4).toFixed(2)}s`;
+      p.style.animationDuration = `${(2 + Math.random() * 1.6).toFixed(2)}s`;
+      box.appendChild(p);
+    }
+    sheet.appendChild(box);
+  }
+
+  function nameOf(course: CourseId, subject: string): string {
+    return genreLabel(course, subject).label;
+  }
 
   return {
-    show({ state, result, comparison }) {
-      const cleared = result.cleared;
-      headline.textContent = cleared ? 'BOSS げきは！' : 'ざんねん…';
-      headline.className = 'result-headline ' + (cleared ? 'win' : 'lose');
+    show({ state, result, comparison, stage, outcome, next }) {
+      const win = outcome === 'win';
+      const finalClear = win && next === null;
+      canNext = win && next !== null;
+
+      sheet.querySelector('.confetti')?.remove();
+      if (win) confetti();
+
+      bossImg.src = bossIconDataUrl(stage.boss.visualKind, 64);
+      headline.textContent = finalClear ? '王国を取りもどした！' : win ? '大逆襲せいこう！' : 'くやしい…！';
+      headline.className = 'result-headline ' + (win ? 'win' : 'lose');
+      bossName.textContent = `ステージ${stage.index} ${stage.name}／${stage.boss.name}`;
+      bossLine.textContent = `「${win ? stage.boss.winLine : stage.boss.loseLine}」`;
+
       const r = state.rank ?? result.rank;
       rank.textContent = r;
       rank.className = `rank-badge rank-${r}`;
       remaining.textContent = `${result.remaining}人`;
-      accuracy.textContent = pct(result.accuracy);
+      wisdom.textContent = `Lv.${state.wisdomLevel}`;
       comboEl.textContent = String(result.maxCombo);
 
       changes.textContent = '';
       if (!comparison.hasPrevious) {
-        changes.appendChild(el('p', 'note', '初回記録を保存！次から前回との変化が見えるよ'));
+        changes.appendChild(el('p', 'note', 'はじめての戦績！つぎからは前回との変化が見えるよ'));
       } else {
         if (comparison.accuracyDiffPercent !== null) {
           const d = diffLabel(comparison.accuracyDiffPercent);
           const row = el('div', 'change-row total');
-          row.appendChild(el('span', 'change-name', '全体の正答率'));
+          row.appendChild(el('span', 'change-name', 'ぜんたい'));
           row.appendChild(el('span', `change-diff ${d.cls}`, d.text));
           changes.appendChild(row);
         }
         for (const s of comparison.subjects) {
           const row = el('div', 'change-row');
-          row.appendChild(el('span', 'change-name', s.subject));
+          row.appendChild(el('span', 'change-name', nameOf(state.course, s.subject)));
           row.appendChild(el('span', 'change-now', pct(s.current)));
           if (s.kind === 'new' || s.diffPercent === null) {
             row.appendChild(el('span', 'change-diff new', 'NEW'));
@@ -83,18 +131,21 @@ export function createResultScreen(onRetry: () => void, onBack: () => void): Res
       memo.textContent = '';
       const misses = state.records.filter((x) => !x.isCorrect);
       if (misses.length === 0) {
-        memo.appendChild(el('p', 'perfect', 'パーフェクト！'));
+        memo.appendChild(el('p', 'perfect', 'パーフェクト論破！'));
       } else {
         for (const m of misses) {
-          memo.appendChild(el('p', 'memo-row', `[${m.subject}] ${m.prompt} → ${m.correct}`));
+          memo.appendChild(el('p', 'memo-row', `${m.prompt} → ${m.correct}`));
         }
       }
 
+      nextBtn.classList.toggle('hidden', !canNext);
       scroll.scrollTop = 0;
       root.classList.remove('hidden');
-      (document.getElementById('retry-btn') as HTMLButtonElement).blur();
+      nextBtn.blur();
+      retryBtn.blur();
     },
     hide: () => root.classList.add('hidden'),
     isVisible: () => !root.classList.contains('hidden'),
+    primary: () => (canNext ? onNext() : onRetry()),
   };
 }

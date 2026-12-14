@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#60B5FF" />
-  <title>まなしゅー — ふやして突破！群衆ランナー</title>
+  <meta name="theme-color" content="#38BDF8" />
+  <title>モブラッシュ！ 〜知恵の大逆襲〜</title>
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
@@ -16,57 +16,115 @@
       <div id="hud" class="hidden">
         <div class="hud-top">
           <div class="progress">
+            <span class="progress-mob" aria-hidden="true">👥</span>
             <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
-            <div id="progress-text" class="progress-text">1 / 10</div>
-            <div class="boss-icon" aria-hidden="true">👹</div>
+            <img id="hud-boss-mini" class="progress-boss" alt="" width="32" height="32" />
+            <div id="progress-text" class="progress-text">0 / 7</div>
           </div>
-          <div id="combo" class="combo hidden"></div>
+          <div class="hud-badges">
+            <span id="wisdom-badge" class="wisdom-badge">知恵 Lv.1</span>
+            <span id="combo" class="combo hidden"></span>
+          </div>
+          <div id="boss-panel" class="boss-panel hidden">
+            <div class="boss-round-row">
+              <span id="boss-round" class="boss-round">知恵比べ 1 / 3</span>
+              <span id="boss-hp-text" class="boss-hp-text"></span>
+            </div>
+            <div class="boss-hp"><div id="boss-hp-fill" class="boss-hp-fill"></div></div>
+          </div>
         </div>
-        <div id="question-card" class="question-card hidden">
-          <div class="q-badges">
-            <span id="q-subject" class="q-subject"></span>
-            <span id="q-hard" class="q-hard hidden">⚡チャレンジ ×2！</span>
+
+        <div id="taunt-row" class="taunt-row hidden">
+          <img id="taunt-face" class="taunt-face" alt="" width="52" height="52" />
+          <div id="taunt-bubble" class="bubble">
+            <div id="bonus-ribbon" class="bonus-ribbon hidden">⚡大チャンス ×2！</div>
+            <div id="q-taunt" class="q-taunt"></div>
+            <div id="q-prompt" class="q-prompt"></div>
           </div>
-          <div id="q-prompt" class="q-prompt"></div>
+        </div>
+
+        <div id="boss-line" class="boss-line hidden"></div>
+
+        <div id="boss-choices" class="boss-choices hidden">
+          <button id="choice-left" class="choice choice-left" type="button"><span id="choice-left-text"></span></button>
+          <button id="choice-right" class="choice choice-right" type="button"><span id="choice-right-text"></span></button>
         </div>
       </div>
     </div>
 
     <!-- タイトル -->
     <section id="title-screen" class="screen">
-      <div class="panel title-panel">
-        <h1 class="logo">まなしゅー</h1>
-        <p class="subtitle">ふやして突破！群衆ランナー</p>
-        <div class="select-block">
-          <div id="course-buttons" class="course-buttons"></div>
-          <div id="genre-chips" class="genre-chips"></div>
+      <div class="title-wrap">
+        <header class="logo-block">
+          <div class="logo-flags" aria-hidden="true"><span class="flag f-l"></span><span class="flag f-r"></span></div>
+          <h1 class="logo">モブラッシュ<span class="logo-bang">！</span></h1>
+          <p class="subtitle-ribbon"><span>〜知恵の大逆襲〜</span></p>
+        </header>
+
+        <div class="map-card">
+          <div class="map-head">王都への逆襲 <small>てきを えらんでね</small></div>
+          <div id="stage-map" class="stage-map"></div>
+          <div class="foe-card">
+            <img id="foe-face" class="foe-face" alt="" width="72" height="72" />
+            <div class="foe-info">
+              <div id="foe-stage" class="foe-stage"></div>
+              <div id="foe-name" class="foe-name"></div>
+              <div id="foe-taunt" class="foe-taunt"></div>
+            </div>
+          </div>
         </div>
-        <button id="start-btn" class="btn btn-primary btn-big" type="button">スタート！</button>
+
+        <div class="title-actions">
+          <button id="start-btn" class="btn btn-primary btn-big" type="button">いざ出陣！</button>
+          <button id="settings-btn" class="settings-btn" type="button">⚙ せってい <span id="settings-summary"></span></button>
+        </div>
+      </div>
+
+      <!-- せってい（モーダル） -->
+      <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+          <h2 class="modal-title">⚙ せってい</h2>
+          <div class="modal-label">つよさ</div>
+          <div id="course-buttons" class="course-buttons"></div>
+          <div class="modal-label">とくい分野</div>
+          <div id="genre-chips" class="genre-chips"></div>
+          <button id="settings-close" class="btn btn-primary" type="button">OK！</button>
+        </div>
       </div>
     </section>
 
-    <!-- リザルト -->
+    <!-- リザルト（冒険戦績書） -->
     <section id="result-screen" class="screen hidden">
       <div class="result-scroll">
-        <div class="panel result-panel">
-          <div id="result-headline" class="result-headline"></div>
+        <div class="scroll-sheet result-panel">
+          <div class="result-top">
+            <img id="result-boss" class="result-boss" alt="" width="64" height="64" />
+            <div class="result-top-text">
+              <div id="result-headline" class="result-headline"></div>
+              <div id="result-boss-name" class="result-boss-name"></div>
+            </div>
+          </div>
+          <div id="result-boss-line" class="result-boss-line"></div>
           <div class="result-summary">
             <div id="result-rank" class="rank-badge">C</div>
             <dl class="stats">
-              <div><dt>のこり人数</dt><dd id="stat-remaining">0</dd></div>
-              <div><dt>正答率</dt><dd id="stat-accuracy">0%</dd></div>
+              <div><dt>のこった仲間</dt><dd id="stat-remaining">0</dd></div>
+              <div><dt>知恵レベル</dt><dd id="stat-wisdom">Lv.1</dd></div>
               <div><dt>最大コンボ</dt><dd id="stat-combo">0</dd></div>
             </dl>
           </div>
-          <h2 class="block-title">前回からの変化</h2>
+          <h2 class="block-title">前回とくらべて</h2>
           <div id="result-changes" class="changes"></div>
-          <h2 class="block-title">おしかった問題メモ</h2>
+          <h2 class="block-title">おしかった知恵メモ</h2>
           <div id="result-memo" class="memo"></div>
         </div>
       </div>
       <div class="result-actions">
-        <button id="retry-btn" class="btn btn-primary" type="button">もう1回あそぶ</button>
-        <button id="back-btn" class="btn btn-secondary" type="button">コースをえらぶ</button>
+        <button id="next-btn" class="btn btn-primary" type="button">つぎの敵へ！</button>
+        <div class="result-actions-sub">
+          <button id="retry-btn" class="btn btn-secondary" type="button">もう1回あそぶ</button>
+          <button id="back-btn" class="btn btn-secondary" type="button">マップへもどる</button>
+        </div>
       </div>
     </section>
   </div>

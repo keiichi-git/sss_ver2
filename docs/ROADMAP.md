@@ -31,7 +31,7 @@ Claude Code チームは、将来の拡張で手戻りが起きないよう本�
 - [x] **ステップ 1**：最小プレイアブル版の構築（[step01-mvp.md](tasks/step01-mvp.md)）
   - Vite + TypeScript + Vitest + GitHub Pages 自動デプロイの土台構築
   - 奥行きパース付き 2D ランナー・ハイブリッド出題・前回比較リザルトの基礎実装
-- [ ] **ステップ 1.5**：『モブラッシュ！』世界観＆コア体験の全面刷新（[step01.5-mobrush-world.md](tasks/step01.5-mobrush-world.md)）
+- [x] **ステップ 1.5**：『モブラッシュ！』世界観＆コア体験の全面刷新（[step01.5-mobrush-world.md](tasks/step01.5-mobrush-world.md)）
   - タイトル画面の全面刷新（『モブラッシュ！ 〜知恵の大逆襲〜』ロゴ、動く中世ロード＆王城背景、脱・白い学習カード、学年・教科名の控えめ設定化）
   - **中世ワールド「王都への逆襲」5 ステージ制**（Stage 1 エリート学生 → Stage 2 地方領主 → Stage 3 貴族 → Stage 4 王族 → Stage 5 国王）＋ 将来の時代拡張（古代・神話・現代・宇宙）に備えた `World / Stage / Boss` データ駆動土台
   - **煽り口調の敵吹き出し出題** ＆ 問題文のテンポ改善

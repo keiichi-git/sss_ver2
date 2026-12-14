@@ -2,287 +2,441 @@ import { describe, expect, it } from 'vitest';
 import {
   CROWD_CAP,
   INITIAL_CROWD,
+  answerBossQuestion,
   answerGate,
-  calcComboBonus,
   calcRank,
   createGame,
-  resolveBoss,
+  gateRewardLabel,
+  wisdomLevelFor,
+  wisdomMultiplier,
 } from '../../src/core/game';
+import { BOSS_QUESTION_COUNT, GATE_COUNT, HARD_GATE_INDEXES, ROAD_GATE_COUNT } from '../../src/core/types';
 import type { GameState } from '../../src/core/types';
-import { hardGates, makeGate, normalGates, standardGates } from './helpers';
+import { makeGate, makeStage, normalGates, standardGates } from './helpers';
 
-describe('定数・補助関数', () => {
-  it('INITIAL_CROWD=10, CROWD_CAP=300', () => {
+/** 道中を全問正解で進める（standardGates は左が正解） */
+function playRoad(state: GameState, picks: ('right' | 'left')[]): GameState {
+  let s = state;
+  for (const p of picks) s = answerGate(s, p).state;
+  return s;
+}
+
+/** ボス戦直前の状態を直接組み立てる */
+function bossState(over: Partial<GameState> = {}, prideHp = 200): GameState {
+  return {
+    ...createGame('elem4', standardGates(), makeStage(prideHp)),
+    phase: 'bossBattle',
+    gateIndex: ROAD_GATE_COUNT,
+    crowd: 100,
+    ...over,
+  };
+}
+
+describe('定数', () => {
+  it('SPEC §8 の定数', () => {
     expect(INITIAL_CROWD).toBe(10);
-    expect(CROWD_CAP).toBe(300);
-  });
-  it('calcComboBonus = min(combo, 5)', () => {
-    expect(calcComboBonus(1)).toBe(1);
-    expect(calcComboBonus(2)).toBe(2);
-    expect(calcComboBonus(5)).toBe(5);
-    expect(calcComboBonus(6)).toBe(5);
-    expect(calcComboBonus(100)).toBe(5);
-  });
-  it('calcRank の境界 50/25/1', () => {
-    expect(calcRank(100)).toBe('S');
-    expect(calcRank(50)).toBe('S');
-    expect(calcRank(49)).toBe('A');
-    expect(calcRank(25)).toBe('A');
-    expect(calcRank(24)).toBe('B');
-    expect(calcRank(1)).toBe('B');
-    expect(calcRank(0)).toBe('C');
+    expect(CROWD_CAP).toBe(500);
+    expect(ROAD_GATE_COUNT).toBe(7);
+    expect(BOSS_QUESTION_COUNT).toBe(3);
+    expect(GATE_COUNT).toBe(10);
+    expect([...HARD_GATE_INDEXES]).toEqual([3, 6, 9]);
   });
 });
 
-describe('createGame', () => {
+describe('calcRank の境界 150/70/1', () => {
+  it('境界値', () => {
+    expect(calcRank(500)).toBe('S');
+    expect(calcRank(150)).toBe('S');
+    expect(calcRank(149)).toBe('A');
+    expect(calcRank(70)).toBe('A');
+    expect(calcRank(69)).toBe('B');
+    expect(calcRank(1)).toBe('B');
+    expect(calcRank(0)).toBe('C');
+    expect(calcRank(-3)).toBe('C');
+  });
+});
+
+describe('知恵レベル', () => {
+  it('wisdomLevelFor の境界 0〜6', () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 10].map(wisdomLevelFor)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 4]);
+  });
+  it('wisdomMultiplier', () => {
+    expect(wisdomMultiplier(1)).toBeCloseTo(1.0, 10);
+    expect(wisdomMultiplier(2)).toBeCloseTo(1.15, 10);
+    expect(wisdomMultiplier(3)).toBeCloseTo(1.3, 10);
+    expect(wisdomMultiplier(4)).toBeCloseTo(1.5, 10);
+  });
+});
+
+describe('createGame(course, questions, stage)', () => {
   it('初期状態', () => {
     const qs = standardGates();
-    const s = createGame('elem4', qs, 35);
-    expect(s.course).toBe('elem4');
+    const stage = makeStage(180);
+    const s = createGame('jr3', qs, stage);
+    expect(s.course).toBe('jr3');
+    expect(s.stageId).toBe(stage.id);
     expect(s.questions).toEqual(qs);
     expect(s.crowd).toBe(10);
     expect(s.combo).toBe(0);
     expect(s.maxCombo).toBe(0);
+    expect(s.correctCount).toBe(0);
+    expect(s.wisdomLevel).toBe(1);
     expect(s.gateIndex).toBe(0);
     expect(s.phase).toBe('running');
     expect(s.records).toEqual([]);
-    expect(s.bossHp).toBe(35);
+    expect(s.bossHp).toBe(180);
+    expect(s.bossMaxHp).toBe(180);
     expect(s.rank).toBeNull();
+  });
+  it('bossHp はコース別の prideHp', () => {
+    const stage = makeStage(100);
+    stage.boss.prideHp = { elem4: 120, jr3: 150 };
+    expect(createGame('elem4', standardGates(), stage).bossHp).toBe(120);
+    expect(createGame('jr3', standardGates(), stage).bossHp).toBe(150);
   });
 });
 
 describe('answerGate 通常ゲート', () => {
-  it('最初の正解で combo=1, bonus=1 → +6（10→16）', () => {
-    const s = createGame('elem4', standardGates(), 35);
+  it('最初の正解は +15+1*2=+17（10→27）', () => {
+    const s = createGame('elem4', standardGates(), makeStage());
     const r = answerGate(s, 'left');
     expect(r.isCorrect).toBe(true);
-    expect(r.comboBonus).toBe(1);
-    expect(r.delta).toBe(6);
+    expect(r.delta).toBe(17);
     expect(r.multiplied).toBe(false);
-    expect(r.state.crowd).toBe(16);
+    expect(r.state.crowd).toBe(27);
     expect(r.state.combo).toBe(1);
     expect(r.state.maxCombo).toBe(1);
     expect(r.state.gateIndex).toBe(1);
+    expect(r.state.correctCount).toBe(1);
     expect(r.state.phase).toBe('running');
   });
-  it('連続正解でボーナスが増え、上限5で頭打ち', () => {
-    let s = createGame('elem4', normalGates(10), 35);
-    const bonuses: number[] = [];
+  it('連続正解で +17,19,21,23,25 と増え、+25 で頭打ち', () => {
+    let s = createGame('elem4', normalGates(10), makeStage());
     const deltas: number[] = [];
     for (let i = 0; i < 7; i++) {
       const r = answerGate(s, 'left');
-      bonuses.push(r.comboBonus);
       deltas.push(r.delta);
       s = r.state;
     }
-    expect(bonuses).toEqual([1, 2, 3, 4, 5, 5, 5]);
-    expect(deltas).toEqual([6, 7, 8, 9, 10, 10, 10]);
+    expect(deltas).toEqual([17, 19, 21, 23, 25, 25, 25]);
+    expect(s.crowd).toBe(10 + deltas.reduce((a, b) => a + b, 0));
     expect(s.combo).toBe(7);
-    expect(s.maxCombo).toBe(7);
-    expect(s.crowd).toBe(10 + 6 + 7 + 8 + 9 + 10 + 10 + 10);
   });
-  it('不正解で -4、コンボリセット、maxCombo は保持', () => {
-    let s = createGame('elem4', normalGates(10), 35);
+  it('不正解は -8 で combo リセット（maxCombo は保持）', () => {
+    let s = createGame('elem4', normalGates(10), makeStage());
     s = answerGate(s, 'left').state;
-    s = answerGate(s, 'left').state; // combo 2, crowd 10+6+7=23
+    s = answerGate(s, 'left').state; // 10+17+19=46
     const r = answerGate(s, 'right');
     expect(r.isCorrect).toBe(false);
-    expect(r.delta).toBe(-4);
-    expect(r.multiplied).toBe(false);
-    expect(r.state.crowd).toBe(19);
+    expect(r.delta).toBe(-8);
+    expect(r.state.crowd).toBe(38);
     expect(r.state.combo).toBe(0);
     expect(r.state.maxCombo).toBe(2);
+    expect(r.state.correctCount).toBe(2);
   });
-  it('不正解後の次の正解は再び combo=1 → +6', () => {
-    let s = createGame('elem4', normalGates(10), 35);
-    s = answerGate(s, 'right').state; // 10-4=6
-    const r = answerGate(s, 'left');
-    expect(r.comboBonus).toBe(1);
-    expect(r.delta).toBe(6);
-    expect(r.state.crowd).toBe(12);
+  it('通常ゲートでも人数は上限 500', () => {
+    const s = { ...createGame('elem4', normalGates(10), makeStage()), crowd: 495 };
+    expect(answerGate(s, 'left').state.crowd).toBe(500);
   });
-  it('右が正解のゲートでも判定される', () => {
-    const qs = [makeGate(0, 'normal', 'right'), ...normalGates(9)];
-    const s = createGame('elem4', qs, 35);
-    expect(answerGate(s, 'right').isCorrect).toBe(true);
-    expect(answerGate(s, 'left').isCorrect).toBe(false);
-  });
-  it('records に GateRecord が追加される', () => {
-    const qs = standardGates('漢字');
-    let s = createGame('elem4', qs, 35);
-    s = answerGate(s, 'left').state; // 正解
-    s = answerGate(s, 'right').state; // 不正解
-    expect(s.records).toHaveLength(2);
-    const [a, b] = s.records;
-    expect(a).toMatchObject({
-      questionId: qs[0].id,
-      subject: '漢字',
-      topic: qs[0].topic,
-      prompt: qs[0].prompt,
-      correct: qs[0].correct,
-      chosen: qs[0].left,
-      isCorrect: true,
-      difficulty: 'normal',
-    });
-    expect(b).toMatchObject({
-      questionId: qs[1].id,
-      correct: qs[1].correct,
-      chosen: qs[1].right,
-      isCorrect: false,
-    });
-  });
-});
-
-describe('answerGate ⚡hard ゲート', () => {
-  it('正解で人数 ×2、delta=増加分、combo 継続', () => {
-    let s = createGame('elem4', standardGates(), 35);
-    for (let i = 0; i < 4; i++) s = answerGate(s, 'left').state; // 10+6+7+8+9=40
-    expect(s.crowd).toBe(40);
-    expect(s.combo).toBe(4);
-    const r = answerGate(s, 'left'); // index 4 = hard
-    expect(r.isCorrect).toBe(true);
-    expect(r.multiplied).toBe(true);
-    expect(r.delta).toBe(40);
-    expect(r.state.crowd).toBe(80);
-    expect(r.state.combo).toBe(5);
-    expect(r.state.maxCombo).toBe(5);
-  });
-  it('×2 は 300 でキャップ', () => {
-    let s = createGame('elem4', hardGates(10), 35);
-    const crowds: number[] = [];
-    for (let i = 0; i < 6; i++) {
-      const r = answerGate(s, 'left');
-      s = r.state;
-      crowds.push(s.crowd);
-      if (i === 4) {
-        expect(r.multiplied).toBe(true);
-        expect(r.delta).toBe(140); // 160 -> 300
-      }
-    }
-    expect(crowds).toEqual([20, 40, 80, 160, 300, 300]);
-  });
-  it('不正解で -5、コンボリセット', () => {
-    const s0 = createGame('elem4', hardGates(3), 35);
-    const r = answerGate(s0, 'right');
-    expect(r.isCorrect).toBe(false);
-    expect(r.multiplied).toBe(false);
-    expect(r.delta).toBe(-5);
-    expect(r.state.crowd).toBe(5);
-    expect(r.state.combo).toBe(0);
-  });
-  it('hard 正解後も combo が継続し次の通常正解でボーナス増', () => {
-    const qs = [makeGate(0, 'normal'), makeGate(1, 'hard'), makeGate(2, 'normal'), ...normalGates(7)];
-    let s = createGame('elem4', qs, 35);
-    s = answerGate(s, 'left').state; // combo1, 16
-    s = answerGate(s, 'left').state; // hard x2 = 32, combo 2
-    expect(s.crowd).toBe(32);
-    expect(s.combo).toBe(2);
-    const r = answerGate(s, 'left'); // combo 3 → +5+3
-    expect(r.comboBonus).toBe(3);
-    expect(r.delta).toBe(8);
-    expect(r.state.crowd).toBe(40);
-  });
-});
-
-describe('ゲームオーバー・ボス遷移・非破壊', () => {
-  it('人数が 0 以下になったら gameover、rank C、crowd は 0 に丸め', () => {
-    let s = createGame('elem4', normalGates(10), 35);
-    s = answerGate(s, 'right').state; // 6
-    s = answerGate(s, 'right').state; // 2
-    expect(s.phase).toBe('running');
-    const r = answerGate(s, 'right'); // -2 → 0
-    expect(r.state.phase).toBe('gameover');
-    expect(r.state.rank).toBe('C');
-    expect(r.state.crowd).toBe(0);
-  });
-  it('ちょうど 0 になってもゲームオーバー（hard 不正解 -5）', () => {
-    const s0 = createGame('elem4', hardGates(3), 35);
-    const s1 = answerGate(s0, 'right').state; // 5
-    const r = answerGate(s1, 'right'); // 0
-    expect(r.state.phase).toBe('gameover');
-    expect(r.state.crowd).toBe(0);
-    expect(r.state.rank).toBe('C');
-  });
-  it('gameover 後の answerGate は state をそのまま返す', () => {
-    let s = createGame('elem4', normalGates(10), 35);
-    for (let i = 0; i < 3; i++) s = answerGate(s, 'right').state;
-    expect(s.phase).toBe('gameover');
-    const before = structuredClone(s);
-    const r = answerGate(s, 'left');
-    expect(r.state).toEqual(before);
-    expect(r.isCorrect).toBe(false);
-    expect(r.delta).toBe(0);
-  });
-  it('最後のゲートを越え crowd>0 なら boss へ', () => {
-    let s = createGame('elem4', standardGates(), 35);
-    for (let i = 0; i < 9; i++) {
-      s = answerGate(s, 'left').state;
-      expect(s.phase).toBe('running');
-    }
-    const r = answerGate(s, 'left');
-    expect(r.state.phase).toBe('boss');
-    expect(r.state.gateIndex).toBe(10);
-    expect(r.state.records).toHaveLength(10);
-    expect(r.state.rank).toBeNull();
-  });
-  it('boss 中の answerGate は何もしない', () => {
-    let s = createGame('elem4', normalGates(1), 35);
-    s = answerGate(s, 'left').state;
-    expect(s.phase).toBe('boss');
-    const before = structuredClone(s);
-    const r = answerGate(s, 'left');
-    expect(r.state).toEqual(before);
-    expect(r.delta).toBe(0);
-    expect(r.isCorrect).toBe(false);
+  it('records に選択が記録される', () => {
+    const s = createGame('elem4', standardGates(), makeStage());
+    const r = answerGate(answerGate(s, 'left').state, 'right').state;
+    expect(r.records).toHaveLength(2);
+    expect(r.records[0]).toMatchObject({ questionId: 't-0', isCorrect: true, chosen: '正0', correct: '正0' });
+    expect(r.records[1]).toMatchObject({ questionId: 't-1', isCorrect: false, chosen: '誤1', correct: '正1' });
   });
   it('入力 state を破壊しない', () => {
-    const s = createGame('elem4', standardGates(), 35);
+    const s = createGame('elem4', standardGates(), makeStage());
     const snap = structuredClone(s);
     answerGate(s, 'left');
-    answerGate(s, 'right');
     expect(s).toEqual(snap);
   });
 });
 
-describe('resolveBoss', () => {
-  const boss = (crowd: number, bossHp = 35): GameState => ({
-    ...createGame('elem4', normalGates(10), bossHp),
-    phase: 'boss',
+describe('answerGate ⚡ボーナスゲート（道中 hard）', () => {
+  const atBonus = (crowd: number, combo = 0): GameState => ({
+    ...createGame('elem4', standardGates(), makeStage()),
+    gateIndex: 3,
     crowd,
-    gateIndex: 10,
+    combo,
   });
+  it('正解で ×2、delta は増加分、combo 継続', () => {
+    const r = answerGate(atBonus(30, 2), 'left');
+    expect(r.isCorrect).toBe(true);
+    expect(r.multiplied).toBe(true);
+    expect(r.delta).toBe(30);
+    expect(r.state.crowd).toBe(60);
+    expect(r.state.combo).toBe(3);
+    expect(r.state.correctCount).toBe(1);
+  });
+  it('×2 は上限 500', () => {
+    expect(answerGate(atBonus(400), 'left').state.crowd).toBe(500);
+    expect(answerGate(atBonus(260), 'left').state.crowd).toBe(500);
+    expect(answerGate(atBonus(250), 'left').state.crowd).toBe(500);
+    expect(answerGate(atBonus(249), 'left').state.crowd).toBe(498);
+  });
+  it('不正解は -10 で combo リセット', () => {
+    const r = answerGate(atBonus(30, 4), 'right');
+    expect(r.isCorrect).toBe(false);
+    expect(r.multiplied).toBe(false);
+    expect(r.delta).toBe(-10);
+    expect(r.state.crowd).toBe(20);
+    expect(r.state.combo).toBe(0);
+  });
+  it('index 6（道中 7 問目）も ⚡ゲート', () => {
+    const s = { ...atBonus(40), gateIndex: 6 };
+    const r = answerGate(s, 'left');
+    expect(r.multiplied).toBe(true);
+    expect(r.state.crowd).toBe(80);
+  });
+});
 
-  it('remaining>0 でクリア、crowd=remaining、ランク付与', () => {
-    const r = resolveBoss(boss(100));
-    expect(r.phase).toBe('cleared');
-    expect(r.crowd).toBe(65);
-    expect(r.rank).toBe('S');
+describe('道中の終了・ゲームオーバー', () => {
+  it('人数が 0 以下でその場 gameover（rank C・crowd 0）', () => {
+    const s = { ...createGame('elem4', normalGates(10), makeStage()), crowd: 8 };
+    const r = answerGate(s, 'right');
+    expect(r.state.phase).toBe('gameover');
+    expect(r.state.crowd).toBe(0);
+    expect(r.state.rank).toBe('C');
   });
-  it('ランク境界（bossHp=35）', () => {
-    expect(resolveBoss(boss(85))).toMatchObject({ phase: 'cleared', crowd: 50, rank: 'S' });
-    expect(resolveBoss(boss(84))).toMatchObject({ phase: 'cleared', crowd: 49, rank: 'A' });
-    expect(resolveBoss(boss(60))).toMatchObject({ phase: 'cleared', crowd: 25, rank: 'A' });
-    expect(resolveBoss(boss(59))).toMatchObject({ phase: 'cleared', crowd: 24, rank: 'B' });
-    expect(resolveBoss(boss(36))).toMatchObject({ phase: 'cleared', crowd: 1, rank: 'B' });
+  it('ぴったり 0 でなくマイナスになる場合も crowd は 0', () => {
+    const s = { ...createGame('elem4', normalGates(10), makeStage()), crowd: 3 };
+    const r = answerGate(s, 'right');
+    expect(r.state.phase).toBe('gameover');
+    expect(r.state.crowd).toBe(0);
   });
-  it('jr3 想定の bossHp=40 でも bossHp を使う', () => {
-    expect(resolveBoss(boss(41, 40))).toMatchObject({ phase: 'cleared', crowd: 1, rank: 'B' });
-    expect(resolveBoss(boss(40, 40))).toMatchObject({ phase: 'gameover', crowd: 0, rank: 'C' });
+  it('人数 9 で不正解なら 1 人残って継続', () => {
+    const s = { ...createGame('elem4', normalGates(10), makeStage()), crowd: 9 };
+    const r = answerGate(s, 'right');
+    expect(r.state.phase).toBe('running');
+    expect(r.state.crowd).toBe(1);
   });
-  it('remaining<=0 は gameover、crowd 0、rank C', () => {
-    expect(resolveBoss(boss(35))).toMatchObject({ phase: 'gameover', crowd: 0, rank: 'C' });
-    expect(resolveBoss(boss(20))).toMatchObject({ phase: 'gameover', crowd: 0, rank: 'C' });
+  it('⚡不正解（-10）で人数 10 なら gameover', () => {
+    const s = { ...createGame('elem4', standardGates(), makeStage()), gateIndex: 3 };
+    const r = answerGate(s, 'right');
+    expect(r.state.phase).toBe('gameover');
+    expect(r.state.crowd).toBe(0);
+    expect(r.state.rank).toBe('C');
   });
-  it('boss 以外の phase では変化しない', () => {
-    const running = createGame('elem4', normalGates(10), 35);
-    expect(resolveBoss(running)).toEqual(running);
-    const over = { ...running, phase: 'gameover' as const, crowd: 0, rank: 'C' as const };
-    expect(resolveBoss(over)).toEqual(over);
+  it('7 問終えて生存なら bossBattle（gateIndex=7、ボスは未決着）', () => {
+    const s = playRoad(createGame('elem4', standardGates(), makeStage()), Array(7).fill('left'));
+    expect(s.phase).toBe('bossBattle');
+    expect(s.gateIndex).toBe(7);
+    expect(s.rank).toBeNull();
+    expect(s.crowd).toBeGreaterThan(10);
   });
-  it('非破壊', () => {
-    const s = boss(100);
+  it('6 問目まではまだ running', () => {
+    const s = playRoad(createGame('elem4', standardGates(), makeStage()), Array(6).fill('left'));
+    expect(s.phase).toBe('running');
+    expect(s.gateIndex).toBe(6);
+  });
+  it('道中全問正解の人数は 300 台（SPEC 目安）', () => {
+    const s = playRoad(createGame('elem4', standardGates(), makeStage()), Array(7).fill('left'));
+    expect(s.crowd).toBeGreaterThanOrEqual(300);
+    expect(s.crowd).toBeLessThan(400);
+  });
+  it('道中を終えた後は answerGate で状態が変わらない', () => {
+    const s = bossState();
+    expect(answerGate(s, 'left').state).toEqual(s);
+  });
+});
+
+describe('知恵レベル（道中）', () => {
+  it('2 問正解で Lv2、leveledUp はその回だけ true', () => {
+    let s = createGame('elem4', normalGates(10), makeStage());
+    const ups: boolean[] = [];
+    const lvs: number[] = [];
+    for (let i = 0; i < 7; i++) {
+      const r = answerGate(s, 'left');
+      ups.push(r.leveledUp);
+      lvs.push(r.state.wisdomLevel);
+      s = r.state;
+    }
+    expect(lvs).toEqual([1, 2, 2, 3, 3, 4, 4]);
+    expect(ups).toEqual([false, true, false, true, false, true, false]);
+  });
+  it('不正解でレベルは下がらず leveledUp も false', () => {
+    let s = createGame('elem4', normalGates(10), makeStage());
+    s = answerGate(answerGate(s, 'left').state, 'left').state;
+    expect(s.wisdomLevel).toBe(2);
+    const r = answerGate(s, 'right');
+    expect(r.state.wisdomLevel).toBe(2);
+    expect(r.leveledUp).toBe(false);
+  });
+});
+
+describe('gateRewardLabel', () => {
+  it('通常は +15〜、⚡は ⚡×2！', () => {
+    expect(gateRewardLabel(makeGate(0, 'normal', 'left'), 0)).toBe('+15〜');
+    expect(gateRewardLabel(makeGate(3, 'hard', 'left'), 3)).toBe('⚡×2！');
+    expect(gateRewardLabel(makeGate(3, 'hard', 'left'))).toBe('⚡×2！');
+  });
+  it('正解が左右どちらでも同じラベル（正誤に依存しない）', () => {
+    for (const d of ['normal', 'hard'] as const) {
+      const l = gateRewardLabel(makeGate(3, d, 'left'), 3);
+      const r = gateRewardLabel(makeGate(3, d, 'right'), 3);
+      expect(l).toBe(r);
+    }
+  });
+  it('ラベルに選択肢テキストを含まない', () => {
+    const g = makeGate(3, 'hard', 'right');
+    const label = gateRewardLabel(g, 3);
+    expect(label).not.toContain(g.correct);
+    expect(label).not.toContain(g.left);
+    expect(label).not.toContain(g.right);
+  });
+});
+
+describe('answerBossQuestion 正解', () => {
+  it('ダメージ = round(crowd × 倍率(新レベル))、人数は減らない', () => {
+    // correctCount 0→1 : Lv1 ×1.0
+    const s = bossState({ crowd: 100, correctCount: 0, wisdomLevel: 1 });
+    const r = answerBossQuestion(s, 'left');
+    expect(r.isCorrect).toBe(true);
+    expect(r.damage).toBe(100);
+    expect(r.crowdLost).toBe(0);
+    expect(r.state.crowd).toBe(100);
+    expect(r.state.bossHp).toBe(100);
+    expect(r.state.gateIndex).toBe(8);
+    expect(r.state.combo).toBe(1);
+    expect(r.state.correctCount).toBe(1);
+    expect(r.outcome).toBeNull();
+    expect(r.state.phase).toBe('bossBattle');
+  });
+  it('レベルアップ後の倍率で計算される（1→2: ×1.15, 3→4: ×1.5 等）', () => {
+    const lv2 = answerBossQuestion(bossState({ correctCount: 1, wisdomLevel: 1 }, 1000), 'left');
+    expect(lv2.leveledUp).toBe(true);
+    expect(lv2.state.wisdomLevel).toBe(2);
+    expect(lv2.damage).toBe(115);
+    const lv3 = answerBossQuestion(bossState({ correctCount: 3, wisdomLevel: 2 }, 1000), 'left');
+    expect(lv3.state.wisdomLevel).toBe(3);
+    expect(lv3.damage).toBe(130);
+    const lv4 = answerBossQuestion(bossState({ correctCount: 5, wisdomLevel: 3 }, 1000), 'left');
+    expect(lv4.state.wisdomLevel).toBe(4);
+    expect(lv4.damage).toBe(150);
+  });
+  it('レベルが上がらない回は leveledUp=false', () => {
+    const r = answerBossQuestion(bossState({ correctCount: 2, wisdomLevel: 2 }, 1000), 'left');
+    expect(r.leveledUp).toBe(false);
+    expect(r.damage).toBe(115);
+  });
+  it('bossHp が 0 以下になったら即 cleared / win、rank は calcRank(crowd)', () => {
+    const r = answerBossQuestion(bossState({ crowd: 200, correctCount: 5, wisdomLevel: 3 }, 100), 'left');
+    expect(r.outcome).toBe('win');
+    expect(r.state.phase).toBe('cleared');
+    expect(r.state.bossHp).toBe(0);
+    expect(r.state.rank).toBe(calcRank(200));
+    expect(r.state.crowd).toBe(200);
+  });
+  it('1 問目で撃破できたら 2・3 問目を待たず勝利（gateIndex=8）', () => {
+    const r = answerBossQuestion(bossState({ crowd: 100 }, 100), 'left');
+    expect(r.outcome).toBe('win');
+    expect(r.state.gateIndex).toBe(8);
+  });
+  it('rank: 人数 70 で A、20 で B', () => {
+    expect(answerBossQuestion(bossState({ crowd: 70 }, 10), 'left').state.rank).toBe('A');
+    expect(answerBossQuestion(bossState({ crowd: 20 }, 10), 'left').state.rank).toBe('B');
+    expect(answerBossQuestion(bossState({ crowd: 150 }, 10), 'left').state.rank).toBe('S');
+  });
+  it('records に追記される', () => {
+    const r = answerBossQuestion(bossState({}, 1000), 'left');
+    expect(r.state.records).toHaveLength(1);
+    expect(r.state.records[0]).toMatchObject({ questionId: 't-7', isCorrect: true });
+  });
+});
+
+describe('answerBossQuestion 不正解', () => {
+  it('吹き飛び = max(5, floor(25%))', () => {
+    const r = answerBossQuestion(bossState({ crowd: 100, combo: 3 }), 'right');
+    expect(r.isCorrect).toBe(false);
+    expect(r.damage).toBe(0);
+    expect(r.crowdLost).toBe(25);
+    expect(r.state.crowd).toBe(75);
+    expect(r.state.combo).toBe(0);
+    expect(r.state.bossHp).toBe(200);
+    expect(r.state.phase).toBe('bossBattle');
+    expect(r.outcome).toBeNull();
+    expect(r.state.gateIndex).toBe(8);
+  });
+  it('最低 5 人', () => {
+    expect(answerBossQuestion(bossState({ crowd: 20 }), 'right').crowdLost).toBe(5);
+    expect(answerBossQuestion(bossState({ crowd: 21 }), 'right').crowdLost).toBe(5);
+    expect(answerBossQuestion(bossState({ crowd: 24 }), 'right').crowdLost).toBe(6);
+  });
+  it('人数が 5 以下なら全滅 gameover / lose（rank C・crowd 0・crowdLost は crowd 以内）', () => {
+    for (const crowd of [5, 3, 1]) {
+      const r = answerBossQuestion(bossState({ crowd }), 'right');
+      expect(r.state.phase).toBe('gameover');
+      expect(r.outcome).toBe('lose');
+      expect(r.state.crowd).toBe(0);
+      expect(r.state.rank).toBe('C');
+      expect(r.crowdLost).toBeLessThanOrEqual(crowd);
+    }
+  });
+  it('知恵レベルは下がらない', () => {
+    const r = answerBossQuestion(bossState({ correctCount: 4, wisdomLevel: 3 }), 'right');
+    expect(r.state.wisdomLevel).toBe(3);
+    expect(r.leveledUp).toBe(false);
+    expect(r.state.correctCount).toBe(4);
+  });
+});
+
+describe('answerBossQuestion 3 問で決着しない場合', () => {
+  it('3 問終えて bossHp>0 なら gameover / lose（crowd は生存人数のまま、rank C）', () => {
+    let s = bossState({ crowd: 100 }, 10000);
+    s = answerBossQuestion(s, 'left').state;
+    s = answerBossQuestion(s, 'left').state;
+    expect(s.phase).toBe('bossBattle');
+    const r = answerBossQuestion(s, 'left');
+    expect(r.state.phase).toBe('gameover');
+    expect(r.outcome).toBe('lose');
+    expect(r.state.crowd).toBe(100);
+    expect(r.state.rank).toBe('C');
+    expect(r.state.bossHp).toBeGreaterThan(0);
+    expect(r.state.gateIndex).toBe(10);
+  });
+  it('最終問が不正解でも gameover / lose', () => {
+    const s = bossState({ gateIndex: 9, crowd: 100 }, 10000);
+    const r = answerBossQuestion(s, 'right');
+    expect(r.state.phase).toBe('gameover');
+    expect(r.outcome).toBe('lose');
+    expect(r.state.rank).toBe('C');
+  });
+  it('3 問目（最終）で撃破できれば win', () => {
+    const s = bossState({ gateIndex: 9, crowd: 100, bossHp: 50, correctCount: 5, wisdomLevel: 3 }, 200);
+    const r = answerBossQuestion(s, 'left');
+    expect(r.outcome).toBe('win');
+    expect(r.state.phase).toBe('cleared');
+  });
+});
+
+describe('answerBossQuestion は bossBattle 以外では不変', () => {
+  it.each(['running', 'cleared', 'gameover'] as const)('%s', (phase) => {
+    const s: GameState = { ...bossState(), phase };
     const snap = structuredClone(s);
-    resolveBoss(s);
+    const r = answerBossQuestion(s, 'left');
+    expect(r.state).toEqual(snap);
+    expect(r.outcome).toBeNull();
+    expect(r.damage).toBe(0);
+    expect(r.crowdLost).toBe(0);
+    expect(s).toEqual(snap);
+  });
+});
+
+describe('通しプレイ', () => {
+  it('全問正解で撃破・rank S', () => {
+    let s = playRoad(createGame('elem4', standardGates(), makeStage(200)), Array(7).fill('left'));
+    const r = answerBossQuestion(s, 'left');
+    s = r.state;
+    expect(r.outcome).toBe('win');
+    expect(s.phase).toBe('cleared');
+    expect(s.rank).toBe('S');
+  });
+  it('入力 state を破壊しない', () => {
+    const s = bossState();
+    const snap = structuredClone(s);
+    answerBossQuestion(s, 'left');
+    answerBossQuestion(s, 'right');
     expect(s).toEqual(snap);
   });
 });

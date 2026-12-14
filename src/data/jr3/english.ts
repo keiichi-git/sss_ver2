@@ -3,12 +3,12 @@ import { Question } from '../../core/types';
 type Row = [topic: string, prompt: string, correct: string, distractors: string[]];
 
 const NORMAL: Row[] = [
-  ['英単語', '「図書館」を英語で', 'library', ['bookstore', 'liberty', 'laboratory']],
-  ['英単語', '「宿題」を英語で', 'homework', ['housework', 'homeroom', 'homestay']],
-  ['英単語', '「天気」を英語で', 'weather', ['whether', 'water', 'wealth']],
-  ['英単語', '「環境」を英語で', 'environment', ['equipment', 'entertainment', 'experiment']],
-  ['英単語', '「冒険」を英語で', 'adventure', ['advantage', 'advertise', 'advice']],
-  ['英単語', '「意見」を英語で', 'opinion', ['option', 'onion', 'operation']],
+  ['英単語', '「図書館」を英語で！', 'library', ['bookstore', 'liberty', 'laboratory']],
+  ['英単語', '「宿題」を英語で！', 'homework', ['housework', 'homeroom', 'homestay']],
+  ['英単語', '「天気」を英語で！', 'weather', ['whether', 'water', 'wealth']],
+  ['英単語', '「環境」を英語で！', 'environment', ['equipment', 'entertainment', 'experiment']],
+  ['英単語', '「冒険」を英語で！', 'adventure', ['advantage', 'advertise', 'advice']],
+  ['英単語', '「意見」を英語で！', 'opinion', ['option', 'onion', 'operation']],
   ['不規則動詞', 'go の過去形は？', 'went', ['goed', 'gone', 'goes']],
   ['不規則動詞', 'eat の過去形は？', 'ate', ['eated', 'eaten', 'eats']],
   ['不規則動詞', 'see の過去分詞は？', 'seen', ['saw', 'seed', 'sees']],

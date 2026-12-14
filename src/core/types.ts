@@ -37,21 +37,57 @@ export interface SubjectDef {
 
 export interface CourseDef {
   id: CourseId;
-  label: string; // 例: '小学4年'
+  label: string; // 難易度の表示名 例: 'みならい'
+  hint: string; // 補助ラベル 例: '小4めやす'
   subjects: SubjectDef[]; // 'ミックス' は含めない（UI 側で追加）
-  bossHp: number;
+}
+
+// ---- 時代（ワールド）・ステージ・ボスのデータ駆動構造（src/data/worlds/） ----
+export type BossVisualKind = 'student' | 'baron' | 'duchess' | 'prince' | 'king';
+export type BossWinType = 'flee' | 'reform';
+
+export interface BossDef {
+  id: string;
+  name: string; // 例: 'エリート学生'
+  title: string; // 肩書き 例: '王立学院の優等生'
+  stageName: string; // 例: '学院通り'
+  visualKind: BossVisualKind; // Canvas 描画の描き分け用
+  taunts: string[]; // 道中・出題時の短い煽り（5 個以上・1 行 16 文字前後以内）
+  introLine: string; // ボス登場時のセリフ
+  winType: BossWinType; // プレイヤー勝利時のリアクション
+  winLine: string; // プレイヤー勝利時のボスのセリフ
+  loseLine: string; // プレイヤー敗北時の挑発
+  prideHp: Record<CourseId, number>; // コース別ボスプライド（HP）
+}
+
+export interface StageDef {
+  id: string; // 例: 'medieval-1'
+  index: number; // 1 始まり
+  name: string; // ステージ名 例: '学院通り'
+  boss: BossDef;
+}
+
+export interface WorldDef {
+  id: string; // 例: 'medieval'
+  name: string; // 例: '中世'
+  subtitle: string; // 例: '王都への逆襲'
+  stages: StageDef[];
 }
 
 /** 知識系問題バンク。 bank[courseId][subjectId] = Question[] */
 export type QuestionBank = Record<CourseId, Record<string, Question[]>>;
 
-export const GATE_COUNT = 10;
-/** 高レベル乱入ゲートのインデックス（0 始まり: 5 問目・9 問目） */
-export const HARD_GATE_INDEXES: readonly number[] = [4, 8];
+/** 1 プレイの総問題数（道中ゲート ROAD_GATE_COUNT ＋ ボス知恵比べ BOSS_QUESTION_COUNT） */
+export const ROAD_GATE_COUNT = 7;
+export const BOSS_QUESTION_COUNT = 3;
+export const GATE_COUNT = ROAD_GATE_COUNT + BOSS_QUESTION_COUNT; // 10
+/** hard 難度の問題位置（0 始まり）。3・6 は道中の⚡ボーナスゲート（4 問目・7 問目）、9 はボス戦 3 問目 */
+export const HARD_GATE_INDEXES: readonly number[] = [3, 6, 9];
+export type WisdomLevel = 1 | 2 | 3 | 4;
 export const MIX_GENRE = 'ミックス';
 
 export type Rank = 'S' | 'A' | 'B' | 'C';
-export type GamePhase = 'running' | 'boss' | 'cleared' | 'gameover';
+export type GamePhase = 'running' | 'bossBattle' | 'cleared' | 'gameover';
 
 /** 1 ゲート通過の記録（リザルト・履歴集計用） */
 export interface GateRecord {
@@ -67,15 +103,19 @@ export interface GateRecord {
 
 export interface GameState {
   course: CourseId;
-  questions: GateQuestion[];
-  gateIndex: number; // 次に通過するゲート（0 始まり）。全通過後は questions.length
+  stageId: string;
+  questions: GateQuestion[]; // 長さ GATE_COUNT。[0..6] が道中、[7..9] がボス戦
+  gateIndex: number; // 次に答える問題（0 始まり）。ボス戦では 7,8,9。全問終了で questions.length
   crowd: number;
   combo: number;
   maxCombo: number;
+  correctCount: number; // ステージ中の累計正解数（道中＋ボス戦）
+  wisdomLevel: WisdomLevel; // correctCount から算出（下がらない）
   phase: GamePhase;
   records: GateRecord[];
-  bossHp: number;
-  rank: Rank | null; // boss 決着後に確定
+  bossHp: number; // ボスの現在プライド
+  bossMaxHp: number;
+  rank: Rank | null; // 決着後に確定
 }
 
 export interface GateResult {
@@ -84,6 +124,17 @@ export interface GateResult {
   delta: number; // 人数の増減（表示用ポップアップ。×2 の場合は増加分）
   multiplied: boolean; // ×2 だったか
   comboBonus: number;
+  leveledUp: boolean; // この解答で知恵レベルが上がったか
+}
+
+export interface BossAnswerResult {
+  state: GameState;
+  isCorrect: boolean;
+  damage: number; // 正解時にボスへ与えたダメージ（不正解は 0）
+  crowdLost: number; // 不正解時に吹き飛んだ人数（正解は 0）
+  leveledUp: boolean;
+  /** 決着した場合の結果。続行なら null */
+  outcome: 'win' | 'lose' | null;
 }
 
 /** 分野別の集計 */
@@ -97,6 +148,8 @@ export interface SubjectStat {
 export interface PlayResult {
   course: CourseId;
   genre: string;
+  stageId?: string; // v1 のデータには無い
+  wisdomLevel?: WisdomLevel; // v1 のデータには無い
   playedAt: number; // epoch ms
   cleared: boolean;
   rank: Rank;
@@ -127,7 +180,9 @@ export interface ComparisonResult {
 
 /** localStorage に保存する全体構造 */
 export interface SaveData {
-  schemaVersion: 1;
-  lastSelection: { course: CourseId; genre: string } | null;
+  schemaVersion: 2;
+  lastSelection: { course: CourseId; genre: string; stageId: string } | null;
+  /** クリア済みステージ ID（コース別。同じステージでもコースごとに別管理） */
+  clearedStages: Record<CourseId, string[]>;
   history: Partial<Record<CourseId, { latest: PlayResult | null; previous: PlayResult | null }>>;
 }

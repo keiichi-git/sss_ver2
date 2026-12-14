@@ -1,4 +1,6 @@
-# SPEC — まなしゅー（学ぶ群衆）仕様書
+# SPEC — モブラッシュ！ 〜知恵の大逆襲〜 仕様書
+
+> ⚠ §1〜§7 は ステップ 1（旧「まなしゅー」）時点の記述です。タイトル・人数増減・ボス戦・保存形式・ステージ構成は **§8（ステップ 1.5）が最新で優先**します。
 
 このドキュメントは現在の実装仕様の正（Single Source of Truth）です。
 新機能や仕様変更を実装した際は、Claude Code 側で必ず本ファイルを最新化してください。
@@ -105,3 +107,45 @@
 - 自動生成の因数分解・二次方程式の解は昇順の正規形で出題（順序違いが実質正解になるのを防止）。
 - 保存: キー `manashoo.save`（`schemaVersion: 1`、コース別に latest / previous を保持）。壊れたデータは空データへフォールバック。
 - 描画: `RunnerScene`（`src/render/runnerScene.ts`）がゲート接近・通過判定・演出・ボス戦を管理。ゲート間隔は約 5 秒、1 プレイ約 60〜70 秒。棒人間の描画上限は 80 体。
+
+---
+
+## 8. ステップ 1.5 仕様：『モブラッシュ！ 〜知恵の大逆襲〜』（実装契約）
+
+※本節は ステップ 1.5 の正。§1〜§7 のうち、タイトル・人数増減・ボス戦・保存形式は本節が優先する。
+
+### 8.1 構成
+- 1 プレイ＝ **道中ゲート 7 問（`ROAD_GATE_COUNT`）＋ ボス知恵比べ 3 問（`BOSS_QUESTION_COUNT`）＝ 全 10 問**。`questions[0..6]` が道中、`[7..9]` がボス戦。
+- hard 難度の位置（`HARD_GATE_INDEXES`）＝ index `3`・`6`（道中 4 問目・7 問目＝⚡ボーナスゲート）と `9`（ボス戦 3 問目。ボス戦では ×2 は無く通常問題と同じ扱い）。
+- 時代／ステージ／ボスは `src/data/worlds/`（`WorldDef`/`StageDef`/`BossDef`、型は `core/types.ts`）。World 1 `medieval` は 5 ステージ（`medieval-1`〜`medieval-5`、`docs/WORLD_DESIGN.md` §3 準拠）。`src/data/worlds/index.ts` に `WORLDS`, `DEFAULT_WORLD`, `getStage(id)`, `nextStage(id)`（最終なら null）, `ALL_STAGES` を置く。
+- 難易度＝コース：`elem4`＝`みならい`（hint `小4めやす`）、`jr3`＝`たつじん`（hint `中学めやす`）。ジャンルの内部 ID は従来どおり教科名（保存互換）、`ミックス`＝表示 `ぜんぶ`。表示ラベルは `src/data/genres.ts`（`GENRE_LABELS: Record<CourseId, Record<string,{label:string;hint?:string}>>`、例：算数/数学＝`かず`、漢字＝`ことば`、理科＝`ふしぎ`、社会＝`せかい`、英語＝`えいご`）。
+
+### 8.2 群衆（`src/core/game.ts`）
+- 初期 `10`、上限 `CROWD_CAP = 500`。
+- 通常ゲート正解：`+15 + min(combo,5)*2`（combo は今回の正解を含む連続数。最大 +25）。不正解：`-8`、combo=0。
+- ⚡ボーナスゲート（道中の hard）正解：人数 `×2`（上限 500）。不正解：`-10`、combo=0。
+- 人数 `<= 0` で `phase='gameover'`・rank `C`・crowd `0`。
+- 道中 7 問を終えて生存していれば `phase='bossBattle'`。
+- 知恵レベル：`wisdomLevelFor(correctCount)`＝ 0〜1 問 Lv1 ／ 2〜3 問 Lv2 ／ 4〜5 問 Lv3 ／ 6 問以上 Lv4。不正解で下がらない（`correctCount` は道中＋ボス戦の累計）。攻撃倍率 `wisdomMultiplier(level)`＝ 1.0 / 1.15 / 1.3 / 1.5。
+- 報酬ラベル `gateRewardLabel(q: GateQuestion, roadIndex?)`：通常 `+15〜`、⚡ `⚡×2！`（左右共通。正誤情報を含めない）。`isBonusGate(state or index, question)` 相当のヘルパーも `game.ts` に置く（`index < ROAD_GATE_COUNT && difficulty==='hard'`）。
+
+### 8.3 ボス知恵比べ（`answerBossQuestion(state, side): BossAnswerResult`）
+- `phase==='bossBattle'` のときのみ作用。`questions[gateIndex]`（7,8,9）を解決し `gateIndex+1`。
+- 正解：combo+1・correctCount+1・知恵レベル更新後、`damage = Math.round(crowd * wisdomMultiplier(新レベル))`（`crowd` は人数そのまま。人数は減らない）。`bossHp = max(0, bossHp-damage)`。`bossHp<=0` で即 `phase='cleared'`・`outcome='win'`・rank＝`calcRank(crowd)`。
+- 不正解：`crowdLost = Math.max(5, Math.floor(crowd*0.25))`（crowd を超えない）、combo=0。`crowd<=0` で `gameover`（rank C）・`outcome='lose'`。
+- 3 問終えて `bossHp>0` なら `gameover`・`outcome='lose'`（crowd は生存人数のまま、rank `C`）。
+- `calcRank(remaining)`：`>=150` S、`>=70` A、`>=1` B、それ以外 C。（道中全問正解で人数は 300 台、5/7 正解で 100〜150 前後。）
+- `createGame(course, questions, stage: StageDef)`：`bossHp = bossMaxHp = stage.boss.prideHp[course]`、`stageId = stage.id`、`wisdomLevel=1`、`correctCount=0`。`resolveBoss` は廃止。
+- バランス目標（シミュレーションテストで保証）：Stage 1〜5 の `prideHp` は単調増加（目安 120→280、course 別に調整可）。道中 5/7 正解（hard ゲートは正解させる）で、ボス戦の最初の 2 問を正解すれば撃破できる。道中で 2 ミス＋ボス 3 問全問正解でも逆転できる Stage がある。道中で人数が増えない（4/7 未満など）かつボス全問不正解なら必ず敗北。ステージが上がるほど難しくなること。
+
+### 8.4 保存（`schemaVersion: 2`）
+- `SaveData = { schemaVersion: 2, lastSelection: {course, genre, stageId}|null, clearedStages: Record<CourseId,string[]>, history }`。キー `manashoo.save` は継続（互換）。
+- `parseSave` は v1（`schemaVersion:1`、lastSelection に stageId なし、PlayResult に stageId/wisdomLevel なし）を **クラッシュせず v2 へ移行**（lastSelection.stageId＝`medieval-1`、clearedStages＝空、history 引き継ぎ）。壊れたデータは `emptySave()`。
+- `markStageCleared(save, course, stageId)`（重複なし）、`isStageCleared`, `nextUnclearedStage(save, course)`（全クリアなら最終ステージ）を `core/save.ts` に置く。`setLastSelection(save, course, genre, stageId)`。
+- `summarizeGame(state, genre, now)` は `stageId`・`wisdomLevel` を PlayResult に入れる。`cleared` は `phase==='cleared'`。
+
+### 8.5 描画・UI の契約
+- `src/render/hudInfo.ts` の `HudInfo` / `RunnerCallbacks` が RunnerScene と HUD の共有契約。
+- `RunnerScene.start(state: GameState, stage: StageDef)`、`answerBoss(side: Side)`（HUD の 2 択ボタンから呼ぶ）、キーボード（←/→・A/D）はボス戦中も RunnerScene が input 経由で受ける。
+- `src/render/titleScene.ts` の `TitleBackdrop`（`constructor(canvas)`, `resize()`, `update(dt)`, `render()`）がタイトル背景デモ。
+- `src/render/bossIcon.ts` の `bossIconDataUrl(kind: BossVisualKind, size: number): string`（DOM 用ミニ顔アイコン、キャッシュ付き）。

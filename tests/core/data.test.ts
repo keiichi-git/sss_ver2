@@ -20,10 +20,10 @@ const MIN: Record<CourseId, Record<string, { normal: number; hard: number }>> = 
 describe('COURSES', () => {
   it('コース定義', () => {
     expect(COURSE_ORDER).toEqual(expect.arrayContaining(['elem4', 'jr3']));
-    expect(COURSES.elem4.label).toBe('小学4年');
-    expect(COURSES.elem4.bossHp).toBe(35);
-    expect(COURSES.jr3.label).toBe('中学総まとめ');
-    expect(COURSES.jr3.bossHp).toBe(40);
+    expect(COURSES.elem4.label).toBe('みならい');
+    expect(COURSES.elem4.hint).toBe('小4めやす');
+    expect(COURSES.jr3.label).toBe('たつじん');
+    expect(COURSES.jr3.hint).toBe('中学めやす');
     expect(COURSES.elem4.subjects.map((s) => s.id)).toEqual(['算数', '漢字', '理科', '社会']);
     expect(COURSES.jr3.subjects.map((s) => s.id)).toEqual(['数学', '英語', '理科', '社会', '漢字']);
     expect(COURSES.elem4.subjects.find((s) => s.id === '算数')?.generated).toBe(true);
