@@ -61,6 +61,8 @@ export interface BossDef {
   winType: BossWinType; // プレイヤー勝利時のリアクション
   winLine: string; // プレイヤー勝利時のボスのセリフ
   loseLine: string; // プレイヤー敗北時の挑発
+  ultimateName: string; // 本気必殺技名
+  ultimateLine: string; // 本気モード突入時の決めセリフ。{name}＝プレイヤー名
   prideHp: Record<CourseId, number>; // コース別ボスプライド（HP）
 }
 
@@ -88,6 +90,8 @@ export interface WorldUiTheme {
   dashBonusLabel: string; // 加速通過ボーナス表示の接頭辞
   /** 道中ギミックの表示名（時代ごとに差し替え。未指定なら既定名） */
   gimmickLabels?: Record<GimmickKind, string>;
+  /** 革命フィーバー発動時の表示文言 */
+  feverLabel?: string;
   assetDir: string; // public/assets/<assetDir>/
   atmosphere: WorldAtmosphere;
 }
@@ -182,6 +186,12 @@ export interface GateResult {
   dashBonus: number;
   /** まもりの盾が誤答のダメージを完全ガードしたか */
   shieldBlocked: boolean;
+  /** この解答後に革命フィーバー状態か */
+  feverActive: boolean;
+  /** この解答で新たにフィーバーへ突入したか */
+  feverStarted: boolean;
+  /** フィーバーによる人数上乗せ（非該当は 0） */
+  feverBonus: number;
 }
 
 export interface BossAnswerResult {
@@ -201,6 +211,10 @@ export interface BossAnswerResult {
   timedOut: boolean;
   /** まもりの盾が反撃を完全ガードしたか（不正解・時間切れのみ） */
   shieldBlocked: boolean;
+  /** 会心の論破（所要 1.5 秒以内の正解）だったか */
+  critical: boolean;
+  /** ボス本気必殺技ターンだったか */
+  ultimate: boolean;
 }
 
 /** 分野別の集計 */
