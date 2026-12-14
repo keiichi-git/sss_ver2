@@ -1,5 +1,6 @@
 // 味方群衆（デフォルメ駒）と人数バッジの描画。知恵レベル Lv1〜4 で見た目が変わる。
 import type { WisdomLevel } from '../core/types';
+import { getMobImage } from './assets';
 import { View, roundRect, outlinedText, FONT, sparkle } from './view';
 
 export const MAX_DRAWN = 110;
@@ -87,6 +88,47 @@ const PAL: Palette[] = [
 ];
 const PAL1_ALT: Palette = { base: '#B07A4A', shade: '#855A32', trim: null, trimW: 0, skin: '#F4D6A6', skinShade: '#DDB57F' };
 
+// スプライト（256px・足元が下端付近・本体は幅の約 55%）の描画。1 体ごとに位相をずらした走りアニメ。
+const SPR_FOOT = 249 / 256; // 足元の y 比率
+const SPR_H = 2.6; // 旧 Canvas 駒（頭上まで約 2.4）に合わせた描画高（sz 比）
+function drawMobSprites(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  x: number,
+  y: number,
+  sz: number,
+  sp: number,
+  n: number,
+  time: number,
+  runSpeed: number,
+  lv: number,
+): void {
+  const act = Math.min(1, runSpeed + 0.15);
+  const h = sz * SPR_H;
+  for (const s of SLOTS) {
+    if (s.idx >= n) continue;
+    const ph = time * 12 * runSpeed + s.idx * 1.7;
+    const sn = Math.sin(ph);
+    const hop = Math.abs(sn) * 0.2 * sz * act;
+    const tilt = sn * 0.085 * Math.min(1, runSpeed + 0.2); // ±5°
+    // 着地（hop 最小）でスカッシュ、空中でストレッチ
+    const air = Math.abs(sn);
+    const sy = 1 + (air - 0.5) * 0.1 * act;
+    const sx = 1 - (air - 0.5) * 0.08 * act;
+    const flip = Math.floor(ph / Math.PI) % 2 === 0 ? 1 : -1; // 足運びごとに左右反転
+    ctx.save();
+    ctx.translate(x + s.ox * sp, y + s.oy * sp - hop);
+    ctx.rotate(tilt);
+    ctx.scale(sx * (runSpeed > 0.05 ? flip : 1), sy);
+    ctx.drawImage(img, -h / 2, -h * SPR_FOOT, h, h);
+    ctx.restore();
+    if (lv === 4 && s.idx % 5 === 0) {
+      ctx.fillStyle = '#FFFFFF';
+      sparkle(ctx, x + s.ox * sp + sz * 0.35, y + s.oy * sp - hop - sz * 2.3, sz * 0.4 * (0.6 + 0.4 * Math.sin(time * 8 + s.idx)));
+    }
+  }
+}
+
 export function drawCrowd(
   ctx: CanvasRenderingContext2D,
   v: View,
@@ -153,6 +195,10 @@ export function drawCrowd(
     ctx.globalAlpha = 1;
   }
 
+  const sprite = getMobImage(lv);
+  if (sprite) {
+    drawMobSprites(ctx, sprite, x, y, sz, sp, n, time, runSpeed, lv);
+  } else {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   const lw = Math.max(0.13, 1.7 / Math.max(1, sz));
@@ -278,6 +324,7 @@ export function drawCrowd(
       }
     }
     ctx.restore();
+  }
   }
   if ((opts.fade ?? 0) > 0) {
     ctx.fillStyle = `rgba(15,23,42,${0.4 * (opts.fade ?? 0)})`;

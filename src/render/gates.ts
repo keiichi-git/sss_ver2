@@ -2,6 +2,7 @@
 // 左右は固定の左右識別色（左=シアンブルー／右=ウォームオレンジ）で、正解側で変えないため通過前に正誤が分からない。
 // ⚡ボーナスゲートだけは左右ともゴールド発光。
 import type { GateQuestion, Side } from '../core/types';
+import { getGateImage } from './assets';
 import { View, scaleAt, yAt, halfWAt, outlinedText, fitSize, clamp, sparkle } from './view';
 
 export const PASS_FADE = 0.3; // 通過後にゲートが消えるまでの秒数
@@ -126,6 +127,13 @@ export function drawGate(
   ctx.save();
   ctx.globalAlpha = baseAlpha;
 
+  const sprites = (['left', 'right'] as const).map((side) => getGateImage(bonus ? 'gold' : side === 'left' ? 'blue' : 'orange'));
+  if (sprites[0] && sprites[1]) {
+    drawSpriteGate(ctx, v, q, pass, opts, sprites as HTMLImageElement[], { s, k, y, hw, gap, baseAlpha });
+    ctx.restore();
+    return;
+  }
+
   const pw = 12 * k;
   const panels: { side: Side; x0: number; x1: number; text: string }[] = [
     { side: 'left', x0: v.cx - hw + pw / 2, x1: v.cx - gap - pw / 2, text: q.left },
@@ -200,11 +208,24 @@ export function drawGate(
     outlinedText(ctx, p.text, (ax0 + ax1) / 2, top + ph * 0.56, size, '#FFFFFF', 'rgba(8,15,35,0.92)');
   }
 
-  // 共通の報酬リボン（遠いゲートでは出さない）
-  if (opts.far) {
-    ctx.restore();
-    return;
-  }
+  drawReward(ctx, v, opts, k, hw, top, ph, bottom, time);
+  ctx.restore();
+}
+
+/** 共通の報酬リボン（遠いゲートでは出さない）＋⚡ボーナスのキラキラ */
+function drawReward(
+  ctx: CanvasRenderingContext2D,
+  v: View,
+  opts: GateDrawOpts,
+  k: number,
+  hw: number,
+  top: number,
+  ph: number,
+  bottom: number,
+  time: number,
+): void {
+  const bonus = opts.bonus;
+  if (opts.far) return;
   const rh = 30 * k;
   const ry = top - 10 * k - rh * 0.6;
   const label = opts.reward;
@@ -245,5 +266,64 @@ export function drawGate(
       sparkle(ctx, x, yy, 9 * k * (0.5 + 0.5 * Math.sin(time * 7 + i * 2)));
     }
   }
-  ctx.restore();
+}
+
+// スプライト画像（512px）の切り出し範囲と発光ポータルの位置（切り出し内の比率）
+const SPR = { sx: 16, sy: 52, sw: 480, sh: 444, portalCx: 0.5, portalCy: 0.66, portalW: 0.33, portalH: 0.55 };
+
+interface SpriteGateCtx {
+  s: number;
+  k: number;
+  y: number;
+  hw: number;
+  gap: number;
+  baseAlpha: number;
+}
+
+/** 石造りアーチ門スプライト版（左=青／右=オレンジ／⚡=左右とも金）。文字は発光ポータル内に収める */
+function drawSpriteGate(
+  ctx: CanvasRenderingContext2D,
+  v: View,
+  q: GateQuestion,
+  pass: GatePass | null,
+  opts: GateDrawOpts,
+  imgs: HTMLImageElement[],
+  g: SpriteGateCtx,
+): void {
+  const { s, k, y, hw, gap, baseAlpha } = g;
+  const panelW = hw - gap;
+  const dh = panelW * (SPR.sh / SPR.sw);
+  const bottom = y + 2 * k;
+  const top = bottom - dh;
+  const sides: { side: Side; cx: number; text: string; img: HTMLImageElement }[] = [
+    { side: 'left', cx: v.cx - gap - panelW / 2, text: q.left, img: imgs[0] },
+    { side: 'right', cx: v.cx + gap + panelW / 2, text: q.right, img: imgs[1] },
+  ];
+  // 足元の斜め落ち影
+  ctx.fillStyle = 'rgba(15,23,42,0.22)';
+  for (const p of sides) {
+    ctx.beginPath();
+    ctx.ellipse(p.cx + panelW * 0.08, bottom, panelW * 0.5, panelW * 0.06, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const p of sides) {
+    ctx.drawImage(p.img, SPR.sx, SPR.sy, SPR.sw, SPR.sh, p.cx - panelW / 2, top, panelW, dh);
+    const pcx = p.cx - panelW / 2 + SPR.portalCx * panelW;
+    const pcy = top + SPR.portalCy * dh;
+    const pw = SPR.portalW * panelW;
+    const ph = SPR.portalH * dh;
+    // 通過後フラッシュ（通過した瞬間に正誤を伝える）
+    if (pass && pass.side === p.side) {
+      ctx.globalAlpha = baseAlpha * (0.6 + 0.35 * clamp(1 - pass.t / PASS_FADE, 0, 1));
+      ctx.fillStyle = pass.correct ? '#10B981' : '#EF4444';
+      ctx.beginPath();
+      ctx.ellipse(pcx, pcy, pw * 0.62, ph * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = baseAlpha;
+    }
+    // 選択肢（ポータル内側に大きく・高コントラスト）
+    const size = fitSize(ctx, p.text, pw * 1.5, Math.min(ph * 0.55, 96 * v.u * s));
+    outlinedText(ctx, p.text, pcx, pcy, size, '#FFFFFF', 'rgba(8,15,35,0.92)');
+  }
+  drawReward(ctx, v, opts, k, hw, top, dh, bottom, 0);
 }

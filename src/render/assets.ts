@@ -15,6 +15,10 @@ const BOSS_FILES: Record<BossVisualKind, string> = {
   king: 'boss-king',
 };
 
+const MOB_FILES = ['mob-lv1', 'mob-lv2', 'mob-lv3', 'mob-lv4'] as const;
+const GATE_FILES = { blue: 'gate-blue', orange: 'gate-orange', gold: 'gate-gold' } as const;
+export type GateSpriteKind = keyof typeof GATE_FILES;
+
 const images = new Map<string, HTMLImageElement | 'loading' | 'failed'>();
 const listeners = new Set<() => void>();
 
@@ -51,9 +55,21 @@ export const getBackground = (world = DEFAULT_WORLD): HTMLImageElement | null =>
 export const getBossImage = (kind: BossVisualKind, world = DEFAULT_WORLD): HTMLImageElement | null =>
   getImage(world, BOSS_FILES[kind]);
 
+/** 群衆スプライト（level 1〜4） */
+export const getMobImage = (level: number, world = DEFAULT_WORLD): HTMLImageElement | null =>
+  getImage(world, MOB_FILES[Math.min(4, Math.max(1, Math.floor(level))) - 1]);
+/** 石造りアーチ門スプライト */
+export const getGateImage = (kind: GateSpriteKind, world = DEFAULT_WORLD): HTMLImageElement | null =>
+  getImage(world, GATE_FILES[kind]);
+
 /** ワールドの全素材を読み込む（全部終わる or timeoutMs 経過で解決。失敗してもエラーにしない） */
 export function preloadAssets(world = DEFAULT_WORLD, timeoutMs = 4000): Promise<void> {
-  const all = Promise.all([load(world, 'bg-road'), ...Object.values(BOSS_FILES).map((n) => load(world, n))]).then(() => undefined);
+  const all = Promise.all([
+    load(world, 'bg-road'),
+    ...Object.values(BOSS_FILES).map((n) => load(world, n)),
+    ...MOB_FILES.map((n) => load(world, n)),
+    ...Object.values(GATE_FILES).map((n) => load(world, n)),
+  ]).then(() => undefined);
   const timeout = new Promise<void>((r) => setTimeout(r, timeoutMs));
   return Promise.race([all, timeout]);
 }
