@@ -11,7 +11,7 @@ Claude Code に次のように伝えるだけで、順番に実装を進めら�
 
 - [x] **ステップ 1**：[step01-mvp.md](step01-mvp.md) — MVP 構築（コアランナー・2コース出題・高レベル乱入・巨大ボス戦・前回比較リザルト・GitHub Pages 自動デプロイ）
 - [x] **ステップ 1.5**：[step01.5-mobrush-world.md](step01.5-mobrush-world.md) — 『モブラッシュ！ 〜知恵の大逆襲〜』世界観＆コア体験の全面刷新（中世5ステージ＆時代拡張土台・タイトル刷新・煽り口調吹き出し・群衆インフレ＆4段階進化・ボス3問知恵比べ＆逃亡/改心/挑発演出）
-- [ ] **ステップ 1.6**：[step01.6-polish-and-refactor.md](step01.6-polish-and-refactor.md) — 土台整理（`boss.ts`/`runnerScene.ts` 分割・`SPEC.md` 統合）＆ 全ジャンル問題文の口調統一
+- [x] **ステップ 1.6**：[step01.6-polish-and-refactor.md](step01.6-polish-and-refactor.md) — 土台整理（`boss.ts`/`runnerScene.ts` 分割・`SPEC.md` 統合）＆ 全ジャンル問題文の口調統一
 
 ---
 

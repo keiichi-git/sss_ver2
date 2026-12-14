@@ -7,15 +7,14 @@ import {
   type StageDef,
   type WisdomLevel,
 } from '../core/types';
-import { answerGate, answerBossQuestion, gateRewardLabel } from '../core/game';
-import type { BossAnswerResult } from '../core/types';
+import { answerGate, gateRewardLabel } from '../core/game';
 import type { InputSource } from '../input/input';
 import type { HudInfo, HudQuestion, RunnerCallbacks } from './hudInfo';
-import { View, makeView, scaleAt, yAt, clamp, lerp, easeIn, easeOut } from './view';
+import { View, makeView, yAt, clamp, lerp } from './view';
 import { drawBackground, drawCastleGate } from './background';
 import { drawGate, GatePass, PASS_FADE } from './gates';
 import { drawCrowd, drawBadge, crowdRadiusX, levelColor, MAX_DRAWN } from './crowd';
-import { drawBoss, DEFAULT_BOSS_DRAW, BossDraw, BossExpr } from './boss';
+import { BossBattle, type BattleHost, type Phase } from './bossBattle';
 import { Effects } from './effects';
 
 // ゲート間隔 11.25 / 速度 2.5 = 4.5 秒。道中 7 ゲート ≒ 30 秒 + ボス戦。
@@ -24,49 +23,33 @@ const GATE_SPACING = 11.25;
 const SPEED = 2.5;
 const BOSS_GAP = 16;
 const BOSS_STOP_D = 6;
-const INTRO_T = 1.5;
-const ACT_T = 1.5;
-const END_WIN_T = 3.4;
-const END_LOSE_T = 3.2;
 const DEAD_T = 1.8;
 
-type Phase = 'idle' | 'run' | 'approach' | 'intro' | 'ask' | 'act' | 'ending' | 'dead';
-
-interface Act {
-  res: BossAnswerResult;
-  t: number;
-  impacted: boolean;
-  waved: boolean;
-}
-
-export class RunnerScene {
+/** 道中ランナーの進行オーケストレーター。ボス戦の演出は BossBattle に委譲する。 */
+export class RunnerScene implements BattleHost {
   private ctx: CanvasRenderingContext2D;
-  private v: View = makeView(360, 640);
+  v: View = makeView(360, 640);
   private dpr = 1;
-  private state: GameState | null = null;
-  private stageDef: StageDef | null = null;
-  private phase: Phase = 'idle';
-  private stageT = 0;
-  private time = 0;
+  state: GameState | null = null;
+  stageDef: StageDef | null = null;
+  phase: Phase = 'idle';
+  stageT = 0;
+  time = 0;
   private travel = 0;
   private crowdX = 0;
   private countDisp = 0;
-  private pop = 0;
+  pop = 0;
   private levelGlow = 0;
   private passes = new Map<number, GatePass>();
-  private fx = new Effects();
-  private freeze = 0;
+  fx = new Effects();
+  freeze = 0;
   private finished = false;
   private hudSig = '';
   private taunts = new Map<number, string>();
-  private qIndex = 0; // HUD に出している問題の index
-  private hudLine: string | null = null;
+  qIndex = 0; // HUD に出している問題の index
+  hudLine: string | null = null;
   private hudPhase: 'running' | 'bossBattle' = 'running';
-  private act: Act | null = null;
-  private endOutcome: 'win' | 'lose' = 'lose';
-  private boss: Omit<BossDraw, 'kind' | 'x' | 'groundY' | 'scale' | 'time'> = { ...DEFAULT_BOSS_DRAW };
-  private bossShown = false;
-  private twinkleAcc = 0;
+  private battle = new BossBattle(this);
   private unsub: () => void;
 
   constructor(
@@ -118,9 +101,7 @@ export class RunnerScene {
     this.qIndex = state.gateIndex;
     this.hudLine = null;
     this.hudPhase = 'running';
-    this.act = null;
-    this.boss = { ...DEFAULT_BOSS_DRAW };
-    this.bossShown = false;
+    this.battle.reset();
     this.emitHud();
   }
 
@@ -130,13 +111,7 @@ export class RunnerScene {
 
   /** HUD の 2 択ボタン／キーボードからのボス戦の選択 */
   answerBoss(side: Side): void {
-    const s = this.state;
-    if (this.phase !== 'ask' || !s || s.phase !== 'bossBattle') return;
-    const res = answerBossQuestion(s, side);
-    this.act = { res, t: 0, impacted: false, waved: false };
-    this.phase = 'act';
-    this.stageT = 0;
-    this.emitHud();
+    this.battle.answer(side);
   }
 
   // ------------------------------------------------------------ 幾何
@@ -147,27 +122,14 @@ export class RunnerScene {
   private bossZ(): number {
     return this.gz(ROAD_GATE_COUNT - 1) + BOSS_GAP;
   }
-  private bossGeom(): { x: number; groundY: number; scale: number; head: number } {
-    const v = this.v;
-    const bd = this.bossZ() - this.travel;
-    const scale = scaleAt(bd);
-    const groundY = yAt(v, bd);
-    return { x: v.cx, groundY, scale, head: groundY - 330 * v.u * scale * 0.72 };
+  bossDistance(): number {
+    return this.bossZ() - this.travel;
   }
 
-  private chargeP(): number {
-    const a = this.act;
-    if (!a || a.res.isCorrect === false) return 0;
-    const t = a.t;
-    if (t < 0.45) return easeIn(t / 0.45);
-    if (t < 0.7) return 1;
-    return 1 - easeOut(clamp((t - 0.7) / 0.6, 0, 1));
-  }
-
-  private crowdPos(): { x: number; y: number; scale: number } {
+  crowdPos(): { x: number; y: number; scale: number } {
     const v = this.v;
-    const bg = this.bossGeom();
-    const p = this.phase === 'act' ? this.chargeP() : 0;
+    const bg = this.battle.geom();
+    const p = this.phase === 'act' ? this.battle.chargeP() : 0;
     const y = lerp(v.playerY, bg.groundY + 36 * v.u, p);
     const scale = lerp(1, bg.scale * 1.15, p);
     const hw = (v.halfW0 * (y - v.horizon)) / (v.playerY - v.horizon);
@@ -207,7 +169,7 @@ export class RunnerScene {
     };
   }
 
-  private emitHud(): void {
+  emitHud(): void {
     const s = this.state;
     if (!s) return;
     const question = this.hudQuestion();
@@ -289,7 +251,7 @@ export class RunnerScene {
     this.emitHud();
   }
 
-  private levelUpFx(x: number, y: number): void {
+  levelUpFx(x: number, y: number): void {
     const v = this.v;
     this.levelGlow = 1;
     this.fx.levelUp(x, y - 30 * v.u, v.u);
@@ -311,7 +273,7 @@ export class RunnerScene {
     this.fx.update(dt);
     this.pop = Math.max(0, this.pop - dt * 4);
     this.levelGlow = Math.max(0, this.levelGlow - dt * 1.2);
-    this.boss.hit = Math.max(0, this.boss.hit - dt * 5);
+    this.battle.tick(dt);
     for (const p of this.passes.values()) p.t += dt;
 
     if (this.phase === 'run' || this.phase === 'approach') {
@@ -322,6 +284,7 @@ export class RunnerScene {
     }
     const ramp = clamp(this.time / 0.8, 0.3, 1);
 
+    this.battle.update(dt);
     switch (this.phase) {
       case 'run':
         this.travel += SPEED * ramp * dt;
@@ -330,31 +293,9 @@ export class RunnerScene {
       case 'approach': {
         const d = this.bossZ() - this.travel;
         this.travel += SPEED * clamp((d - BOSS_STOP_D) / 3, 0.25, 1) * dt;
-        if (this.bossZ() - this.travel <= BOSS_STOP_D + 0.03) this.beginIntro();
+        if (this.bossZ() - this.travel <= BOSS_STOP_D + 0.03) this.battle.beginIntro();
         break;
       }
-      case 'intro':
-        this.boss.appear = clamp(this.stageT / 0.5, 0, 1);
-        if (!this.bossShown && this.boss.appear >= 1) {
-          this.bossShown = true;
-          this.fx.addShake(10 * this.v.u);
-        }
-        if (this.stageT >= INTRO_T) {
-          this.phase = 'ask';
-          this.stageT = 0;
-          this.hudLine = null;
-          this.emitHud();
-        }
-        break;
-      case 'ask':
-        this.boss.expr = 'taunt';
-        break;
-      case 'act':
-        this.updateAct(dt);
-        break;
-      case 'ending':
-        this.updateEnding(dt);
-        break;
       case 'dead':
         if (this.stageT >= DEAD_T && !this.finished) this.finish('lose');
         break;
@@ -365,126 +306,10 @@ export class RunnerScene {
     else if (this.countDisp > target) this.countDisp = Math.max(target, this.countDisp - Math.max(60, (this.countDisp - target) * 8) * dt);
   }
 
-  private finish(outcome: 'win' | 'lose'): void {
+  finish(outcome: 'win' | 'lose'): void {
     if (this.finished || !this.state) return;
     this.finished = true;
     this.cb.onFinish(this.state, outcome);
-  }
-
-  private beginIntro(): void {
-    this.phase = 'intro';
-    this.stageT = 0;
-    this.boss = { ...DEFAULT_BOSS_DRAW, appear: 0 };
-    this.bossShown = false;
-    this.hudLine = this.stageDef?.boss.introLine ?? null;
-    this.emitHud();
-  }
-
-  private updateAct(dt: number): void {
-    const a = this.act;
-    const s = this.state;
-    if (!a || !s) return;
-    const v = this.v;
-    a.t += dt;
-    const bg = this.bossGeom();
-    this.boss.recoil = Math.max(0, this.boss.recoil - dt * 1.6);
-    this.boss.lunge = Math.max(0, this.boss.lunge - dt * 2.2);
-    if (a.res.isCorrect) {
-      if (!a.impacted && a.t >= 0.45) {
-        a.impacted = true;
-        this.state = a.res.state;
-        this.freeze = 0.09;
-        this.fx.addShake(18 * v.u);
-        this.fx.flash('#FBBF24', 0.4);
-        this.fx.sparks(bg.x, bg.groundY - 150 * v.u * bg.scale, 22, v.u);
-        this.fx.popup(`-${a.res.damage}`, bg.x, bg.head - 20 * v.u, 80 * v.u, '#FDE047', '#B45309', 1.4);
-        this.boss.hit = 1;
-        this.boss.recoil = 1;
-        this.boss.expr = 'hurt';
-        this.pop = 1;
-        if (a.res.leveledUp) this.levelUpFx(this.crowdPos().x, this.crowdPos().y);
-        this.emitHud();
-      }
-      if (a.impacted && a.t > 1.1 && !a.res.outcome) this.boss.expr = 'taunt';
-    } else {
-      // ボスの踏み込み → 反撃波 → 群衆が弾け飛ぶ
-      if (a.t < 0.3) this.boss.lunge = easeOut(a.t / 0.3);
-      if (!a.waved && a.t >= 0.3) {
-        a.waved = true;
-        this.boss.expr = 'smug';
-        this.fx.shockwave(bg.x, bg.groundY - 20 * v.u, this.crowdPos().y - 30 * v.u, v.u);
-      }
-      if (!a.impacted && a.t >= 0.6) {
-        a.impacted = true;
-        const cp = this.crowdPos();
-        this.state = a.res.state;
-        this.fx.flash('#EF4444', 0.6);
-        this.fx.addShake(16 * v.u);
-        this.fx.burstMen(cp.x, cp.y - 20 * v.u, clamp(a.res.crowdLost, 5, 18), v.u, levelColor(s.wisdomLevel));
-        this.fx.popup(`-${a.res.crowdLost}`, cp.x, cp.y - 170 * v.u, 60 * v.u, '#F87171', '#7F1D1D');
-        this.freeze = 0.05;
-        this.emitHud();
-      }
-      if (a.t > 1.2 && !a.res.outcome) this.boss.expr = 'taunt';
-    }
-    if (a.t >= ACT_T) {
-      this.act = null;
-      if (a.res.outcome) {
-        this.beginEnding(a.res.outcome);
-      } else {
-        this.phase = 'ask';
-        this.stageT = 0;
-        this.qIndex = a.res.state.gateIndex;
-        this.emitHud();
-      }
-    }
-  }
-
-  private beginEnding(outcome: 'win' | 'lose'): void {
-    const v = this.v;
-    this.endOutcome = outcome;
-    this.phase = 'ending';
-    this.stageT = 0;
-    this.twinkleAcc = 0;
-    const b = this.stageDef?.boss;
-    this.hudLine = outcome === 'win' ? (b?.winLine ?? null) : (b?.loseLine ?? null);
-    if (outcome === 'win') {
-      this.boss.expr = 'lose';
-      this.fx.confetti(v.cx, v.h * 0.4, 90, v.u);
-      this.fx.popup('逆襲せいこう！', v.cx, v.h * 0.33, 62 * v.u, '#FDE047', '#B45309', 1.8);
-      this.fx.flash('#FBBF24', 0.5);
-      this.pop = 1;
-    } else {
-      this.boss.expr = 'smug';
-      this.fx.setDim(0.35);
-      this.fx.flash('#EF4444', 0.4);
-    }
-    this.emitHud();
-  }
-
-  private updateEnding(dt: number): void {
-    const v = this.v;
-    const t = this.stageT;
-    if (this.endOutcome === 'win') {
-      const kind = this.stageDef?.boss.winType ?? 'flee';
-      if (kind === 'flee') {
-        this.boss.flee = clamp((t - 0.7) / 1.8, 0, 1);
-        this.boss.fleeDir = 1;
-        this.boss.reform = 0;
-      } else {
-        this.boss.reform = clamp((t - 0.3) / 1.6, 0, 1);
-        this.twinkleAcc += dt * 14;
-        const bg = this.bossGeom();
-        while (this.twinkleAcc >= 1) {
-          this.twinkleAcc -= 1;
-          this.fx.twinkles(bg.x, bg.groundY - 180 * v.u * bg.scale, 1, 200 * v.u * bg.scale, v.u, '#FFF7AE');
-        }
-      }
-      if (t >= END_WIN_T) this.finish('win');
-    } else {
-      this.boss.lunge = 0.25 + 0.2 * Math.sin(t * 12);
-      if (t >= END_LOSE_T) this.finish('lose');
-    }
   }
 
   // ------------------------------------------------------------ 描画
@@ -509,19 +334,7 @@ export class RunnerScene {
     // ボス城門
     if (bd < 50) drawCastleGate(ctx, v, bd + 2.5);
     // ボス
-    const inBossScene = this.phase === 'intro' || this.phase === 'ask' || this.phase === 'act' || this.phase === 'ending';
-    if (inBossScene && this.stageDef) {
-      const bg = this.bossGeom();
-      drawBoss(ctx, v, {
-        kind: this.stageDef.boss.visualKind,
-        x: bg.x,
-        groundY: bg.groundY,
-        scale: bg.scale,
-        time: this.time,
-        ...this.boss,
-        expr: this.boss.expr as BossExpr,
-      });
-    }
+    this.battle.draw(ctx);
     // ゲート（奥から手前へ）
     const first = Math.max(0, s.gateIndex - 1);
     const last = Math.min(ROAD_GATE_COUNT - 1, s.gateIndex + 4);
@@ -541,11 +354,11 @@ export class RunnerScene {
       const cp = this.crowdPos();
       const shown = Math.min(MAX_DRAWN, this.countDisp);
       const level: WisdomLevel = s.wisdomLevel;
-      const moving = this.phase === 'run' || this.phase === 'approach' || (this.phase === 'act' && this.chargeP() > 0);
-      const speed = moving ? 1 : this.phase === 'ending' && this.endOutcome === 'win' ? 1.8 : 0.7;
+      const moving = this.phase === 'run' || this.phase === 'approach' || (this.phase === 'act' && this.battle.chargeP() > 0);
+      const speed = moving ? 1 : this.phase === 'ending' && this.battle.winning ? 1.8 : 0.7;
       drawCrowd(ctx, v, cp.x, cp.y, cp.scale, shown, this.time, speed, level, {
         glow: this.levelGlow,
-        fade: this.phase === 'ending' && this.endOutcome === 'lose' ? 1 : 0,
+        fade: this.phase === 'ending' && !this.battle.winning ? 1 : 0,
       });
       if (this.countDisp > 0.5) {
         drawBadge(ctx, v, cp.x, cp.y, cp.scale, shown, Math.round(this.countDisp), this.pop, level);
