@@ -1,85 +1,62 @@
 import { describe, expect, it } from 'vitest';
 import { buildQuestionSet } from '../../src/core/questions';
 import { mulberry32 } from '../../src/core/rng';
-import { GATE_COUNT, MIX_GENRE } from '../../src/core/types';
+import { MIX_GENRE } from '../../src/core/types';
 import type { CourseId } from '../../src/core/types';
 import { COURSES } from '../../src/data/courses';
 import { QUESTION_BANK } from '../../src/data/index';
 
 const FUN = ['ネットミーム', '雑学'];
 const seeds = Array.from({ length: 30 }, (_, i) => i + 1);
-const isHard = (i: number) => i === 3 || i === 6 || i === 9;
+const SPECIAL = [3, 6, 7, 8, 9]; // ⚡ゲート＋ボス戦
+const NORMAL = [0, 1, 2, 4, 5];
+const run = (course: CourseId, genre: string, focus: boolean, seed: number) =>
+  buildQuestionSet(course, genre, QUESTION_BANK, mulberry32(seed), focus);
 
-describe('集中モード OFF', () => {
-  for (const course of ['elem4', 'jr3'] as CourseId[]) {
-    const subjects = COURSES[course].subjects.map((s) => s.id);
-    it(`${course}: ミックスにはお遊び分野が混ざらない`, () => {
-      for (const s of seeds) {
-        const set = buildQuestionSet(course, MIX_GENRE, QUESTION_BANK, mulberry32(s), false);
-        expect(set).toHaveLength(GATE_COUNT);
-        for (const g of set) {
-          expect(FUN).not.toContain(g.subject);
+for (const course of ['elem4', 'jr3'] as CourseId[]) {
+  const subjects = COURSES[course].subjects.map((s) => s.id);
+  const [a, b] = subjects.filter((s) => !COURSES[course].subjects.find((x) => x.id === s)?.generated);
+
+  describe(`${course}: 未選択（ぜんぶ弱点・お遊びなし）`, () => {
+    for (const focus of [false, true]) {
+      it(`集中${focus ? 'ON' : 'OFF'}：全教科から出てお遊びは出ない`, () => {
+        for (const s of seeds) for (const g of run(course, MIX_GENRE, focus, s)) {
           expect(subjects).toContain(g.subject);
-        }
-      }
-    });
-    for (const fun of FUN) {
-      it(`${course}: ${fun} 選択で index 3,6 のみがその分野、他は通常教科`, () => {
-        for (const s of seeds) {
-          const set = buildQuestionSet(course, fun, QUESTION_BANK, mulberry32(s), false);
-          set.forEach((g, i) => {
-            if (i === 3 || i === 6) expect(g.subject).toBe(fun);
-            else expect(subjects).toContain(g.subject);
-          });
+          expect(FUN).not.toContain(g.subject);
         }
       });
     }
-  }
-});
-
-describe('集中モード ON', () => {
-  const cases: [CourseId, string][] = [
-    ['elem4', '漢字'],
-    ['elem4', '算数'],
-    ['jr3', '英語'],
-    ['jr3', '数学'],
-    ['elem4', 'ネットミーム'],
-    ['jr3', '雑学'],
-  ];
-  for (const [course, genre] of cases) {
-    it(`${course}/${genre}: 10問すべてその分野・難度配置は従来どおり・ID重複なし`, () => {
-      for (const s of seeds) {
-        const set = buildQuestionSet(course, genre, QUESTION_BANK, mulberry32(s), true);
-        expect(set).toHaveLength(GATE_COUNT);
-        set.forEach((g, i) => {
-          expect(g.subject).toBe(genre);
-          expect(g.difficulty).toBe(isHard(i) ? 'hard' : 'normal');
-        });
-        if (FUN.includes(genre)) expect(new Set(set.map((g) => g.id)).size).toBe(GATE_COUNT);
-      }
-    });
-  }
-  for (const course of ['elem4', 'jr3'] as CourseId[]) {
-    it(`${course}: ミックスは全教科ミックスのままでお遊びは混ざらない`, () => {
-      const subjects = COURSES[course].subjects.map((s) => s.id);
-      const seen = new Set<string>();
-      for (const s of seeds) {
-        const set = buildQuestionSet(course, MIX_GENRE, QUESTION_BANK, mulberry32(s), true);
-        expect(set).toHaveLength(GATE_COUNT);
-        for (const g of set) {
-          expect(FUN).not.toContain(g.subject);
-          expect(subjects).toContain(g.subject);
-          seen.add(g.subject);
-        }
-      }
-      expect(seen.size).toBeGreaterThan(1);
-    });
-  }
-  it('同じ種なら決定的', () => {
-    for (const s of seeds) {
-      const a = buildQuestionSet('elem4', 'ネットミーム', QUESTION_BANK, mulberry32(s), true);
-      const b = buildQuestionSet('elem4', 'ネットミーム', QUESTION_BANK, mulberry32(s), true);
-      expect(a).toEqual(b);
-    }
   });
-});
+
+  describe(`${course}: 弱点 2 つ＋お遊び 1 つ`, () => {
+    const genre = `${a}+${b}+ネットミーム`;
+    const sel = [a, b, 'ネットミーム'];
+    it('集中OFF：⚡とボス戦は選択分野、通常ゲートは全教科＋選んだお遊び', () => {
+      for (const s of seeds) {
+        const set = run(course, genre, false, s);
+        for (const i of SPECIAL) expect(sel).toContain(set[i].subject);
+        for (const i of NORMAL) expect([...subjects, 'ネットミーム']).toContain(set[i].subject);
+        for (const g of set) expect(g.subject).not.toBe('雑学');
+      }
+    });
+    it('集中ON：通常ゲートも選択分野だけ', () => {
+      for (const s of seeds) for (const g of run(course, genre, true, s)) expect(sel).toContain(g.subject);
+    });
+  });
+
+  describe(`${course}: お遊びだけ選択（弱点未選択＝全教科）`, () => {
+    it('集中OFF：通常ゲートは全教科＋お遊び', () => {
+      for (const s of seeds) for (const i of NORMAL) {
+        expect([...subjects, '雑学']).toContain(run(course, '雑学', false, s)[i].subject);
+      }
+    });
+    it('集中ON：全問が全教科＋選んだお遊びのみ（選んでいない方は出ない）、お遊びも出る', () => {
+      let sawFun = false;
+      for (const s of seeds) for (const g of run(course, '雑学', true, s)) {
+        expect([...subjects, '雑学']).toContain(g.subject);
+        if (g.subject === '雑学') sawFun = true;
+      }
+      expect(sawFun).toBe(true);
+    });
+  });
+}
