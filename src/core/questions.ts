@@ -1,5 +1,5 @@
 // 出題セットの組み立て（純粋 TS）。
-import type { CourseId, Difficulty, GateQuestion, Question, QuestionBank, Rng } from './types';
+import type { CourseId, Difficulty, GateQuestion, Question, QuestionBank, Rng, SubjectDef } from './types';
 import { GATE_COUNT, HARD_GATE_INDEXES, MIX_GENRE } from './types';
 
 /** ⚡弱点突きゲートの位置（道中の hard） */
@@ -7,6 +7,7 @@ const BONUS_GATE_INDEXES: readonly number[] = [3, 6];
 import { pickOne, shuffle } from './rng';
 import { generateMathQuestion } from './generator';
 import { COURSES } from '../data/courses';
+import { FUN_BANK, isFunGenre } from '../data/fun';
 
 /** 問題 1 つから、distractors を 1 つ選び左右にランダム配置した GateQuestion を作る */
 export function toGateQuestion(q: Question, rng: Rng): GateQuestion {
@@ -28,16 +29,24 @@ export function toGateQuestion(q: Question, rng: Rng): GateQuestion {
 /**
  * コース＋弱点（genre。MIX_GENRE＝ぜんぶ弱点）から GATE_COUNT 問のゲート問題を組み立てる。
  * HARD_GATE_INDEXES の位置は hard、それ以外は normal。足りない場合は難度・教科を緩めて 10 問埋める。
+ * focusMode が true で特定分野（お遊び分野を含む）が選ばれているときは、全問をその分野だけで出題する。
+ * お遊び分野（ネットミーム／雑学）は ぜんぶ弱点 のミックスには混ざらない。
  */
 export function buildQuestionSet(
   course: CourseId,
   genre: string,
   bank: QuestionBank,
   rng: Rng,
+  focusMode: boolean = false,
 ): GateQuestion[] {
   const def = COURSES[course];
   const allSubjects = def.subjects;
-  const weak = genre === MIX_GENRE ? undefined : allSubjects.find((s) => s.id === genre);
+  const weak: SubjectDef | undefined =
+    genre === MIX_GENRE
+      ? undefined
+      : (allSubjects.find((s) => s.id === genre) ??
+        (isFunGenre(genre) ? { id: genre, generated: false } : undefined));
+  const focus = focusMode && weak !== undefined;
   const subjects = allSubjects;
   const generatedSubject = allSubjects.find((s) => s.generated);
 
@@ -58,7 +67,7 @@ export function buildQuestionSet(
     return q;
   };
   const fromBank = (subject: string, diff: Difficulty | null): Question | null => {
-    const pool = (bank[course][subject] ?? []).filter(
+    const pool = (FUN_BANK[subject] ?? bank[course][subject] ?? []).filter(
       (q) => !used.has(q.id) && q.distractors.length > 0 && (diff === null || q.difficulty === diff),
     );
     return pool.length > 0 ? pickOne(pool, rng) : null;
@@ -68,7 +77,7 @@ export function buildQuestionSet(
   for (let i = 0; i < GATE_COUNT; i++) {
     const diff: Difficulty = HARD_GATE_INDEXES.includes(i) ? 'hard' : 'normal';
     // ⚡弱点突きゲート（index 3, 6）だけは弱点教科を狙い撃ち。他は全教科ミックス
-    const subject = weak && BONUS_GATE_INDEXES.includes(i) ? weak : order[i];
+    const subject = weak && (focus || BONUS_GATE_INDEXES.includes(i)) ? weak : order[i];
     let q: Question | null = null;
     if (subject.generated) {
       q = gen(diff);

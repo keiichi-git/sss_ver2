@@ -74,9 +74,28 @@
           </div>
         </div>
 
+        <button id="player-btn" class="player-chip" type="button">👤 <span id="player-name">リーダー</span></button>
+
         <div class="title-actions">
           <button id="start-btn" class="btn btn-primary btn-big" type="button">いざ出陣！</button>
           <button id="settings-btn" class="settings-btn" type="button">⚙ せってい <span id="settings-summary"></span></button>
+        </div>
+      </div>
+
+      <!-- プレイヤー（5枠セーブ）モーダル -->
+      <div id="players-modal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+          <h2 class="modal-title">👤 プレイヤーをえらぶ</h2>
+          <div id="slot-list" class="slot-list"></div>
+          <div id="slot-edit" class="slot-edit hidden">
+            <label class="modal-label" for="slot-name">なまえ（10もじまで）</label>
+            <input id="slot-name" class="slot-name" type="text" maxlength="10" autocomplete="off" />
+            <div class="slot-edit-actions">
+              <button id="slot-rename" class="btn btn-secondary" type="button">なまえをかえる</button>
+              <button id="slot-delete" class="btn btn-danger" type="button">この枠をけす</button>
+            </div>
+          </div>
+          <button id="players-close" class="btn btn-primary" type="button">OK！</button>
         </div>
       </div>
 
@@ -88,6 +107,13 @@
           <div id="course-buttons" class="course-buttons"></div>
           <div class="modal-label">にがて（弱点）</div>
           <div id="genre-chips" class="genre-chips"></div>
+          <div class="modal-label">お遊び<small>（勉強じゃないお楽しみ）</small></div>
+          <div id="fun-chips" class="genre-chips"></div>
+          <button id="focus-toggle" class="focus-toggle" type="button" role="switch" aria-checked="false">
+            <span class="focus-text">🎯 集中モード <small>えらんだ分野だけ出題</small></span>
+            <span class="focus-switch" aria-hidden="true"><i></i></span>
+          </button>
+          <p id="focus-note" class="weak-guide focus-note">※特定の分野をえらぶと、その分野だけ集中出題！</p>
           <p class="weak-guide">えらんだ弱点を敵が突いてくる！<br />解けば<b>×2</b>、ミスで<b>÷2</b>（ぜんぶ弱点は ×1.5 / ÷1.5）</p>
           <button id="settings-close" class="btn btn-primary" type="button">OK！</button>
         </div>

@@ -2,6 +2,7 @@
 // 道中ランナーの進行（RunnerScene）とは分離し、Phase 2 の SE フック等を差し込みやすくする。
 import type { BossAnswerResult, GameState, Side, StageDef } from '../core/types';
 import { answerBossQuestion } from '../core/game';
+import { formatBossLine } from '../core/lines';
 import { View, scaleAt, yAt, clamp, easeIn, easeOut, roundRect, outlinedText, fitSize, FONT } from './view';
 import { levelColor } from './crowd';
 import { drawBoss, DEFAULT_BOSS_DRAW, type BossDraw, type BossExpr } from './boss';
@@ -28,6 +29,7 @@ export interface BattleHost {
   readonly v: View;
   readonly fx: Effects;
   readonly stageDef: StageDef | null;
+  readonly playerName: string;
   readonly time: number;
   state: GameState | null;
   phase: Phase;
@@ -111,7 +113,7 @@ export class BossBattle {
     h.stageT = 0;
     this.pose = { ...DEFAULT_BOSS_DRAW, appear: 0 };
     this.shown = false;
-    h.hudLine = h.stageDef?.boss.introLine ?? null;
+    h.hudLine = h.stageDef ? formatBossLine(h.stageDef.boss.introLine, h.playerName) : null;
     h.emitHud();
   }
 
@@ -241,7 +243,7 @@ export class BossBattle {
     h.stageT = 0;
     this.twinkleAcc = 0;
     const b = h.stageDef?.boss;
-    h.hudLine = outcome === 'win' ? (b?.winLine ?? null) : (b?.loseLine ?? null);
+    h.hudLine = b ? formatBossLine(outcome === 'win' ? b.winLine : b.loseLine, h.playerName) : null;
     if (outcome === 'win') {
       this.pose.expr = 'lose';
       h.fx.confetti(v.cx, v.h * 0.4, 90, v.u);

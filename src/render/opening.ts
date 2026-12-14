@@ -2,6 +2,7 @@
 // 前半：ボスが大きく見下してバカにする → 後半：群衆が拳を突き上げて「俺たちの知恵を舐めるな！！」。
 // 状態は本クラスに閉じ込め、RunnerScene は update/draw/skip を呼ぶだけ。
 import type { StageDef, WisdomLevel } from '../core/types';
+import { formatBossLine } from '../core/lines';
 import { View, FONT, clamp, easeOut, roundRect } from './view';
 import { drawBoss, DEFAULT_BOSS_DRAW } from './boss';
 import { drawCrowd } from './crowd';
@@ -97,7 +98,10 @@ export class OpeningCutin {
   private rallied = false;
   private done = true;
 
-  start(stage: StageDef): void {
+  private playerName = '';
+
+  start(stage: StageDef, playerName: string = ''): void {
+    this.playerName = playerName;
     this.stage = stage;
     this.t = 0;
     this.rallied = false;
@@ -160,7 +164,7 @@ export class OpeningCutin {
     });
     const size = clamp(Math.min(v.w * 0.062, v.h * 0.035), 15, 28);
     drawBubble(
-      ctx, v, boss.openingLine, v.cx, v.h * 0.08 + bar, size, BOSS_BUBBLE,
+      ctx, v, formatBossLine(boss.openingLine, this.playerName), v.cx, v.h * 0.08 + bar, size, BOSS_BUBBLE,
       v.cx + v.w * 0.08, v.h * 0.52 - 330 * u * bossScale * 1.0, clamp((this.t - 0.1) / 0.25, 0, 1),
     );
 
@@ -184,7 +188,7 @@ export class OpeningCutin {
       }
       ctx.restore();
       drawBubble(
-        ctx, v, boss.rallyLine, v.cx, v.h * 0.575, size * 1.2, CROWD_BUBBLE,
+        ctx, v, formatBossLine(boss.rallyLine, this.playerName), v.cx, v.h * 0.575, size * 1.2, CROWD_BUBBLE,
         v.cx, crowdY - 100 * u, p2,
       );
     }

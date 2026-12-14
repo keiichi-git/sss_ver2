@@ -1,9 +1,10 @@
 // 味方群衆（デフォルメ駒）と人数バッジの描画。知恵レベル Lv1〜4 で見た目が変わる。
 import type { WisdomLevel } from '../core/types';
-import { getMobImage } from './assets';
+import { getMobImage, getLeaderImage } from './assets';
 import { View, roundRect, outlinedText, FONT, sparkle } from './view';
 
 export const MAX_DRAWN = 110;
+const LEADER_SCALE = 1.28; // リーダーは通常の群衆より大きい
 const GOLDEN = 2.39996323;
 
 interface Slot {
@@ -129,6 +130,212 @@ function drawMobSprites(
   }
 }
 
+
+// 先頭リーダー（仮ビジュアル：茶髪ショート＋赤×金縁マント＋赤/金の旗）。unit 空間(1=sz)・足元が原点。
+function drawLeader(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  sz: number,
+  time: number,
+  runSpeed: number,
+): void {
+  const act = Math.min(1, runSpeed + 0.15);
+  const ph = time * 12 * runSpeed + 0.9;
+  const sn = Math.sin(ph);
+  const hop = Math.abs(sn) * 0.22 * act;
+  const tilt = sn * 0.07 * Math.min(1, runSpeed + 0.2);
+  const step = sn * 0.16;
+  const L = sz * LEADER_SCALE;
+  const img = getLeaderImage();
+  // 落ち影
+  ctx.fillStyle = 'rgba(15,23,42,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(x + L * 0.5, y + L * 0.06, L * 0.7, L * 0.24, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.save();
+  if (img) {
+    const h = L * SPR_H;
+    ctx.translate(x, y - hop * L);
+    ctx.rotate(tilt);
+    ctx.drawImage(img, -h / 2, -h * SPR_FOOT, h, h);
+    ctx.restore();
+    return;
+  }
+  const lw = Math.max(0.12, 1.8 / Math.max(1, L));
+  ctx.translate(x, y);
+  ctx.scale(L, L);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = lw;
+  ctx.strokeStyle = OUTLINE;
+  // 足
+  ctx.fillStyle = OUTLINE;
+  ctx.beginPath();
+  ctx.ellipse(-0.24 + step * 0.5, -0.1 - Math.max(0, step) * 0.5, 0.17, 0.11, 0, 0, Math.PI * 2);
+  ctx.ellipse(0.24 - step * 0.5, -0.1 - Math.max(0, -step) * 0.5, 0.17, 0.11, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.translate(0, -hop);
+  ctx.rotate(tilt);
+  // 旗（右手で掲げる。ポールは体より手前側に立て、旗は風でなびく）
+  const px = 0.62;
+  const top = -3.15;
+  ctx.beginPath();
+  ctx.moveTo(px, -0.95);
+  ctx.lineTo(px, top);
+  ctx.lineWidth = lw * 2.2;
+  ctx.strokeStyle = OUTLINE;
+  ctx.stroke();
+  ctx.lineWidth = lw * 1.1;
+  ctx.strokeStyle = '#FDE68A';
+  ctx.stroke();
+  ctx.fillStyle = '#FBBF24';
+  ctx.beginPath();
+  ctx.arc(px, top - 0.04, 0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = lw;
+  ctx.strokeStyle = OUTLINE;
+  ctx.stroke();
+  // 旗布: 上辺と下辺を sin でなびかせた帯
+  const fw = 1.0;
+  const fh = 0.62;
+  const fy = top + 0.08;
+  const SEG = 6;
+  const wave = (t: number): number => Math.sin(time * 9 - t * 3.2) * 0.07 * (0.35 + t) * (0.6 + 0.4 * act);
+  ctx.beginPath();
+  for (let i = 0; i <= SEG; i++) {
+    const t = i / SEG;
+    ctx.lineTo(px + t * fw * (1 - 0.06 * Math.abs(wave(t)) * 4), fy + wave(t));
+  }
+  for (let i = SEG; i >= 0; i--) {
+    const t = i / SEG;
+    ctx.lineTo(px + t * fw * (1 - 0.06 * Math.abs(wave(t)) * 4), fy + fh + wave(t));
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#DC2626';
+  ctx.fill();
+  // 金のストライプ（中段）
+  ctx.beginPath();
+  for (let i = 0; i <= SEG; i++) {
+    const t = i / SEG;
+    ctx.lineTo(px + t * fw * (1 - 0.06 * Math.abs(wave(t)) * 4), fy + fh * 0.36 + wave(t));
+  }
+  for (let i = SEG; i >= 0; i--) {
+    const t = i / SEG;
+    ctx.lineTo(px + t * fw * (1 - 0.06 * Math.abs(wave(t)) * 4), fy + fh * 0.64 + wave(t));
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#FBBF24';
+  ctx.fill();
+  ctx.beginPath();
+  for (let i = 0; i <= SEG; i++) {
+    const t = i / SEG;
+    ctx.lineTo(px + t * fw * (1 - 0.06 * Math.abs(wave(t)) * 4), fy + wave(t));
+  }
+  for (let i = SEG; i >= 0; i--) {
+    const t = i / SEG;
+    ctx.lineTo(px + t * fw * (1 - 0.06 * Math.abs(wave(t)) * 4), fy + fh + wave(t));
+  }
+  ctx.closePath();
+  ctx.strokeStyle = OUTLINE;
+  ctx.stroke();
+
+  // マント（赤）
+  ctx.beginPath();
+  ctx.moveTo(-0.3, -1.08);
+  ctx.quadraticCurveTo(-0.42, -0.6, -0.68, -0.2);
+  ctx.quadraticCurveTo(0, 0, 0.68, -0.2);
+  ctx.quadraticCurveTo(0.42, -0.6, 0.3, -1.08);
+  ctx.closePath();
+  ctx.fillStyle = '#E11D48';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0.06, -1.08);
+  ctx.lineTo(0.3, -1.08);
+  ctx.quadraticCurveTo(0.42, -0.6, 0.68, -0.2);
+  ctx.quadraticCurveTo(0.34, -0.08, 0.08, -0.1);
+  ctx.quadraticCurveTo(0.14, -0.6, 0.06, -1.08);
+  ctx.fillStyle = '#9F1239';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-0.3, -1.08);
+  ctx.quadraticCurveTo(-0.42, -0.6, -0.68, -0.2);
+  ctx.quadraticCurveTo(0, 0, 0.68, -0.2);
+  ctx.quadraticCurveTo(0.42, -0.6, 0.3, -1.08);
+  ctx.closePath();
+  ctx.stroke();
+  // 金縁（裾と襟）
+  ctx.strokeStyle = '#FBBF24';
+  ctx.lineWidth = 0.17;
+  ctx.beginPath();
+  ctx.moveTo(-0.62, -0.28);
+  ctx.quadraticCurveTo(0, -0.1, 0.62, -0.28);
+  ctx.moveTo(-0.3, -1.04);
+  ctx.quadraticCurveTo(0, -0.88, 0.3, -1.04);
+  ctx.stroke();
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = lw;
+
+  // 旗を持つ腕（肩〜ポール）
+  ctx.beginPath();
+  ctx.moveTo(0.3, -0.98);
+  ctx.quadraticCurveTo(0.5, -1.0, px, -0.98);
+  ctx.lineWidth = lw * 2.6;
+  ctx.stroke();
+  ctx.lineWidth = lw * 1.2;
+  ctx.strokeStyle = '#F4D6A6';
+  ctx.stroke();
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = lw;
+
+  // 頭
+  ctx.beginPath();
+  ctx.arc(0, -1.5, 0.5, 0, Math.PI * 2);
+  ctx.fillStyle = '#FBE0B4';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, -1.5, 0.5, -0.5, 1.6);
+  ctx.arc(-0.1, -1.56, 0.46, 1.5, -0.4, true);
+  ctx.closePath();
+  ctx.fillStyle = '#E3BC88';
+  ctx.fill();
+  // 茶髪ショート（上半分＋ツンと立つ前髪）
+  ctx.beginPath();
+  ctx.arc(0, -1.5, 0.52, Math.PI * 1.02, Math.PI * 1.98);
+  ctx.quadraticCurveTo(0.28, -1.78, 0.1, -1.72);
+  ctx.quadraticCurveTo(-0.05, -1.88, -0.2, -1.7);
+  ctx.quadraticCurveTo(-0.38, -1.74, -0.52, -1.5);
+  ctx.closePath();
+  ctx.fillStyle = '#7C4A21';
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE;
+  ctx.beginPath();
+  ctx.arc(0, -1.5, 0.52, Math.PI * 1.02, Math.PI * 1.98);
+  ctx.quadraticCurveTo(0.28, -1.78, 0.1, -1.72);
+  ctx.quadraticCurveTo(-0.05, -1.88, -0.2, -1.7);
+  ctx.quadraticCurveTo(-0.38, -1.74, -0.52, -1.5);
+  ctx.closePath();
+  ctx.stroke();
+  // 髪ハイライト
+  ctx.strokeStyle = '#B07A4A';
+  ctx.lineWidth = lw * 0.9;
+  ctx.beginPath();
+  ctx.arc(0, -1.5, 0.4, Math.PI * 1.2, Math.PI * 1.5);
+  ctx.stroke();
+  // 頭の輪郭・目
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  ctx.arc(0, -1.5, 0.5, 0.05, Math.PI * 0.95);
+  ctx.stroke();
+  ctx.fillStyle = OUTLINE;
+  ctx.beginPath();
+  ctx.arc(-0.17, -1.42, 0.06, 0, Math.PI * 2);
+  ctx.arc(0.17, -1.42, 0.06, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 export function drawCrowd(
   ctx: CanvasRenderingContext2D,
   v: View,
@@ -145,6 +352,7 @@ export function drawCrowd(
   if (n <= 0) return;
   const { sz, sp } = layout(v, scale, n);
   const rx = Math.sqrt(n) * sp;
+  const m = n - 1; // リーダー 1 人を除いた通常の群衆数（人数カウントは n のまま）
   const lv = Math.min(4, Math.max(1, level));
 
   // Lv4: 足元の黄金オーラ / レベルアップの輝き
@@ -171,7 +379,7 @@ export function drawCrowd(
   ctx.fillStyle = 'rgba(15,23,42,0.28)';
   ctx.beginPath();
   for (const s of SLOTS) {
-    if (s.idx >= n) continue;
+    if (s.idx >= m) continue;
     const px = x + s.ox * sp + sz * 0.45;
     const py = y + s.oy * sp + sz * 0.06;
     ctx.moveTo(px + sz * 0.62, py);
@@ -183,7 +391,7 @@ export function drawCrowd(
   if (runSpeed > 0.2) {
     ctx.fillStyle = '#D9B98A';
     for (const s of SLOTS) {
-      if (s.idx >= n || s.idx % 3 !== 0) continue;
+      if (s.idx >= m || s.idx % 3 !== 0) continue;
       const t = (time * 1.7 * runSpeed + s.idx * 0.37) % 1;
       const px = x + s.ox * sp + (((s.idx * 7) % 5) - 2) * sz * 0.14;
       const py = y + s.oy * sp + t * sz * 0.7;
@@ -195,15 +403,25 @@ export function drawCrowd(
     ctx.globalAlpha = 1;
   }
 
+  // 先頭リーダー: 通常の群衆の最も奥（中央）に 1 人。最奥なので群衆より先に描く
+  let topOy = 0;
+  for (const s of SLOTS) {
+    if (s.idx < m) {
+      topOy = s.oy;
+      break;
+    }
+  }
+  drawLeader(ctx, x, y + topOy * sp - (m > 0 ? sz * 0.55 : 0), sz, time, runSpeed);
+
   const sprite = getMobImage(lv);
   if (sprite) {
-    drawMobSprites(ctx, sprite, x, y, sz, sp, n, time, runSpeed, lv);
+    drawMobSprites(ctx, sprite, x, y, sz, sp, m, time, runSpeed, lv);
   } else {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   const lw = Math.max(0.13, 1.7 / Math.max(1, sz));
   for (const s of SLOTS) {
-    if (s.idx >= n) continue;
+    if (s.idx >= m) continue;
     const pal = lv === 1 && s.idx % 2 ? PAL1_ALT : PAL[lv - 1];
     const ph = time * 12 * runSpeed + s.idx * 1.7;
     const hop = Math.abs(Math.sin(ph)) * 0.22 * Math.min(1, runSpeed + 0.15);
@@ -334,7 +552,18 @@ export function drawCrowd(
   }
 }
 
-/** 頭上の人数バッジ。count は正確な人数。pop は 0〜1 の弾み。 */
+/** バッジ中心の y（演出の支点用。drawBadge と同じ計算） */
+export function badgeCenterY(v: View, y: number, scale: number, shown: number, pop: number): number {
+  const k = (1 + 0.3 * pop) * Math.max(0.7, scale);
+  const size = 30 * v.u * k;
+  const bh = size * 1.45;
+  const n = Math.min(MAX_DRAWN, Math.max(1, shown));
+  const sz = layout(v, scale, n).sz;
+  const margin = Math.max(10, v.h * 0.07) + size * 0.2;
+  return Math.min(y + crowdRadiusY(v, scale, shown) + 0.75 * sz, v.h - margin - bh) + bh / 2;
+}
+
+/** 人数バッジ（群衆のすぐ手前＝足元側。画面下端でクランプ）。count は正確な人数。pop は 0〜1 の弾み。 */
 export function drawBadge(
   ctx: CanvasRenderingContext2D,
   v: View,
@@ -355,7 +584,9 @@ export function drawBadge(
   const bh = size * 1.45;
   const n = Math.min(MAX_DRAWN, Math.max(1, shown));
   const sz = layout(v, scale, n).sz;
-  const by = y - crowdRadiusY(v, scale, shown) - 2.8 * sz - bh;
+  // 群衆の下端（土埃・落ち影の下）のすぐ下。下端の親指操作域に見切れないよう安全マージンでクランプ
+  const margin = Math.max(10, v.h * 0.07) + size * 0.2;
+  const by = Math.min(y + crowdRadiusY(v, scale, shown) + 0.75 * sz, v.h - margin - bh);
   const col = level === 1 ? '#2563EB' : levelColor(level);
   ctx.fillStyle = 'rgba(15,23,42,0.2)';
   roundRect(ctx, x - bw / 2 + 2, by + 4, bw, bh, bh / 2);

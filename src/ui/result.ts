@@ -1,6 +1,8 @@
 import type { ComparisonResult, CourseId, GameState, PlayResult, StageDef } from '../core/types';
 import { bossIconDataUrl } from '../render/bossIcon';
 import { genreLabel } from './title';
+import { buildGeminiQuery, formatBossLine, GEMINI_URL } from '../core/lines';
+import { isFunGenre } from '../data/fun';
 
 export interface ResultData {
   state: GameState;
@@ -10,6 +12,7 @@ export interface ResultData {
   outcome: 'win' | 'lose';
   /** 次のステージ（最終ステージなら null） */
   next: StageDef | null;
+  playerName: string;
 }
 
 export interface ResultScreen {
@@ -81,8 +84,31 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
     return genreLabel(course, subject).label;
   }
 
+  function toast(text: string): void {
+    const t = el('div', 'toast', text);
+    document.body.appendChild(t);
+    window.setTimeout(() => t.remove(), 2600);
+  }
+
+  function openGemini(rec: { prompt: string; correct: string }): void {
+    const q = buildGeminiQuery(rec);
+    // クリップボードに失敗してもクラッシュさせない。ユーザー操作の中で先に新規タブを開く
+    try {
+      const p = navigator.clipboard?.writeText(q);
+      p?.catch(() => undefined);
+      toast('質問をコピーしたよ！Gemini に貼り付けて聞いてね');
+    } catch {
+      toast('Gemini で聞いてみよう！（質問のコピーはできませんでした）');
+    }
+    const a = document.createElement('a');
+    a.href = GEMINI_URL;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.click();
+  }
+
   return {
-    show({ state, result, comparison, stage, outcome, next }) {
+    show({ state, result, comparison, stage, outcome, next, playerName }) {
       const win = outcome === 'win';
       const finalClear = win && next === null;
       canNext = win && next !== null;
@@ -94,7 +120,7 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
       headline.textContent = finalClear ? '王国を取りもどした！' : win ? '大逆襲せいこう！' : 'くやしい…！';
       headline.className = 'result-headline ' + (win ? 'win' : 'lose');
       bossName.textContent = `ステージ${stage.index} ${stage.name}／${stage.boss.name}`;
-      bossLine.textContent = `「${win ? stage.boss.winLine : stage.boss.loseLine}」`;
+      bossLine.textContent = `「${formatBossLine(win ? stage.boss.winLine : stage.boss.loseLine, playerName)}」`;
 
       const r = state.rank ?? result.rank;
       rank.textContent = r;
@@ -129,12 +155,24 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
       }
 
       memo.textContent = '';
-      const misses = state.records.filter((x) => !x.isCorrect);
-      if (misses.length === 0) {
+      const misses = state.records.filter((x) => !x.isCorrect && !isFunGenre(x.subject));
+      const fun = state.records.filter((x) => isFunGenre(x.subject));
+      if (state.records.every((x) => x.isCorrect)) {
         memo.appendChild(el('p', 'perfect', 'パーフェクト論破！'));
-      } else {
-        for (const m of misses) {
-          memo.appendChild(el('p', 'memo-row', `${m.prompt} → ${m.correct}`));
+      }
+      for (const m of misses) {
+        memo.appendChild(el('p', 'memo-row', `${m.prompt} → ${m.correct}`));
+      }
+      if (fun.length > 0) {
+        memo.appendChild(el('p', 'memo-sub', '今回出たお遊びネタ'));
+        for (const f of fun) {
+          const row = el('div', 'memo-row fun-row');
+          row.appendChild(el('span', 'memo-text', `${f.isCorrect ? '⭕' : '❌'} ${f.prompt} → ${f.correct}`));
+          const btn = el('button', 'gemini-btn', '✨ Geminiで詳しく') as HTMLButtonElement;
+          btn.type = 'button';
+          btn.addEventListener('click', () => openGemini(f));
+          row.appendChild(btn);
+          memo.appendChild(row);
         }
       }
 

@@ -16,10 +16,11 @@ import { View, makeView, yAt, clamp, lerp } from './view';
 import { drawBackground, drawCastleGate } from './background';
 import { getBackground } from './assets';
 import { drawGate, GatePass, PASS_FADE } from './gates';
-import { drawCrowd, drawBadge, crowdRadiusX, levelColor, MAX_DRAWN } from './crowd';
+import { drawCrowd, drawBadge, badgeCenterY, crowdRadiusX, levelColor, MAX_DRAWN } from './crowd';
 import { BossBattle, type BattleHost, type Phase } from './bossBattle';
 import { Effects } from './effects';
 import { OpeningCutin } from './opening';
+import { formatBossLine } from '../core/lines';
 
 // ゲート間隔 11.25 / 速度 2.5 = 4.5 秒。道中 7 ゲート ≒ 30 秒 + ボス戦。
 const GATE_FIRST = 12;
@@ -95,12 +96,15 @@ export class RunnerScene implements BattleHost {
     this.v = makeView(w, h);
   }
 
-  start(state: GameState, stage: StageDef): void {
+  playerName = '';
+
+  start(state: GameState, stage: StageDef, playerName: string = ''): void {
+    this.playerName = playerName;
     this.resize();
     this.state = state;
     this.stageDef = stage;
     this.phase = 'opening';
-    this.opening.start(stage);
+    this.opening.start(stage, playerName);
     this.stageT = 0;
     this.time = 0;
     this.travel = 0;
@@ -189,6 +193,7 @@ export class RunnerScene implements BattleHost {
       const list = boss?.taunts ?? [];
       t = list.length ? list[Math.floor(Math.random() * list.length)] : '';
     }
+    t = formatBossLine(t, this.playerName);
     this.taunts.set(idx, t);
     return t;
   }
@@ -452,7 +457,7 @@ export class RunnerScene implements BattleHost {
     const k = this.badgeKind;
     const t = this.badgeT;
     const px = cp.x;
-    const py = cp.y - 130 * v.u * cp.scale; // バッジ付近の支点
+    const py = badgeCenterY(v, cp.y, cp.scale, shown, this.pop); // バッジ中心の支点
     if (!k || t <= 0) {
       drawBadge(ctx, v, cp.x, cp.y, cp.scale, shown, Math.round(this.countDisp), this.pop, level);
       return;

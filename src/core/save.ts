@@ -1,15 +1,42 @@
 // 保存データの構造操作と検証（純粋 TS。localStorage は storage/ 側）。
-import type { CourseId, PlayResult, SaveData } from './types';
+import type { CourseId, LastSelection, PlayResult, SaveData, SaveSlot } from './types';
 import { ALL_STAGES } from '../data/worlds';
 
 /** v1 マイグレーション時・初期選択の既定ステージ（中世 Stage 1） */
 export const DEFAULT_STAGE_ID = 'medieval-1';
 const COURSE_IDS: CourseId[] = ['elem4', 'jr3'];
 
-const emptyCleared = (): SaveData['clearedStages'] => ({ elem4: [], jr3: [] });
+export const SAVE_SLOT_COUNT = 5;
+export const DEFAULT_PLAYER_NAME = 'リーダー';
+export const MAX_NAME_LENGTH = 10;
+
+const emptyCleared = (): SaveSlot['clearedStages'] => ({ elem4: [], jr3: [] });
+
+/** 名前を整える（前後空白除去・最大文字数・空ならデフォルト名） */
+export function normalizeName(name: unknown): string {
+  const t = typeof name === 'string' ? [...name.trim()].slice(0, MAX_NAME_LENGTH).join('') : '';
+  return t === '' ? DEFAULT_PLAYER_NAME : t;
+}
+
+export function emptySlot(name: string = DEFAULT_PLAYER_NAME): SaveSlot {
+  return { name: normalizeName(name), lastSelection: null, clearedStages: emptyCleared(), history: {} };
+}
+
+function fromSlots(slots: (SaveSlot | null)[], activeSlot: number): SaveData {
+  const arr: (SaveSlot | null)[] = Array.from({ length: SAVE_SLOT_COUNT }, (_, i) => slots[i] ?? null);
+  let active = Number.isInteger(activeSlot) ? activeSlot : 0;
+  if (active < 0 || active >= SAVE_SLOT_COUNT || arr[active] === null) {
+    active = arr.findIndex((x) => x !== null);
+    if (active < 0) {
+      arr[0] = emptySlot();
+      active = 0;
+    }
+  }
+  return { schemaVersion: 3, activeSlot: active, slots: arr };
+}
 
 export function emptySave(): SaveData {
-  return { schemaVersion: 2, lastSelection: null, clearedStages: emptyCleared(), history: {} };
+  return fromSlots([emptySlot()], 0);
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
@@ -29,62 +56,127 @@ function isPlayResult(v: unknown): v is PlayResult {
   );
 }
 
-/** 生文字列を安全に SaveData へ。v1 は v2 へ移行。不正・不一致は emptySave。例外を投げない。 */
+/** 1 枠分（v1/v2/v3 共通の形）を検証して SaveSlot へ。不正なら null。 */
+function parseSlot(data: Record<string, unknown>, name: string, hasCleared: boolean): SaveSlot | null {
+  let lastSelection: LastSelection | null = null;
+  if (data.lastSelection !== null && data.lastSelection !== undefined) {
+    const ls = data.lastSelection;
+    if (!isObj(ls) || !isCourse(ls.course) || typeof ls.genre !== 'string') return null;
+    const stageId = typeof ls.stageId === 'string' && ls.stageId !== '' ? ls.stageId : DEFAULT_STAGE_ID;
+    lastSelection = { course: ls.course, genre: ls.genre, stageId, focusMode: ls.focusMode === true };
+  }
+
+  const clearedStages = emptyCleared();
+  if (hasCleared && data.clearedStages !== undefined) {
+    if (!isObj(data.clearedStages)) return null;
+    for (const c of COURSE_IDS) {
+      const list = data.clearedStages[c];
+      if (list === undefined) continue;
+      if (!Array.isArray(list) || !list.every((x) => typeof x === 'string')) return null;
+      clearedStages[c] = [...new Set(list as string[])];
+    }
+  }
+
+  const history: SaveSlot['history'] = {};
+  if (data.history !== undefined) {
+    if (!isObj(data.history)) return null;
+    for (const [key, entry] of Object.entries(data.history)) {
+      if (!isCourse(key)) continue;
+      if (!isObj(entry)) return null;
+      const latest = entry.latest ?? null;
+      const previous = entry.previous ?? null;
+      if (latest !== null && !isPlayResult(latest)) return null;
+      if (previous !== null && !isPlayResult(previous)) return null;
+      history[key] = { latest, previous };
+    }
+  }
+  return { name: normalizeName(name), lastSelection, clearedStages, history };
+}
+
+/** 生文字列を安全に SaveData（v3・5 枠）へ。v1/v2 は枠 0 へ移行。不正は emptySave。例外を投げない。 */
 export function parseSave(raw: string | null): SaveData {
   if (raw === null) return emptySave();
   try {
     const data: unknown = JSON.parse(raw);
-    if (!isObj(data) || (data.schemaVersion !== 1 && data.schemaVersion !== 2)) return emptySave();
-    const v2 = data.schemaVersion === 2;
-
-    let lastSelection: SaveData['lastSelection'] = null;
-    if (data.lastSelection !== null && data.lastSelection !== undefined) {
-      const ls = data.lastSelection;
-      if (!isObj(ls) || !isCourse(ls.course) || typeof ls.genre !== 'string') return emptySave();
-      const stageId = typeof ls.stageId === 'string' && ls.stageId !== '' ? ls.stageId : DEFAULT_STAGE_ID;
-      lastSelection = { course: ls.course, genre: ls.genre, stageId };
+    if (!isObj(data)) return emptySave();
+    if (data.schemaVersion === 1 || data.schemaVersion === 2) {
+      const slot = parseSlot(data, DEFAULT_PLAYER_NAME, data.schemaVersion === 2);
+      return slot ? fromSlots([slot], 0) : emptySave();
     }
-
-    const clearedStages = emptyCleared();
-    if (v2 && data.clearedStages !== undefined) {
-      if (!isObj(data.clearedStages)) return emptySave();
-      for (const c of COURSE_IDS) {
-        const list = data.clearedStages[c];
-        if (list === undefined) continue;
-        if (!Array.isArray(list) || !list.every((x) => typeof x === 'string')) return emptySave();
-        clearedStages[c] = [...new Set(list as string[])];
+    if (data.schemaVersion !== 3 || !Array.isArray(data.slots)) return emptySave();
+    const slots: (SaveSlot | null)[] = [];
+    for (let i = 0; i < SAVE_SLOT_COUNT; i++) {
+      const raw = data.slots[i];
+      if (!isObj(raw)) {
+        slots.push(null);
+        continue;
       }
+      slots.push(parseSlot(raw, typeof raw.name === 'string' ? raw.name : '', true));
     }
-
-    const history: SaveData['history'] = {};
-    if (data.history !== undefined) {
-      if (!isObj(data.history)) return emptySave();
-      for (const [key, entry] of Object.entries(data.history)) {
-        if (!isCourse(key)) continue;
-        if (!isObj(entry)) return emptySave();
-        const latest = entry.latest ?? null;
-        const previous = entry.previous ?? null;
-        if (latest !== null && !isPlayResult(latest)) return emptySave();
-        if (previous !== null && !isPlayResult(previous)) return emptySave();
-        history[key] = { latest, previous };
-      }
-    }
-    return { schemaVersion: 2, lastSelection, clearedStages, history };
+    return fromSlots(slots, isNum(data.activeSlot) ? data.activeSlot : 0);
   } catch {
     return emptySave();
   }
 }
 
+// ---- 枠の操作 ----
+export function getActiveSlot(save: SaveData): SaveSlot {
+  return save.slots[save.activeSlot] ?? emptySlot();
+}
+
+export function getPlayerName(save: SaveData): string {
+  return getActiveSlot(save).name;
+}
+
+function withActive(save: SaveData, fn: (s: SaveSlot) => SaveSlot): SaveData {
+  const slots = [...save.slots];
+  slots[save.activeSlot] = fn(getActiveSlot(save));
+  return { ...save, slots };
+}
+
+export function setActiveSlot(save: SaveData, index: number): SaveData {
+  if (!Number.isInteger(index) || index < 0 || index >= SAVE_SLOT_COUNT || save.slots[index] === null) return save;
+  return { ...save, activeSlot: index };
+}
+
+/** 空き枠に新規作成して切り替える。既に使用中・範囲外なら変更なし。 */
+export function createSlot(save: SaveData, index: number, name: string = DEFAULT_PLAYER_NAME): SaveData {
+  if (!Number.isInteger(index) || index < 0 || index >= SAVE_SLOT_COUNT || save.slots[index] !== null) return save;
+  const slots = [...save.slots];
+  slots[index] = emptySlot(name);
+  return { ...save, slots, activeSlot: index };
+}
+
+export function renameSlot(save: SaveData, index: number, name: string): SaveData {
+  const cur = save.slots[index];
+  if (!cur) return save;
+  const slots = [...save.slots];
+  slots[index] = { ...cur, name: normalizeName(name) };
+  return { ...save, slots };
+}
+
+/** 枠を削除。アクティブ枠なら他の枠へ。全部消えたら枠 0 を初期生成。 */
+export function deleteSlot(save: SaveData, index: number): SaveData {
+  if (!Number.isInteger(index) || index < 0 || index >= SAVE_SLOT_COUNT || save.slots[index] === null) return save;
+  const slots = [...save.slots];
+  slots[index] = null;
+  return fromSlots(slots, save.activeSlot);
+}
+
+/** その枠のクリア王冠数（全コース合計） */
+export function slotCrownCount(slot: SaveSlot): number {
+  return COURSE_IDS.reduce((n, c) => n + (slot.clearedStages[c]?.length ?? 0), 0);
+}
+
 /** そのコースの latest を previous に繰り下げ、result を latest にした新しい SaveData */
 export function recordPlay(save: SaveData, result: PlayResult): SaveData {
-  const cur = save.history[result.course];
-  return {
-    ...save,
-    history: {
-      ...save.history,
-      [result.course]: { latest: result, previous: cur?.latest ?? null },
-    },
-  };
+  return withActive(save, (slot) => {
+    const cur = slot.history[result.course];
+    return {
+      ...slot,
+      history: { ...slot.history, [result.course]: { latest: result, previous: cur?.latest ?? null } },
+    };
+  });
 }
 
 export function setLastSelection(
@@ -92,19 +184,23 @@ export function setLastSelection(
   course: CourseId,
   genre: string,
   stageId: string,
+  focusMode: boolean = false,
 ): SaveData {
-  return { ...save, lastSelection: { course, genre, stageId } };
+  return withActive(save, (slot) => ({ ...slot, lastSelection: { course, genre, stageId, focusMode } }));
 }
 
 /** ステージクリアを記録（重複なし）。コース別。 */
 export function markStageCleared(save: SaveData, course: CourseId, stageId: string): SaveData {
-  const cur = save.clearedStages[course] ?? [];
+  const cur = getActiveSlot(save).clearedStages[course] ?? [];
   if (cur.includes(stageId)) return save;
-  return { ...save, clearedStages: { ...save.clearedStages, [course]: [...cur, stageId] } };
+  return withActive(save, (slot) => ({
+    ...slot,
+    clearedStages: { ...slot.clearedStages, [course]: [...cur, stageId] },
+  }));
 }
 
 export function isStageCleared(save: SaveData, course: CourseId, stageId: string): boolean {
-  return (save.clearedStages[course] ?? []).includes(stageId);
+  return (getActiveSlot(save).clearedStages[course] ?? []).includes(stageId);
 }
 
 /** 最初の未クリアステージ ID。全クリアなら最終ステージ。stageIds は並び順（ALL_STAGES の id 列）。 */
@@ -115,5 +211,5 @@ export function nextUnclearedStage(save: SaveData, course: CourseId): string {
 
 /** 直前に保存された latest（recordPlay の前に呼ぶと「前回」になる） */
 export function getPrevious(save: SaveData, course: CourseId): PlayResult | null {
-  return save.history[course]?.latest ?? null;
+  return getActiveSlot(save).history[course]?.latest ?? null;
 }
