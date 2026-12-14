@@ -6,6 +6,8 @@ export interface InputSource {
   readonly axis: number;
   /** キーボード（←/→・A/D）の「左／右を押した」瞬間イベントを購読する（ボス戦の 2 択用）。戻り値は購読解除 */
   onSide(cb: (side: 'left' | 'right') => void): () => void;
+  /** 画面のタップ／クリック、Space・Enter キーの「押した」瞬間イベント（開幕カットインのスキップ用）。戻り値は購読解除 */
+  onTap(cb: () => void): () => void;
   dispose(): void;
 }
 
@@ -26,6 +28,7 @@ export function createInput(target: HTMLElement): InputSource {
   let right = false;
   let last = performance.now();
   const sideListeners = new Set<(side: 'left' | 'right') => void>();
+  const tapListeners = new Set<() => void>();
 
   const setFromPointer = (clientX: number): void => {
     const r = target.getBoundingClientRect();
@@ -34,6 +37,7 @@ export function createInput(target: HTMLElement): InputSource {
   };
 
   const onDown = (e: PointerEvent): void => {
+    for (const cb of tapListeners) cb();
     dragging = true;
     try {
       target.setPointerCapture(e.pointerId);
@@ -49,6 +53,7 @@ export function createInput(target: HTMLElement): InputSource {
     dragging = false;
   };
   const onKeyDown = (e: KeyboardEvent): void => {
+    if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) for (const cb of tapListeners) cb();
     if (LEFT_KEYS.includes(e.key)) {
       left = true;
       e.preventDefault();
@@ -89,8 +94,15 @@ export function createInput(target: HTMLElement): InputSource {
         sideListeners.delete(cb);
       };
     },
+    onTap(cb): () => void {
+      tapListeners.add(cb);
+      return () => {
+        tapListeners.delete(cb);
+      };
+    },
     dispose(): void {
       sideListeners.clear();
+      tapListeners.clear();
       target.removeEventListener('pointerdown', onDown);
       target.removeEventListener('pointermove', onMove);
       target.removeEventListener('pointerup', onUp);

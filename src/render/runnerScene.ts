@@ -7,7 +7,9 @@ import {
   type StageDef,
   type WisdomLevel,
 } from '../core/types';
-import { answerGate, gateRewardLabel } from '../core/game';
+import { answerGate, gateRewardLabel, multiplierText } from '../core/game';
+import { genreLabel } from '../data/genres';
+import { MIX_GENRE } from '../core/types';
 import type { InputSource } from '../input/input';
 import type { HudInfo, HudQuestion, RunnerCallbacks } from './hudInfo';
 import { View, makeView, yAt, clamp, lerp } from './view';
@@ -16,6 +18,7 @@ import { drawGate, GatePass, PASS_FADE } from './gates';
 import { drawCrowd, drawBadge, crowdRadiusX, levelColor, MAX_DRAWN } from './crowd';
 import { BossBattle, type BattleHost, type Phase } from './bossBattle';
 import { Effects } from './effects';
+import { OpeningCutin } from './opening';
 
 // ゲート間隔 11.25 / 速度 2.5 = 4.5 秒。道中 7 ゲート ≒ 30 秒 + ボス戦。
 const GATE_FIRST = 12;
@@ -50,7 +53,9 @@ export class RunnerScene implements BattleHost {
   hudLine: string | null = null;
   private hudPhase: 'running' | 'bossBattle' = 'running';
   private battle = new BossBattle(this);
+  private opening = new OpeningCutin();
   private unsub: () => void;
+  private unsubTap: () => void;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -63,11 +68,13 @@ export class RunnerScene implements BattleHost {
     canvas.style.touchAction = 'none';
     canvas.style.userSelect = 'none';
     this.unsub = input.onSide((side) => this.answerBoss(side));
+    this.unsubTap = input.onTap(() => this.skipOpening());
     this.resize();
   }
 
   dispose(): void {
     this.unsub();
+    this.unsubTap();
   }
 
   resize(): void {
@@ -84,7 +91,8 @@ export class RunnerScene implements BattleHost {
     this.resize();
     this.state = state;
     this.stageDef = stage;
-    this.phase = 'run';
+    this.phase = 'opening';
+    this.opening.start(stage);
     this.stageT = 0;
     this.time = 0;
     this.travel = 0;
@@ -107,6 +115,20 @@ export class RunnerScene implements BattleHost {
 
   stop(): void {
     this.phase = 'idle';
+  }
+
+  /** 開幕カットインのスキップ（タップ／クリック／Space／Enter）。即ランナー開始 */
+  skipOpening(): void {
+    if (this.phase !== 'opening') return;
+    this.opening.skip();
+    this.endOpening();
+  }
+
+  private endOpening(): void {
+    this.phase = 'run';
+    this.time = 0;
+    this.crowdX = 0;
+    this.emitHud();
   }
 
   /** HUD の 2 択ボタン／キーボードからのボス戦の選択 */
@@ -144,8 +166,17 @@ export class RunnerScene implements BattleHost {
   private tauntFor(idx: number): string {
     const cached = this.taunts.get(idx);
     if (cached !== undefined) return cached;
-    const list = this.stageDef?.boss.taunts ?? [];
-    const t = list.length ? list[Math.floor(Math.random() * list.length)] : '';
+    const boss = this.stageDef?.boss;
+    const q = this.state?.questions[idx];
+    let t: string;
+    if (boss && q && this.state && idx < ROAD_GATE_COUNT && q.difficulty === 'hard') {
+      // ⚡弱点突きゲート：弱点を狙い撃ちするセリフ
+      const w = this.state.weakness;
+      t = w === MIX_GENRE ? boss.allWeaknessLine : boss.weaknessLine.replace('{w}', genreLabel(this.state.course, w));
+    } else {
+      const list = boss?.taunts ?? [];
+      t = list.length ? list[Math.floor(Math.random() * list.length)] : '';
+    }
     this.taunts.set(idx, t);
     return t;
   }
@@ -163,7 +194,8 @@ export class RunnerScene implements BattleHost {
       taunt: this.tauntFor(this.qIndex),
       prompt: q.prompt,
       bonus: road && q.difficulty === 'hard',
-      rewardLabel: road ? gateRewardLabel(q, this.qIndex) : '',
+      ribbon: road && q.difficulty === 'hard' ? `⚡弱点突き ×${multiplierText(s.weakness)} / ÷${multiplierText(s.weakness)}！` : '',
+      rewardLabel: road ? gateRewardLabel(q, this.qIndex, s.weakness) : '',
       left: q.left,
       right: q.right,
     };
@@ -220,7 +252,7 @@ export class RunnerScene implements BattleHost {
       this.fx.joinAllies(gx, gy, cp.x, cp.y - 30 * v.u, n, v.u, lvCol);
       this.fx.flash(res.multiplied ? '#FBBF24' : '#10B981', 0.5);
       if (res.multiplied) {
-        this.fx.popup('×2!!', cp.x, cp.y - 170 * v.u, 70 * v.u, '#FDE047', '#B45309', 1.4);
+        this.fx.popup(res.bonusLabel ?? '×2!!', cp.x, cp.y - 170 * v.u, 70 * v.u, '#FDE047', '#B45309', 1.4);
         this.fx.confetti(cp.x, cp.y - 60 * v.u, 55, v.u);
         this.fx.twinkles(cp.x, cp.y - 60 * v.u, 14, 200 * v.u, v.u);
       } else {
@@ -229,9 +261,16 @@ export class RunnerScene implements BattleHost {
       }
     } else {
       this.fx.flash('#EF4444', 0.6);
-      this.fx.popup(`-${Math.abs(res.delta)}`, cp.x, cp.y - 170 * v.u, 56 * v.u, '#F87171', '#7F1D1D');
-      this.fx.burstMen(cp.x, cp.y - 20 * v.u, clamp(Math.abs(res.delta) + 2, 4, 12), v.u, levelColor(s.wisdomLevel));
-      this.fx.addShake(12 * v.u);
+      if (res.bonusLabel) {
+        // ⚡弱点突きを外した：大ダメージの緊張感（÷2... / ÷1.5...）
+        this.fx.popup(res.bonusLabel, cp.x, cp.y - 170 * v.u, 70 * v.u, '#F87171', '#7F1D1D', 1.5);
+        this.fx.burstMen(cp.x, cp.y - 20 * v.u, 16, v.u, levelColor(s.wisdomLevel));
+        this.fx.addShake(20 * v.u);
+      } else {
+        this.fx.popup(`-${Math.abs(res.delta)}`, cp.x, cp.y - 170 * v.u, 56 * v.u, '#F87171', '#7F1D1D');
+        this.fx.burstMen(cp.x, cp.y - 20 * v.u, clamp(Math.abs(res.delta) + 2, 4, 12), v.u, levelColor(s.wisdomLevel));
+        this.fx.addShake(12 * v.u);
+      }
     }
     if (res.leveledUp) this.levelUpFx(cp.x, cp.y);
     if (res.state.phase === 'gameover') {
@@ -286,6 +325,18 @@ export class RunnerScene implements BattleHost {
 
     this.battle.update(dt);
     switch (this.phase) {
+      case 'opening':
+        this.opening.update(
+          dt,
+          () => {
+            const v = this.v;
+            this.fx.flash('#FDE047', 0.35);
+            this.fx.addShake(8 * v.u);
+            this.fx.confetti(v.cx, v.h * 0.7, 40, v.u);
+          },
+          () => this.endOpening(),
+        );
+        break;
       case 'run':
         this.travel += SPEED * ramp * dt;
         if (this.gz(s.gateIndex) - this.travel <= 0) this.passGate();
@@ -345,12 +396,12 @@ export class RunnerScene implements BattleHost {
       const pass = this.passes.get(j) ?? null;
       if (d > 45 || (pass && pass.t >= PASS_FADE) || (!pass && d < -1)) continue;
       drawGate(ctx, v, q, pass ? Math.max(d, 0) : d, pass, this.time, {
-        reward: gateRewardLabel(q, j),
+        reward: gateRewardLabel(q, j, s.weakness),
         bonus: q.difficulty === 'hard',
       });
     }
     // 群衆
-    if (this.phase !== 'dead') {
+    if (this.phase !== 'dead' && this.phase !== 'opening') {
       const cp = this.crowdPos();
       const shown = Math.min(MAX_DRAWN, this.countDisp);
       const level: WisdomLevel = s.wisdomLevel;
@@ -363,6 +414,9 @@ export class RunnerScene implements BattleHost {
       if (this.countDisp > 0.5) {
         drawBadge(ctx, v, cp.x, cp.y, cp.scale, shown, Math.round(this.countDisp), this.pop, level);
       }
+    }
+    if (this.phase === 'opening') {
+      this.opening.draw(ctx, v, this.time, Math.round(this.countDisp), s.wisdomLevel);
     }
     this.fx.drawParticles(ctx);
     this.fx.drawPopups(ctx);

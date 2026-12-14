@@ -29,11 +29,22 @@
 ### 2.2 群衆とゲート（`src/core/game.ts`）
 - 初期人数 `10`、上限 `CROWD_CAP = 500`（描画の人型は最大 80 体、人数バッジに正確な数を表示）。
 - 通常ゲート正解：`+15 + min(combo,5)*2`（combo は今回の正解を含む連続数。最大 +25）。不正解：`-8`、combo=0。
-- ⚡ボーナスゲート（道中の hard）正解：人数 `×2`（上限 500）。不正解：`-10`、combo=0。
+- ⚡弱点突きボーナスゲート（道中の hard＝index 3・6）。`GameState.weakness`（プレイヤーが選んだ弱点。内部 ID は従来の genre。`ミックス`＝「ぜんぶ弱点」）で倍率が変わる：
+  - 特定の弱点（`weakness !== MIX_GENRE`）：正解 `crowd = min(500, crowd*2)`、不正解 `crowd = floor(crowd/2)`。
+  - ぜんぶ弱点（`weakness === MIX_GENRE`）：正解 `crowd = min(500, round(crowd*1.5))`、不正解 `crowd = floor(crowd/1.5)`。
+  - 不正解は combo=0。元の人数が 1 のとき結果 0 でゲームオーバー、2 以上なら最低 1 人残る。
+  - `createGame(course, questions, stage, weakness = MIX_GENRE)`。`bonusMultiplier(weakness)` は 2 / 1.5 を返す。
+  - `GateResult` は `multiplied`（ボーナスゲートの正解）に加え、ボーナスゲート通過時のみ `multiplier`（2 / 1.5）と `bonusLabel`（正解 `×2!!`・`×1.5!!`／不正解 `÷2...`・`÷1.5...`）を持つ（通常ゲートは `multiplier=null`・`bonusLabel=null`）。
 - 人数 `<= 0` で `phase='gameover'`・rank `C`・crowd `0`。道中 7 問を終えて生存していれば `phase='bossBattle'`。
 - 知恵レベル：`wisdomLevelFor(correctCount)`＝ 0〜1 問 Lv1 ／ 2〜3 問 Lv2 ／ 4〜5 問 Lv3 ／ 6 問以上 Lv4。不正解で下がらない（`correctCount` は道中＋ボス戦の累計）。攻撃倍率 `wisdomMultiplier(level)`＝ 1.0 / 1.15 / 1.3 / 1.5。
-- 報酬ラベル `gateRewardLabel(q, roadIndex?)`：通常 `+15〜`、⚡ `⚡×2！`（左右共通。正誤情報を含めない）。
+- 報酬ラベル `gateRewardLabel(q, roadIndex?, weakness = MIX_GENRE)`：通常 `+15〜`、特定弱点のボーナス `⚡弱点 ×2 / ÷2！`、ぜんぶ弱点のボーナス `⚡弱点 ×1.5 / ÷1.5！`（左右共通。正誤情報を含めない）。
 - **ゲートの見た目ルール（重要）**：通過前は左右ゲートを中立色にして、色で正誤が分からないようにする。⚡ゲートは左右ともゴールド枠で区別する（答えは判別不可）。正誤は通過した瞬間のエフェクトで伝える（正解＝緑フラッシュ＋`+N!`／`×2!!`、不正解＝赤フラッシュ＋弾け飛び）。
+
+### 2.2.1 開幕カットインと弱点 UI（ステップ 1.7）
+- ステージ開始直後（`RunnerScene.start`）に約 2.3 秒の開幕カットイン（`render/opening.ts` の `OpeningCutin`、phase `opening`）。前半 1.1 秒：ボスが大きく登場し `BossDef.openingLine` で見下す。後半：群衆が拳を突き上げ `BossDef.rallyLine`（例「俺たちの知恵を舐めるな！！」）を叫ぶ。終了後そのままランナー開始。
+- スキップ：画面タップ／クリック／`Space`／`Enter`（`InputSource.onTap`）で即スキップ。右下に「タップでスキップ ▶」を控えめに表示。
+- ⚡弱点突きゲート接近時の吹き出し上段は `BossDef.weaknessLine`（`{w}`＝弱点の表示名 例「かず」）／ぜんぶ弱点は `allWeaknessLine`。リボンは `⚡弱点突き ×2 / ÷2！`（ぜんぶ弱点は `×1.5 / ÷1.5`）。通過演出：正解 `×2!!` / `×1.5!!`（紙吹雪）、不正解 `÷2...` / `÷1.5...`（赤フラッシュ＋大シェイク＋弾け飛び）。
+- 設定モーダル：ラベル `にがて（弱点）`、チップ `ぜんぶ弱点`＋各教科、倍率ガイド 1 行。タイトルのサマリーは `みならい・弱点:かず` 形式。弱点は保存データの `lastSelection.genre` をそのまま使う（スキーマ変更なし）。
 
 ### 2.3 ボス知恵比べ（`answerBossQuestion(state, side): BossAnswerResult`）
 - `phase==='bossBattle'` のときのみ作用。`questions[gateIndex]`（7,8,9）を解決し `gateIndex+1`。
@@ -57,7 +68,8 @@
 1. **計算系（算数・数学）＝ プログラム自動生成**：毎回ランダム生成。ハズレ選択肢は符号ミス・繰り上がりミス・±1〜2・桁違いなどよくある計算ミスで、正解と重複しない。因数分解・二次方程式の解は昇順の正規形で出題（順序違いが実質正解になるのを防止）。
 2. **知識系（英語・漢字・理科・社会）＝ 静的データ（`src/data/elem4/`, `src/data/jr3/`）**：各問題は `prompt`（1 行、**20 文字以内**、敵の煽り吹き出しに映える軽快なクイズ口調：「〜はどれ？」「〜のはだれ？」「〜、わかる？」）、`correct`（超短文）、`distractors`（紛らわしい誤答 2〜4 個）、`difficulty`（`normal`｜`hard`）、`subject`、`topic` を持つ。
 3. **見破り防止**：正解の左右はランダム／ダミーは `distractors` から毎回抽選／1 プレイ内で同じ問題 ID を重複させない。
-4. ミックスは教科を均等に割り当て。バンク不足時は同教科別難度 → 他教科 → 自動生成の順にフォールバック。
+4. **弱点（にがて）**：`buildQuestionSet(course, weakness, bank, rng)`。`weakness===ミックス`（ぜんぶ弱点）なら全 10 問を全教科ミックス均等。特定の弱点のときは、⚡弱点突きゲート（index 3, 6）だけ必ずその教科（hard 優先 → 同教科 normal → 自動生成の順にフォールバック）、道中通常ゲート（0,1,2,4,5）とボス戦（7,8,9）は全教科ミックス。
+5. ミックスは教科を均等に割り当て。バンク不足時は同教科別難度 → 他教科 → 自動生成の順にフォールバック。
 
 ---
 

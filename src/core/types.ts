@@ -54,6 +54,10 @@ export interface BossDef {
   visualKind: BossVisualKind; // Canvas 描画の描き分け用
   taunts: string[]; // 道中・出題時の短い煽り（5 個以上・1 行 16 文字前後以内）
   introLine: string; // ボス登場時のセリフ
+  openingLine: string; // 開幕カットインでボスが群衆をバカにするひとこと
+  rallyLine: string; // 開幕カットインで群衆が奮起して叫ぶ決め台詞
+  weaknessLine: string; // ⚡弱点突きゲート接近時の狙い撃ちセリフ。{w}＝弱点の表示名
+  allWeaknessLine: string; // ぜんぶ弱点のときの⚡ゲート接近セリフ
   winType: BossWinType; // プレイヤー勝利時のリアクション
   winLine: string; // プレイヤー勝利時のボスのセリフ
   loseLine: string; // プレイヤー敗北時の挑発
@@ -104,6 +108,8 @@ export interface GateRecord {
 export interface GameState {
   course: CourseId;
   stageId: string;
+  /** 弱点（にがて）。内部 ID は従来の genre。MIX_GENRE＝ぜんぶ弱点 */
+  weakness: string;
   questions: GateQuestion[]; // 長さ GATE_COUNT。[0..6] が道中、[7..9] がボス戦
   gateIndex: number; // 次に答える問題（0 始まり）。ボス戦では 7,8,9。全問終了で questions.length
   crowd: number;
@@ -125,6 +131,10 @@ export interface GateResult {
   multiplied: boolean; // ×2 だったか
   comboBonus: number;
   leveledUp: boolean; // この解答で知恵レベルが上がったか
+  /** ⚡弱点突きゲート通過時のみ倍率（2 / 1.5）。通常ゲートは null */
+  multiplier: number | null;
+  /** ⚡弱点突きゲート通過時のみ演出ラベル（×2!! / ÷2... / ×1.5!! / ÷1.5...）。通常ゲートは null */
+  bonusLabel: string | null;
 }
 
 export interface BossAnswerResult {

@@ -75,7 +75,7 @@ describe('buildQuestionSet', () => {
             expect(g.left).not.toBe(g.right);
             expect(g.correct).toBe(g.correctSide === 'left' ? g.left : g.right);
             expect(g.prompt.length).toBeGreaterThan(0);
-            if (genre !== MIX_GENRE) expect(g.subject).toBe(genre);
+            if (genre !== MIX_GENRE && (i === 3 || i === 6)) expect(g.subject).toBe(genre);
             else expect(subjects).toContain(g.subject);
           });
           expect(new Set(set.map((g) => g.id)).size).toBe(GATE_COUNT);
@@ -109,6 +109,7 @@ describe('buildQuestionSet', () => {
     for (let seed = 1; seed <= 30; seed++) {
       const set = buildQuestionSet('jr3', '英語', QUESTION_BANK, mulberry32(seed));
       for (const g of set) {
+        if (g.id.startsWith('gen-')) continue; // 全教科ミックスで混ざる自動生成問題は対象外
         const q = lookup.get(g.id)!;
         expect(q).toBeDefined();
         expect(g.correct).toBe(q.correct);
@@ -145,11 +146,11 @@ describe('buildQuestionSet', () => {
     expect(a).toEqual(b);
   });
 
-  it('算数/数学ジャンルは自動生成問題（id が gen-<course>-）', () => {
+  it('算数/数学が弱点なら ⚡ゲート（3,6）は自動生成問題（id が gen-<course>-）', () => {
     const e = buildQuestionSet('elem4', '算数', QUESTION_BANK, mulberry32(3));
-    e.forEach((g) => expect(g.id.startsWith('gen-elem4-')).toBe(true));
+    for (const i of [3, 6]) expect(e[i].id.startsWith('gen-elem4-')).toBe(true);
     const j = buildQuestionSet('jr3', '数学', QUESTION_BANK, mulberry32(3));
-    j.forEach((g) => expect(g.id.startsWith('gen-jr3-')).toBe(true));
+    for (const i of [3, 6]) expect(j[i].id.startsWith('gen-jr3-')).toBe(true);
   });
 
   it('バンクを破壊しない', () => {

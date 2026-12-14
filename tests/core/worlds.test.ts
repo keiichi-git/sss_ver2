@@ -44,6 +44,16 @@ describe('medieval ワールド', () => {
       'king',
     ]);
   });
+  it('開幕カットイン・弱点突きのセリフが全ボスに定義されている', () => {
+    for (const st of ALL_STAGES) {
+      const b = st.boss;
+      expect(b.openingLine.length).toBeGreaterThan(0);
+      expect(b.rallyLine.length).toBeGreaterThan(0);
+      expect(b.weaknessLine).toContain('{w}');
+      expect(b.allWeaknessLine.length).toBeGreaterThan(0);
+    }
+  });
+
   it('各ボスの taunts は 6 個以上で空文字なし', () => {
     for (const st of medieval!.stages) {
       expect(st.boss.taunts.length).toBeGreaterThanOrEqual(6);
