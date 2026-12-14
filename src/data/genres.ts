@@ -1,6 +1,7 @@
 // ジャンルの表示名（内部 ID は教科名のまま。保存互換）。
 import type { CourseId } from '../core/types';
 import { MIX_GENRE } from '../core/types';
+import { splitGenre } from '../core/genreSel';
 
 export const GENRE_LABELS: Record<CourseId, Record<string, { label: string; hint?: string }>> = {
   elem4: {
@@ -22,6 +23,8 @@ export const GENRE_LABELS: Record<CourseId, Record<string, { label: string; hint
 
 /** 表示名（未定義の ID はそのまま返す） */
 export function genreLabel(course: CourseId, genre: string): string {
+  const ids = splitGenre(genre);
+  if (ids.length > 1) return ids.map((g) => genreLabel(course, g)).join('・');
   return GENRE_LABELS[course]?.[genre]?.label ?? genre;
 }
 
