@@ -46,11 +46,12 @@ describe('bossSpeedMultiplier', () => {
 });
 
 describe('ボス戦 スピード倍率ダメージ', () => {
-  it('速答 ×1.2：人数×倍率', () => {
+  it('速答 ×1.2（所要 1.5 秒以内は会心で ×1.25）：人数×倍率', () => {
     const r = answerBossQuestion(bossState(), 'left', 5);
     expect(r.speedMult).toBe(1.2);
-    expect(r.rawDamage).toBe(120);
-    expect(r.damage).toBe(120);
+    expect(r.critical).toBe(true);
+    expect(r.rawDamage).toBe(150);
+    expect(r.damage).toBe(150);
   });
   it('遅答 ×0.8', () => {
     const r = answerBossQuestion(bossState(), 'left', 0);
@@ -62,8 +63,9 @@ describe('ボス戦 スピード倍率ダメージ', () => {
   });
   it('1 撃上限は倍率後にも適用', () => {
     const r = answerBossQuestion(bossState({ crowd: 100 }, 100), 'left', 5);
-    expect(r.rawDamage).toBe(120);
-    expect(r.damage).toBe(50);
+    expect(r.critical).toBe(true);
+    expect(r.rawDamage).toBe(150);
+    expect(r.damage).toBe(60); // 会心の上限 60%
     expect(r.capped).toBe(true);
   });
 });

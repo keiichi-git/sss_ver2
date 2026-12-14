@@ -85,6 +85,8 @@ export function makeStage(prideHp = 200, id = 'test-1'): StageDef {
       winType: 'flee',
       winLine: 'win',
       loseLine: 'lose',
+      ultimateName: 'テスト必殺！',
+      ultimateLine: 'やるな{name}！',
       prideHp: { elem4: prideHp, jr3: prideHp },
     },
   };

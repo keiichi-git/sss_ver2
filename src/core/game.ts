@@ -12,7 +12,7 @@ import type {
   StageDef,
   WisdomLevel,
 } from './types';
-import { MIX_GENRE, ROAD_GATE_COUNT } from './types';
+import { BOSS_QUESTION_COUNT, MIX_GENRE, ROAD_GATE_COUNT } from './types';
 import { hasSelection } from './genreSel';
 
 export const INITIAL_CROWD = 10;
@@ -26,6 +26,19 @@ const BOSS_LOSS_RATE = 0.3;
 export const BOSS_SINGLE_HIT_CAP_RATIO = 0.5;
 const CLASH_MIN_LOSS = 3;
 
+/** 革命フィーバー：この連続正解数以上で発動（誤答・時間切れで combo=0 になり解除） */
+export const FEVER_COMBO_THRESHOLD = 3;
+export const FEVER_BONUS = 5;
+export const FEVER_BONUS_WEAK = 10;
+/** 会心の論破：回答所要時間（秒）がこの値以下の正解 */
+export const BOSS_CRITICAL_ELAPSED = 1.5;
+export const BOSS_CRITICAL_DAMAGE_MULT = 1.25;
+export const BOSS_CRITICAL_HIT_CAP_RATIO = 0.6;
+/** ボス本気必殺技モードの制限時間と反撃（50%・最低 10 人） */
+export const BOSS_ULTIMATE_TIME_LIMIT = 4.5;
+const BOSS_ULTIMATE_LOSS_RATE = 0.5;
+const BOSS_ULTIMATE_MIN_LOSS = 10;
+
 /** ボス戦 1 問あたりの制限時間（秒）。通常ゲート間隔と同じ約 5 秒テンポ */
 export const BOSS_TIME_LIMIT = 5.0;
 /** 回答スピード倍率の範囲（残り時間が多いほど速答＝高倍率） */
@@ -36,6 +49,29 @@ export const DASH_SPEED = 2.8;
 export const DASH_BONUS = 5;
 export const DASH_BONUS_WEAK = 10;
 const DASH_MISS_LOSS = 12;
+
+/** 革命フィーバー中か（combo >= 3） */
+export function isFeverActive(combo: number): boolean {
+  return combo >= FEVER_COMBO_THRESHOLD;
+}
+
+/** 会心の論破か：正解までの所要時間が 1.5 秒以内（残り時間が残っていること） */
+export function isCriticalAnswer(remainingSec: number, limitSec: number): boolean {
+  return remainingSec > 0 && limitSec - remainingSec <= BOSS_CRITICAL_ELAPSED;
+}
+
+/** ボス本気必殺技モードか：ボス戦中で HP が半分以下、または最終 3 問目 */
+export function isBossUltimate(state: GameState): boolean {
+  if (state.phase !== 'bossBattle') return false;
+  return (
+    state.bossHp <= state.bossMaxHp * 0.5 || state.gateIndex === ROAD_GATE_COUNT + BOSS_QUESTION_COUNT - 1
+  );
+}
+
+/** 今のボス問題の制限時間（秒） */
+export function bossTimeLimitFor(state: GameState): number {
+  return isBossUltimate(state) ? BOSS_ULTIMATE_TIME_LIMIT : BOSS_TIME_LIMIT;
+}
 
 /** 残り時間 → 回答スピード倍率（0.80〜1.20・0.05 刻み）。残り満タンで 1.20、半分で 1.00、0 で 0.80 */
 export function bossSpeedMultiplier(remainingSec: number, limitSec: number = BOSS_TIME_LIMIT): number {
@@ -97,8 +133,8 @@ export function clashLossRate(level: WisdomLevel): number {
 }
 
 /** ボス 1 撃の上限ダメージ */
-export function bossHitCap(bossMaxHp: number): number {
-  return Math.ceil(bossMaxHp * BOSS_SINGLE_HIT_CAP_RATIO);
+export function bossHitCap(bossMaxHp: number, critical: boolean = false): number {
+  return Math.ceil(bossMaxHp * (critical ? BOSS_CRITICAL_HIT_CAP_RATIO : BOSS_SINGLE_HIT_CAP_RATIO));
 }
 
 /** 道中ゲート index が ⚡ボーナスゲート（道中の hard）か */
@@ -156,6 +192,9 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
       dashed,
       dashBonus: 0,
       shieldBlocked: false,
+      feverActive: isFeverActive(state.combo),
+      feverStarted: false,
+      feverBonus: 0,
     };
   }
   const isCorrect = side === q.correctSide;
@@ -170,9 +209,11 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
   let dashBonus = 0;
   let shieldActive = state.shieldActive;
   let shieldBlocked = false;
+  let feverBonus = 0;
 
   if (isCorrect) {
     combo += 1;
+    const feverNow = isFeverActive(combo);
     if (bonus) {
       crowd = Math.min(CROWD_CAP, mult === 2 ? crowd * 2 : Math.round(crowd * (mult as number)));
       multiplied = true;
@@ -182,6 +223,11 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
         crowd = Math.min(CROWD_CAP, crowd + DASH_BONUS_WEAK);
         dashBonus = crowd - before;
       }
+      if (feverNow) {
+        const before = crowd;
+        crowd = Math.min(CROWD_CAP, crowd + FEVER_BONUS_WEAK);
+        feverBonus = crowd - before;
+      }
     } else {
       comboBonus = calcComboBonus(combo);
       crowd = Math.min(CROWD_CAP, crowd + GATE_BASE_GAIN + comboBonus);
@@ -189,6 +235,11 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
         const before = crowd;
         crowd = Math.min(CROWD_CAP, crowd + DASH_BONUS);
         dashBonus = crowd - before;
+      }
+      if (feverNow) {
+        const before = crowd;
+        crowd = Math.min(CROWD_CAP, crowd + FEVER_BONUS);
+        feverBonus = crowd - before;
       }
     }
   } else if (shieldActive) {
@@ -247,6 +298,9 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
     dashed,
     dashBonus,
     shieldBlocked,
+    feverActive: isFeverActive(combo),
+    feverStarted: !isFeverActive(state.combo) && isFeverActive(combo),
+    feverBonus,
   };
 }
 
@@ -266,11 +320,16 @@ export function answerBossQuestion(state: GameState, side: Side | 'timeout', rem
       rawDamage: 0,
       timedOut: false,
       shieldBlocked: false,
+      critical: false,
+      ultimate: false,
     };
   }
+  const ultimate = isBossUltimate(state);
+  const limitSec = bossTimeLimitFor(state);
   const timedOut = side === 'timeout';
   const isCorrect = !timedOut && side === q.correctSide;
-  const speedMult = isCorrect && remainingSec !== undefined ? bossSpeedMultiplier(remainingSec) : 1;
+  const speedMult = isCorrect && remainingSec !== undefined ? bossSpeedMultiplier(remainingSec, limitSec) : 1;
+  const critical = isCorrect && remainingSec !== undefined && isCriticalAnswer(remainingSec, limitSec);
   let rawDamage = 0;
   const gateIndex = state.gateIndex + 1;
   let { crowd, combo, bossHp, correctCount, rank } = state;
@@ -290,13 +349,14 @@ export function answerBossQuestion(state: GameState, side: Side | 'timeout', rem
 
   if (isCorrect) {
     // 人数＝攻撃力。ただし 1 撃はボス最大 HP の 50% まで（踏ん張り）
-    rawDamage = Math.round(crowd * speedMult);
-    const cap = bossHitCap(state.bossMaxHp);
+    rawDamage = Math.round(crowd * speedMult * (critical ? BOSS_CRITICAL_DAMAGE_MULT : 1));
+    const cap = bossHitCap(state.bossMaxHp, critical);
     damage = Math.min(rawDamage, cap);
     capped = rawDamage > cap && state.bossHp > cap;
     bossHp = Math.max(0, bossHp - damage);
     // 相打ち：突撃の反動で味方も弾き飛ぶ（知恵レベルで軽減。最低 1 人は残る）
-    const clash = Math.max(CLASH_MIN_LOSS, Math.floor(crowd * clashLossRate(wisdomLevel)));
+    const baseLoss = Math.max(CLASH_MIN_LOSS, Math.floor(crowd * clashLossRate(wisdomLevel)));
+    const clash = critical ? Math.max(1, Math.floor(baseLoss * 0.5)) : baseLoss;
     crowdLost = Math.min(crowd - 1, clash);
     crowd = Math.max(1, crowd - crowdLost);
     if (bossHp <= 0) {
@@ -311,7 +371,9 @@ export function answerBossQuestion(state: GameState, side: Side | 'timeout', rem
     shieldBlocked = true;
   } else {
     combo = 0;
-    crowdLost = Math.min(crowd, Math.max(BOSS_MIN_LOSS, Math.floor(crowd * BOSS_LOSS_RATE)));
+    crowdLost = ultimate
+      ? Math.min(crowd, Math.max(BOSS_ULTIMATE_MIN_LOSS, Math.floor(crowd * BOSS_ULTIMATE_LOSS_RATE)))
+      : Math.min(crowd, Math.max(BOSS_MIN_LOSS, Math.floor(crowd * BOSS_LOSS_RATE)));
     crowd -= crowdLost;
     if (crowd <= 0) {
       crowd = 0;
@@ -352,5 +414,7 @@ export function answerBossQuestion(state: GameState, side: Side | 'timeout', rem
     rawDamage,
     timedOut,
     shieldBlocked,
+    critical,
+    ultimate,
   };
 }

@@ -118,7 +118,7 @@ describe('answerGate 通常ゲート', () => {
     expect(r.state.correctCount).toBe(1);
     expect(r.state.phase).toBe('running');
   });
-  it('連続正解で +17,19,21,23,25 と増え、+25 で頭打ち', () => {
+  it('連続正解で +17,19,（3連続目からフィーバー +5）26,28,30 と増え、+30 で頭打ち', () => {
     let s = createGame('elem4', normalGates(10), makeStage());
     const deltas: number[] = [];
     for (let i = 0; i < 7; i++) {
@@ -126,7 +126,7 @@ describe('answerGate 通常ゲート', () => {
       deltas.push(r.delta);
       s = r.state;
     }
-    expect(deltas).toEqual([17, 19, 21, 23, 25, 25, 25]);
+    expect(deltas).toEqual([17, 19, 26, 28, 30, 30, 30]);
     expect(s.crowd).toBe(10 + deltas.reduce((a, b) => a + b, 0));
     expect(s.combo).toBe(7);
   });
@@ -173,8 +173,10 @@ describe('answerGate ⚡ボーナスゲート（道中 hard）', () => {
     const r = answerGate(atBonus(30, 2), 'left');
     expect(r.isCorrect).toBe(true);
     expect(r.multiplied).toBe(true);
-    expect(r.delta).toBe(30);
-    expect(r.state.crowd).toBe(60);
+    expect(r.feverStarted).toBe(true);
+    expect(r.feverBonus).toBe(10); // ⚡ゲートのフィーバーボーナス
+    expect(r.delta).toBe(40);
+    expect(r.state.crowd).toBe(70);
     expect(r.state.combo).toBe(3);
     expect(r.state.correctCount).toBe(1);
   });
@@ -242,7 +244,7 @@ describe('道中の終了・ゲームオーバー', () => {
   it('道中全問正解の人数は 300 台（特定弱点・SPEC 目安）', () => {
     const s = playRoad(createGame('elem4', standardGates(), makeStage(), '算数'), Array(7).fill('left'));
     expect(s.crowd).toBeGreaterThanOrEqual(300);
-    expect(s.crowd).toBeLessThan(400);
+    expect(s.crowd).toBeLessThanOrEqual(500); // フィーバーボーナス込み
   });
   it('道中を終えた後は answerGate で状態が変わらない', () => {
     const s = bossState();

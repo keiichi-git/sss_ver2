@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CROWD_CAP,
+  FEVER_BONUS_WEAK,
   answerBossQuestion,
   answerGate,
   bonusMultiplier,
@@ -211,7 +212,10 @@ describe('バランス：全ステージ × 両コース × 弱点種別', () =>
             const r = answerGate(st, side);
             if (i === 3 || i === 6) {
               const m = w === MIX_GENRE ? 1.5 : 2;
-              expect(r.state.crowd).toBe(Math.min(CROWD_CAP, Math.round(crowdBefore * m)));
+              // 3連続目以降の正解はフィーバーボーナス（⚡ +10）が倍率適用後に加算される
+              expect(r.state.crowd).toBe(
+                Math.min(CROWD_CAP, Math.round(crowdBefore * m) + FEVER_BONUS_WEAK),
+              );
               expect(r.multiplier).toBe(m);
               expect(r.state.crowd).toBeGreaterThan(crowdBefore);
             } else {

@@ -9,7 +9,7 @@ import {
 } from '../core/types';
 import { followAxis } from '../core/dragControl';
 import { FOLLOW_RATE, FOLLOW_MAX_SPEED } from '../data/controls';
-import { answerGate, gateRewardLabel, multiplierText, DASH_SPEED } from '../core/game';
+import { answerGate, gateRewardLabel, multiplierText, isFeverActive, DASH_SPEED } from '../core/game';
 import { buildRoadGimmicks, resolveGimmickHit, gimmickHit } from '../core/gimmicks';
 import type { RoadGimmick } from '../core/types';
 import { genreLabel } from '../data/genres';
@@ -60,6 +60,8 @@ export class RunnerScene implements BattleHost {
   stageT = 0;
   time = 0;
   private travel = 0;
+  private feverMix = 0; // 革命フィーバー演出の強さ 0〜1（スムージング）
+  private feverAcc = 0; // キラキラ粒子の発生タイマー
   private dashMix = 0; // ダッシュ演出の強さ 0〜1（スムージング）
   private activeFade = 1; // 今のゲートの選択肢文字のフェードイン 0〜1
   private crowdX = 0;
@@ -132,6 +134,8 @@ export class RunnerScene implements BattleHost {
     this.time = 0;
     this.travel = 0;
     this.dashMix = 0;
+    this.feverMix = 0;
+    this.feverAcc = 0;
     this.activeFade = 1;
     this.input.consumeDashLatch();
     this.crowdX = 0;
@@ -344,6 +348,15 @@ export class RunnerScene implements BattleHost {
           this.fx.addShake(20 * v.u);
         }
       }
+      if (res.isCorrect && res.feverBonus > 0) {
+        this.fx.popup(`+${res.feverBonus}!`, cp.x + 70 * v.u, cp.y - 215 * v.u, 44 * v.u, '#FBBF24', '#92400E', 1.3);
+      }
+      if (res.feverStarted) {
+        const label = getRenderTheme().feverLabel ?? '革命フィーバー！';
+        this.fx.popup(`🔥${label}`, v.cx, v.h * 0.3, Math.min(58 * v.u, (v.w * 0.8) / (label.length + 1.5)), '#FDE047', '#B45309', 0.85);
+        this.fx.twinkles(v.cx, v.h * 0.3, 14, 260 * v.u, v.u, '#FDE047');
+        this.fx.pulseRing(cp.x, cp.y - 30 * v.u, v.u, '#FBBF24', 170);
+      }
       if (res.leveledUp) this.levelUpFx(cp.x, cp.y);
     };
     if (fatal) {
@@ -428,12 +441,13 @@ export class RunnerScene implements BattleHost {
     const s = this.state;
     if (!s) return;
     const dashed = this.phase === 'run' && this.input.dash;
-    const res = resolveGimmickHit(s, g, { dashed });
+    const res = resolveGimmickHit(s, g, { dashed, feverActive: isFeverActive(s.combo) });
     this.state = res.state;
     const v = this.v;
     const cp = this.crowdPos();
     const lvCol = levelColor(s.wisdomLevel);
     const top = cp.y - 170 * v.u;
+    const fever = isFeverActive(s.combo);
     if (res.kind === 'villager') {
       this.fx.joinAllies(cp.x + (g.lane || 1) * 40 * v.u, cp.y - 80 * v.u, cp.x, cp.y - 30 * v.u, clamp(g.power, 6, 14), v.u, lvCol);
       this.fx.popup(`+${res.delta}!`, cp.x, top, 52 * v.u, '#34D399', '#065F46');
@@ -454,11 +468,14 @@ export class RunnerScene implements BattleHost {
       if (res.smashed) z.smashed.push({ g, t: 0 });
     } else if (res.smashed) {
       z.smashed.push({ g, t: 0 });
-      this.fx.popup(dashedLabel(dashed), cp.x, top - 50 * v.u, 56 * v.u, '#FDE047', '#B45309', 1.3);
+      if (fever) {
+        this.fx.popup('💥粉砕！', cp.x, top - 50 * v.u, 60 * v.u, '#FBBF24', '#92400E', 1.2);
+        this.fx.twinkles(cp.x, cp.y - 60 * v.u, 10, 150 * v.u, v.u, '#FDE047');
+      } else this.fx.popup(dashedLabel(dashed), cp.x, top - 50 * v.u, 56 * v.u, '#FDE047', '#B45309', 1.3);
       if (res.delta < 0) this.fx.popup(`${res.delta}`, cp.x, top, 44 * v.u, '#F87171', '#7F1D1D');
-      this.fx.confetti(cp.x, cp.y - 60 * v.u, dashed ? 30 : 14, v.u);
-      this.fx.addShake((dashed ? 22 : 14) * v.u);
-      if (dashed) this.freeze = 0.12; // 軽いヒットストップ
+      this.fx.confetti(cp.x, cp.y - 60 * v.u, dashed || fever ? 30 : 14, v.u);
+      this.fx.addShake((dashed || fever ? 22 : 14) * v.u);
+      if (dashed || fever) this.freeze = 0.12; // 軽いヒットストップ
       this.fx.burstMen(cp.x, cp.y - 20 * v.u, clamp(-res.delta + 2, 4, 12), v.u, lvCol);
       this.kickBadge('down');
     } else {
@@ -588,6 +605,17 @@ export class RunnerScene implements BattleHost {
     if (this.phase !== 'run') this.input.consumeDashLatch();
     this.dashMix = clamp(this.dashMix + (dashing ? 1 : -1) * dt * 8, 0, 1);
     this.activeFade = Math.min(1, this.activeFade + dt * 2.5);
+    const feverOn = (this.phase === 'run' || this.phase === 'approach') && isFeverActive(s.combo);
+    this.feverMix = clamp(this.feverMix + (feverOn ? 1 : -1) * dt * 3, 0, 1);
+    if (feverOn) {
+      this.feverAcc -= dt;
+      if (this.feverAcc <= 0) {
+        this.feverAcc = 0.14;
+        const v = this.v;
+        const cp = this.crowdPos();
+        this.fx.twinkles(cp.x, cp.y - 50 * v.u, 1, 140 * v.u * cp.scale + 60 * v.u, v.u, '#FDE047');
+      }
+    }
 
     this.battle.update(dt);
     switch (this.phase) {
@@ -702,6 +730,22 @@ export class RunnerScene implements BattleHost {
     ctx.restore();
   }
 
+  /** 革命フィーバー: 画面左右フチのほのかな金グラデーション（中央の文字を邪魔しない薄さ） */
+  private drawFeverEdges(ctx: CanvasRenderingContext2D, v: View): void {
+    const a = this.feverMix * (0.8 + 0.2 * Math.sin(this.time * 7));
+    const w = v.w * 0.16;
+    ctx.save();
+    for (const side of [-1, 1]) {
+      const x0 = side < 0 ? 0 : v.w;
+      const g = ctx.createLinearGradient(x0, 0, x0 - side * w, 0);
+      g.addColorStop(0, `rgba(251,191,36,${0.32 * a})`);
+      g.addColorStop(1, 'rgba(251,191,36,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(side < 0 ? 0 : v.w - w, 0, w, v.h);
+    }
+    ctx.restore();
+  }
+
   /** 画面の両端に流れるスピード線 */
   private drawSpeedLines(ctx: CanvasRenderingContext2D, v: View): void {
     const a = this.dashMix;
@@ -761,6 +805,7 @@ export class RunnerScene implements BattleHost {
         glow: this.levelGlow,
         fade: this.phase === 'ending' && !this.battle.winning ? 1 : 0,
         dash: this.dashMix > 0.5,
+        fever: this.feverMix,
       });
       if (this.countDisp > 0.5) {
         this.drawBadgeFx(ctx, cp, shown, level);
@@ -770,6 +815,7 @@ export class RunnerScene implements BattleHost {
       this.opening.draw(ctx, v, this.time, Math.round(this.countDisp), s.wisdomLevel);
     }
     if (this.dashMix > 0.02) this.drawSpeedLines(ctx, v);
+    if (this.feverMix > 0.01) this.drawFeverEdges(ctx, v);
     this.fx.drawParticles(ctx);
     this.fx.drawPopups(ctx);
   }

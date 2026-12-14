@@ -1,7 +1,7 @@
 // ボス戦の演出状態管理：登場 → 3 問知恵比べ（突撃／反撃）→ 逃亡・改心・挑発の決着。
 // 道中ランナーの進行（RunnerScene）とは分離し、Phase 2 の SE フック等を差し込みやすくする。
 import type { BossAnswerResult, GameState, Side, StageDef } from '../core/types';
-import { answerBossQuestion, BOSS_TIME_LIMIT } from '../core/game';
+import { answerBossQuestion, BOSS_TIME_LIMIT, bossTimeLimitFor, isBossUltimate } from '../core/game';
 import { formatBossLine } from '../core/lines';
 import { View, scaleAt, yAt, clamp, easeIn, easeOut, roundRect, outlinedText, fitSize, FONT } from './view';
 import { levelColor } from './crowd';
@@ -60,6 +60,14 @@ export class BossBattle {
   private bubbleT = 0;
   /** ask フェーズの残り時間（秒） */
   private timer = BOSS_TIME_LIMIT;
+  /** 今の問題の制限時間（通常 5.0 秒／本気必殺技 4.5 秒） */
+  private limit = BOSS_TIME_LIMIT;
+  /** 今の問題が本気必殺技モードか（ask〜act の間保持） */
+  private ult = false;
+  /** 本気突入の決めセリフ吹き出しの残り秒 */
+  private ultLineT = 0;
+  /** 会心の論破バナーの経過秒（<0 で非表示） */
+  private critT = -1;
   /** HUD へ渡す 0.1 秒刻みの残り時間（変化時のみ emitHud） */
   private timerShown = -1;
   /** 反撃時に固有攻撃を最後まで描くための進行度 */
@@ -76,6 +84,10 @@ export class BossBattle {
     this.shown = false;
     this.bubbleT = 0;
     this.timer = BOSS_TIME_LIMIT;
+    this.limit = BOSS_TIME_LIMIT;
+    this.ult = false;
+    this.ultLineT = 0;
+    this.critT = -1;
     this.timerShown = -1;
     this.atkP = 0;
     this.speedT = 0;
@@ -93,18 +105,31 @@ export class BossBattle {
     this.pose.brace = Math.max(0, this.pose.brace - dt * 1.5);
     this.speedT = Math.max(0, this.speedT - dt);
     this.slowT = Math.max(0, this.slowT - dt);
+    this.ultLineT = Math.max(0, this.ultLineT - dt);
+    if (this.critT >= 0) this.critT = this.critT > 1.2 ? -1 : this.critT + dt;
   }
 
   /** HUD 用の残り時間（ask 中のみ。0.1 秒刻みに丸め済み） */
-  bossTimer(): { remaining: number; limit: number } | null {
+  bossTimer(): { remaining: number; limit: number; ultimate: boolean } | null {
     if (this.h.phase !== 'ask') return null;
-    return { remaining: Math.max(0, Math.ceil(this.timer * 10) / 10), limit: BOSS_TIME_LIMIT };
+    return { remaining: Math.max(0, Math.ceil(this.timer * 10) / 10), limit: this.limit, ultimate: this.ult };
   }
 
   private startAsk(): void {
-    this.timer = BOSS_TIME_LIMIT;
+    const s = this.h.state;
+    this.ult = !!s && isBossUltimate(s);
+    this.limit = s ? bossTimeLimitFor(s) : BOSS_TIME_LIMIT;
+    this.timer = this.limit;
     this.timerShown = -1;
     this.atkP = 0;
+    if (this.ult) {
+      // 本気モード突入：短い決めセリフ（進行は止めない）＋軽い地鳴り
+      this.ultLineT = 1.8;
+      this.h.fx.addShake(14 * this.h.v.u);
+      this.h.fx.flash('#A21CAF', 0.35);
+    } else {
+      this.ultLineT = 0;
+    }
   }
 
   geom(): { x: number; groundY: number; scale: number; head: number } {
@@ -194,7 +219,7 @@ export class BossBattle {
 
   /** 固有攻撃の進行度 0..1（ask の経過時間に比例） */
   private attackProgress(): number {
-    return clamp(1 - this.timer / BOSS_TIME_LIMIT, 0, 1);
+    return clamp(1 - this.timer / this.limit, 0, 1);
   }
 
   private updateAct(dt: number): void {
@@ -217,15 +242,16 @@ export class BossBattle {
         boss.hit = 1;
         boss.recoil = res.capped ? 0.3 : 1;
         boss.expr = 'hurt';
-        fx.flash('#FBBF24', 0.4);
+        fx.flash(res.critical ? '#FFFFFF' : '#FBBF24', res.critical ? 0.9 : 0.4);
+        if (res.critical) this.critT = 0;
         fx.pain(0.6);
         fx.sparks(bg.x, bg.groundY - 150 * v.u * bg.scale, 22, v.u);
         h.emitHud();
         // ガツン！とヒットストップ → 解放で相打ちの吹き飛び
-        h.startTame('loss', res.capped ? 0.14 : 0.1, () => {
+        h.startTame('loss', res.capped ? 0.14 : res.critical ? 0.16 : 0.1, () => {
           const g = this.geom();
           const p = h.crowdPos();
-          fx.addShake(res.capped ? 26 * v.u : 22 * v.u);
+          fx.addShake((res.capped ? 26 : res.critical ? 32 : 22) * v.u);
           fx.dust(g.x, g.groundY, 8, v.u);
           fx.popup(`-${res.damage}`, g.x, h.lane(0.15), 62 * v.u, '#FDE047', '#B45309', 1.3);
           if (res.crowdLost > 0) {
@@ -270,9 +296,17 @@ export class BossBattle {
           // まもりの盾が反撃を完全ガード
           fx.flash('#38BDF8', 0.5);
           fx.burstMen(cp.x, cp.y - 40 * v.u, 14, v.u, '#7DD3FC');
-          fx.popup('🛡️ガード！', cp.x, cp.y - 170 * v.u, 60 * v.u, '#7DD3FC', '#0C4A6E', 1.4);
+          if (a.res.ultimate) {
+            // 幅オーバーフロー防止：9 文字 × 1.3 倍バウンドが画面幅に収まるサイズ
+            const sz = Math.min(52 * v.u, v.w * 0.085);
+            fx.popup('🛡️必殺ガード！！', clamp(cp.x, v.w * 0.5, v.w * 0.5), cp.y - 170 * v.u, sz, '#BAE6FD', '#0C4A6E', 1.6);
+            fx.confetti(v.cx, v.h * 0.45, 40, v.u);
+            fx.pulseRing(cp.x, cp.y - 40 * v.u, v.u, '#7DD3FC', 240);
+          } else {
+            fx.popup('🛡️ガード！', cp.x, cp.y - 170 * v.u, 60 * v.u, '#7DD3FC', '#0C4A6E', 1.4);
+          }
         } else {
-          fx.flash('#EF4444', 0.75);
+          fx.flash(a.res.ultimate ? '#DC2626' : '#EF4444', a.res.ultimate ? 0.95 : 0.75);
           fx.pain(1);
         }
         if (a.res.timedOut) fx.popup('タイムアップ！', v.cx, h.lane(0.03), 44 * v.u, '#FCA5A5', '#7F1D1D', 1.1);
@@ -281,7 +315,7 @@ export class BossBattle {
           h.kickBadge('up');
         } else {
           h.startTame('loss', 0.2, () => {
-            fx.addShake(40 * v.u);
+            fx.addShake((a.res.ultimate ? 58 : 40) * v.u);
             fx.burstMen(cp.x, cp.y - 20 * v.u, clamp(lost, 6, 24), v.u, levelColor(s.wisdomLevel));
             fx.popup(`-${lost}`, cp.x, cp.y - 170 * v.u, 66 * v.u, '#F87171', '#7F1D1D', 1.3);
             h.kickBadge('down');
@@ -386,6 +420,8 @@ export class BossBattle {
     const inBossScene = h.phase === 'intro' || h.phase === 'ask' || h.phase === 'act' || h.phase === 'ending';
     if (!inBossScene || !h.stageDef) return;
     const bg = this.geom();
+    const ultOn = this.ult && (h.phase === 'ask' || h.phase === 'act');
+    if (ultOn) this.drawUltAura(ctx, bg);
     drawBoss(ctx, h.v, {
       kind: h.stageDef.boss.visualKind,
       x: bg.x,
@@ -398,6 +434,126 @@ export class BossBattle {
     this.drawAttack(ctx, bg);
     this.drawSpeedFx(ctx);
     if (this.bubbleT > 0) this.drawBubble(ctx, bg.x, h.lane(0.115));
+    if (ultOn) this.drawUltRibbon(ctx);
+    if (this.critT >= 0) this.drawCritical(ctx);
+  }
+
+  /** 本気モード：ボス背後の赤紫に燃えるオーラ */
+  private drawUltAura(ctx: CanvasRenderingContext2D, bg: { x: number; groundY: number; scale: number }): void {
+    const v = this.h.v;
+    const t = this.h.time;
+    const cy = bg.groundY - 170 * v.u * bg.scale;
+    const R = (210 + 20 * Math.sin(t * 8)) * v.u * bg.scale + 60 * v.u;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(bg.x, cy, R * 0.1, bg.x, cy, R);
+    g.addColorStop(0, 'rgba(244,63,94,0.75)');
+    g.addColorStop(0.5, 'rgba(192,38,211,0.45)');
+    g.addColorStop(1, 'rgba(126,34,206,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(bg.x, cy, R, 0, Math.PI * 2);
+    ctx.fill();
+    // 揺らめく炎の舌
+    const n = 9;
+    for (let i = 0; i < n; i++) {
+      const f = (t * 1.3 + i / n) % 1;
+      const px = bg.x + (((i * 37) % 11) / 11 - 0.5) * R * 1.5;
+      const py = bg.groundY - f * R * 1.5;
+      const r = (26 - 18 * f) * v.u * (0.6 + bg.scale * 0.6);
+      ctx.fillStyle = `rgba(${i % 2 ? '251,146,60' : '244,63,94'},${0.7 * (1 - f)})`;
+      ctx.beginPath();
+      ctx.ellipse(px, py, r * 0.7, r * 1.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /** 本気モード：上部の赤金リボン＋決めセリフ吹き出し */
+  private drawUltRibbon(ctx: CanvasRenderingContext2D): void {
+    const h = this.h;
+    const v = h.v;
+    const boss = h.stageDef?.boss;
+    if (!boss) return;
+    const text = `🔥 必殺！${boss.ultimateName}`;
+    const y = h.lane(0.03);
+    const size = fitSize(ctx, text, v.w * 0.84, 30 * v.u);
+    ctx.font = `900 ${size}px ${FONT}`;
+    const bw = Math.min(v.w - 8, ctx.measureText(text).width + size * 1.8);
+    const bh = size * 1.55;
+    const pulse = 1 + 0.03 * Math.sin(h.time * 10);
+    ctx.save();
+    ctx.translate(v.cx, y);
+    ctx.scale(pulse, pulse);
+    const g = ctx.createLinearGradient(-bw / 2, 0, bw / 2, 0);
+    g.addColorStop(0, '#FBBF24');
+    g.addColorStop(0.15, '#B91C1C');
+    g.addColorStop(0.85, '#B91C1C');
+    g.addColorStop(1, '#FBBF24');
+    ctx.shadowColor = '#E11D48';
+    ctx.shadowBlur = 14 * v.u;
+    ctx.fillStyle = g;
+    roundRect(ctx, -bw / 2, -bh / 2, bw, bh, bh * 0.3);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#FDE68A';
+    ctx.lineWidth = Math.max(2, size * 0.08);
+    ctx.stroke();
+    outlinedText(ctx, text, 0, 0, size, '#FFF7ED', '#7F1D1D');
+    ctx.restore();
+    if (this.ultLineT > 0) {
+      const line = formatBossLine(boss.ultimateLine, h.playerName);
+      this.drawBubble(ctx, this.geom().x, h.lane(0.2), line, Math.min(1, this.ultLineT * 3));
+    }
+  }
+
+  /** 会心の論破：金＆白の雷撃スラッシュ＋大バナー */
+  private drawCritical(ctx: CanvasRenderingContext2D): void {
+    const v = this.h.v;
+    const t = this.critT;
+    ctx.save();
+    // 雷撃スラッシュ（最初の 0.4 秒）
+    if (t < 0.4) {
+      const k = t / 0.4;
+      ctx.globalAlpha = 1 - k * k;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (let s = 0; s < 2; s++) {
+        const dir = s ? -1 : 1;
+        const x0 = v.cx - dir * v.w * 0.55;
+        const x1 = v.cx + dir * v.w * 0.55;
+        const y0 = v.h * 0.18;
+        const y1 = v.h * 0.72;
+        const reach = Math.min(1, k * 3);
+        const seg = 8;
+        ctx.beginPath();
+        for (let i = 0; i <= seg; i++) {
+          const f = (i / seg) * reach;
+          const jx = i === 0 || i === seg ? 0 : Math.sin(i * 12.9 + s * 4.1 + Math.floor(t * 40)) * 22 * v.u;
+          const px = x0 + (x1 - x0) * f + jx;
+          const py = y0 + (y1 - y0) * f;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = '#FBBF24';
+        ctx.lineWidth = Math.max(4, 16 * v.u);
+        ctx.stroke();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = Math.max(2, 5 * v.u);
+        ctx.stroke();
+      }
+    }
+    // 大バナー（ポップイン → 余韻 → フェード）
+    const pop = t < 0.15 ? 0.5 + (t / 0.15) * 0.75 : t < 0.3 ? 1.25 - ((t - 0.15) / 0.15) * 0.2 : 1.05;
+    ctx.globalAlpha = t > 0.9 ? clamp(1 - (t - 0.9) / 0.3, 0, 1) : 1;
+    const text = '⚡会心の論破！！';
+    const size = fitSize(ctx, text, (v.w * 0.92) / 1.25, 62 * v.u);
+    ctx.translate(v.cx + (t < 0.3 ? Math.sin(t * 90) * 4 * v.u : 0), v.h * 0.29);
+    ctx.scale(pop, pop);
+    ctx.shadowColor = '#FBBF24';
+    ctx.shadowBlur = 18 * v.u;
+    outlinedText(ctx, text, 0, 0, size, '#FFFBEB', '#B45309');
+    ctx.restore();
   }
 
   /** ask 中は残り時間で迫り、誤答／時間切れの反撃では最後まで到達する固有攻撃 */
@@ -409,7 +565,7 @@ export class BossBattle {
     if (h.phase === 'ask') p = this.attackProgress();
     else if (h.phase === 'act' && this.act && !this.act.res.isCorrect && !this.act.impacted) p = this.atkP;
     if (p <= 0) return;
-    drawBossAttack(ctx, h.v, kind, p, { x: bg.x, groundY: bg.groundY, scale: bg.scale, targetY: h.crowdPos().y }, h.time);
+    drawBossAttack(ctx, h.v, kind, p, { x: bg.x, groundY: bg.groundY, scale: bg.scale, targetY: h.crowdPos().y }, h.time, this.ult);
   }
 
   /** スピード倍率演出：スピード線（速答）／おそい…（遅答） */
@@ -445,14 +601,13 @@ export class BossBattle {
   }
 
   /** 踏ん張りの吹き出し */
-  private drawBubble(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  private drawBubble(ctx: CanvasRenderingContext2D, x: number, y: number, text = 'ぐぬぬっ…まだ倒れんぞ！', alpha?: number): void {
     const v = this.h.v;
-    const text = 'ぐぬぬっ…まだ倒れんぞ！';
     const t = this.bubbleT;
     const size = fitSize(ctx, text, v.w * 0.66, 30 * v.u);
     ctx.save();
-    ctx.globalAlpha = Math.min(1, t * 4);
-    const k = 1 + 0.15 * Math.max(0, t - 0.9) * 10;
+    ctx.globalAlpha = alpha ?? Math.min(1, t * 4);
+    const k = alpha === undefined ? 1 + 0.15 * Math.max(0, t - 0.9) * 10 : 1;
     ctx.font = `900 ${size}px ${FONT}`;
     const bw = ctx.measureText(text).width + size * 1.2;
     const bh = size * 1.7;

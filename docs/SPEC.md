@@ -132,7 +132,7 @@
 
 ## ステップ 1.12 追加仕様（勇者リーダー・ボス攻撃・スピード倍率・ダッシュ）
 - **勇者リーダー**：`leader-hero.webp` を群衆の最後（最前面）に、中心より手前（`LEADER_FRONT`）へ大きく（`LEADER_SCALE`）描く。足元の落ち影と走り揺れ付き。画像未読込は Canvas 仮描画へフォールバック。
-- **ボス戦の制限時間**：1 問 `BOSS_TIME_LIMIT = 5.0` 秒（ask フェーズのみ進行）。DOM のゲージ（残り 2 秒以下で赤く点滅）。時間切れ＝不正解扱いで固有攻撃（`answerBossQuestion(state, 'timeout')`、`timedOut: true`）。
+- **ボス戦の制限時間**：1 問 `BOSS_TIME_LIMIT = 5.0` 秒（本気必殺技中は 4.5 秒。ask フェーズのみ進行）。DOM のゲージ（残り 2 秒以下で赤く点滅）。時間切れ＝不正解扱いで固有攻撃（`answerBossQuestion(state, 'timeout')`、`timedOut: true`）。
 - **回答スピード倍率**：`bossSpeedMultiplier(remainingSec, limit)`＝残り割合を 0.80〜1.20 に線形マップし 0.05 刻み。正解ダメージ＝`min(round(人数 × 倍率), 1 撃上限)`（`rawDamage` / `speedMult` を返す）。×1.0 超は派手な `⚡スピード` 演出、未満は `おそい…` の控えめ演出。出題ルール・⚡倍率（PR #25）は不変。
 - **ボス固有攻撃**：ask 中、残り時間に応じて奥→手前へ迫る攻撃を Canvas 描画（`src/render/bosses/attacks.ts`：学生＝本、領主＝体当たり、貴族＝風の刃、王族＝斬撃波、国王＝雷）。誤答／時間切れで `boss-{kind}-atk.webp` に切り替え（`getBossAttackImage`）、ヒットストップ＋シェイク＋赤フラッシュ。
 - **道中ダッシュ**：速度 `DASH_SPEED = 2.8` 倍。操作は右下 ⏩ 長押し／上フリック（45px 以上・縦が横の 1.5 倍以上、次のゲート通過まで）／PC の ↑・W・Space 長押し。`answerGate(state, side, { dashed })`：通常正解 +5、⚡正解 +10（倍率後）、通常不正解は -8 → -12、⚡不正解は倍率のまま。結果に `dashed` / `dashBonus`。ボス戦では無効。
@@ -195,3 +195,11 @@
 - アクション区間（ゲート通過 → ギミック通過直後）は問題吹き出し・選択肢を出さず（HUD の question を null）、画面に「突破せよ！」の 1 行のみ。区間を抜けたら次の問題を出す。
 - 描画は `src/render/gimmicks.ts`、素材は `gimmick-guard/barricade/barrel/shield.webp`（barrel・shield 未配置時は Canvas 描画）。村人は `mob-lv1.webp`。
 - 盾装備中は群衆まわりに青いバリアリング。割れたら破片＋「🛡️ガード！」。突撃で衛兵を押し潰したら「💥突破！」＋ヒットストップ。
+
+## ステップ 2.2 追加仕様（革命フィーバー・会心の論破・ボス本気必殺技）
+
+- **革命フィーバー**：`isFeverActive(combo)`＝ `combo >= FEVER_COMBO_THRESHOLD(3)`。誤答／ボス誤答／時間切れ（盾ガード含む）で `combo=0` になり解除。`answerGate` の正解で `newCombo>=3` のとき人数を上乗せ（通常 `FEVER_BONUS=5`、⚡弱点突きは倍率適用後に `FEVER_BONUS_WEAK=10`、いずれも `CROWD_CAP` まで）。`GateResult` に `feverActive` / `feverStarted`（`prevCombo<3 && newCombo>=3`）/ `feverBonus`。道中ギミックは `resolveGimmickHit(..., { feverActive })` で無敵粉砕。
+- **会心の論破**：`isCriticalAnswer(remaining, limit)`＝ `remaining>0 && limit-remaining<=1.5`（通常 5.0 秒／本気 4.5 秒どちらも所要 1.5 秒以内）。会心の正解は `rawDamage=round(crowd*speedMult*1.25)`、1 撃上限 `BOSS_CRITICAL_HIT_CAP_RATIO=0.60`、相打ち損耗は `max(1, floor(baseLoss*0.5))`。`BossAnswerResult.critical`。
+- **ボス本気必殺技**：`isBossUltimate(state)`＝ bossBattle 中で `bossHp<=bossMaxHp*0.5` または `gateIndex===9`。`bossTimeLimitFor(state)`＝ 通常 `BOSS_TIME_LIMIT=5.0`／本気 `BOSS_ULTIMATE_TIME_LIMIT=4.5`。本気ターンの誤答・時間切れは盾なしで `crowdLost=min(crowd, max(10, floor(crowd*0.5)))`、盾ありはノーダメージ（`shieldBlocked`）。`BossAnswerResult.ultimate`。
+- **データ**：`WorldUiTheme.feverLabel`（中世＝「革命フィーバー！」）、`BossDef.ultimateName` / `ultimateLine`（`{name}` 置換）。中世 5 体に設定済み。
+- **演出**：道中＝発動ポップアップ 0.85 秒・左右フチの金光・群衆／リーダーの金オーラ・粉砕「💥粉砕！」＋ヒットストップ（`runnerScene.ts` / `crowd.ts`）。ボス戦＝本気時の赤紫オーラ・赤金リボン「🔥 必殺！技名」・決めセリフ・攻撃 1.6 倍＆発光・制限ゲージ発光・「🛡️必殺ガード！！」、会心＝白フラッシュ＋「⚡会心の論破！！」バナー＋雷撃（`bossBattle.ts` / `bosses/attacks.ts` / `ui/hud.ts`）。

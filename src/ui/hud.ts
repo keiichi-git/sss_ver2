@@ -138,16 +138,22 @@ export function createHud(onBossChoice: (side: Side) => void): Hud {
 
       // 制限時間ゲージ（ask 中のみ。残り 2 秒以下で赤く点滅）
       const bt = boss ? info.bossTimer : null;
-      const tkey = bt ? `${bt.remaining}/${bt.limit}` : '';
+      const tkey = bt ? `${bt.remaining}/${bt.limit}/${bt.ultimate ? 1 : 0}` : '';
       if (tkey !== lastTimer) {
         lastTimer = tkey;
         timerBox.classList.toggle('idle', !bt);
         if (bt) {
           timerFill.style.width = `${Math.max(0, Math.min(1, bt.remaining / Math.max(0.1, bt.limit))) * 100}%`;
           timerText.textContent = bt.remaining.toFixed(1);
-          timerBox.classList.toggle('urgent', bt.remaining <= 2);
+          const urgent = bt.remaining <= 2;
+          timerBox.classList.toggle('urgent', urgent);
+          // 本気必殺技：赤紫に発光（残り 2 秒以下は既存の赤点滅を優先）
+          timerFill.style.background = bt.ultimate && !urgent ? 'linear-gradient(90deg, #C026D3, #E11D48)' : '';
+          timerBox.style.boxShadow = bt.ultimate ? '0 0 10px 2px rgba(217,70,239,.9)' : '';
         } else {
           timerBox.classList.remove('urgent');
+          timerFill.style.background = '';
+          timerBox.style.boxShadow = '';
         }
       }
 
