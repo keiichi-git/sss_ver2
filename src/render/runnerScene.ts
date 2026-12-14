@@ -14,6 +14,7 @@ import type { InputSource } from '../input/input';
 import type { HudInfo, HudQuestion, RunnerCallbacks } from './hudInfo';
 import { View, makeView, yAt, clamp, lerp } from './view';
 import { drawBackground, drawCastleGate } from './background';
+import { getBackground } from './assets';
 import { drawGate, GatePass, PASS_FADE } from './gates';
 import { drawCrowd, drawBadge, crowdRadiusX, levelColor, MAX_DRAWN } from './crowd';
 import { BossBattle, type BattleHost, type Phase } from './bossBattle';
@@ -490,12 +491,12 @@ export class RunnerScene implements BattleHost {
   private renderWorld(ctx: CanvasRenderingContext2D, v: View, s: GameState): void {
     const bd = this.bossZ() - this.travel;
     // ボス城門
-    if (bd < 50) drawCastleGate(ctx, v, bd + 2.5);
+    if (bd < 50 && !getBackground()) drawCastleGate(ctx, v, bd + 2.5);
     // ボス
     this.battle.draw(ctx);
     // ゲート（奥から手前へ）
     const first = Math.max(0, s.gateIndex - 1);
-    const last = Math.min(ROAD_GATE_COUNT - 1, s.gateIndex + 4);
+    const last = Math.min(ROAD_GATE_COUNT - 1, s.gateIndex + 1); // 主役は今の 1 つ、次は遠くで薄く（3 つ目以降は描かない）
     for (let j = last; j >= first; j--) {
       const q = s.questions[j];
       if (!q) continue;
@@ -505,6 +506,7 @@ export class RunnerScene implements BattleHost {
       drawGate(ctx, v, q, pass ? Math.max(d, 0) : d, pass, this.time, {
         reward: gateRewardLabel(q, j, s.weakness),
         bonus: q.difficulty === 'hard',
+        far: j > s.gateIndex,
       });
     }
     // 群衆

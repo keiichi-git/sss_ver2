@@ -13,14 +13,14 @@ export interface View {
 export const FONT = '"Hiragino Sans","Yu Gothic","Noto Sans JP","Meiryo",sans-serif';
 
 export function makeView(w: number, h: number): View {
-  const horizon = h * 0.2;
+  const horizon = h * 0.235; // 背景イラストの王城の門の高さ（消失点）に合わせる
   return {
     w,
     h,
     cx: w / 2,
     horizon,
     playerY: h * 0.74,
-    halfW0: Math.min(w * 0.47, h * 0.5),
+    halfW0: Math.min(w * 0.5, h * 0.52),
     u: Math.max(0.6, Math.min(h / 700, w / 360)),
   };
 }

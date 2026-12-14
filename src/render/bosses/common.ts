@@ -17,6 +17,7 @@ export interface BossDraw {
   fleeDir: 1 | -1;
   reform: number; // 0〜1 改心（王冠ポロリ・白旗）
   appear: number; // 0〜1 登場（1 で完全表示）
+  brace: number; // 0〜1 踏ん張り（グッと身構える）
 }
 
 export const DEFAULT_BOSS_DRAW: Omit<BossDraw, 'kind' | 'x' | 'groundY' | 'scale' | 'time'> = {
@@ -28,6 +29,7 @@ export const DEFAULT_BOSS_DRAW: Omit<BossDraw, 'kind' | 'x' | 'groundY' | 'scale
   fleeDir: 1,
   reform: 0,
   appear: 1,
+  brace: 0,
 };
 
 export const OUT = '#1E293B';

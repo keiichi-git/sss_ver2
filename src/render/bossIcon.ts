@@ -1,8 +1,18 @@
 // DOM（HUD・タイトル・ステージ選択）から使うボスの顔アイコン。オフスクリーン canvas で描き dataURL をキャッシュする。
 import type { BossVisualKind } from '../core/types';
 import { drawBossHead } from './boss';
+import { getBossImage } from './assets';
 
 const cache = new Map<string, string>();
+
+/** 立ち絵（512x512）から顔〜上半身を切り出す正方形（中心 x,y と一辺） */
+const CROP: Record<BossVisualKind, [number, number, number]> = {
+  student: [255, 125, 250],
+  baron: [278, 120, 290],
+  duchess: [232, 125, 290],
+  prince: [264, 105, 250],
+  king: [275, 95, 260],
+};
 
 const BG: Record<BossVisualKind, [string, string]> = {
   student: ['#C7D2FE', '#818CF8'],
@@ -29,12 +39,19 @@ export function bossIconDataUrl(kind: BossVisualKind, size: number): string {
   g.addColorStop(1, BG[kind][1]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, px, px);
-  ctx.save();
-  ctx.translate(px / 2, px * 0.62);
-  ctx.scale(px * 1.3, px * 1.3);
-  drawBossHead(ctx, kind, 'taunt', 0, true);
-  ctx.restore();
+  const img = getBossImage(kind);
+  if (img) {
+    const [cx, cy, sz] = CROP[kind];
+    ctx.drawImage(img, cx - sz / 2, cy - sz / 2, sz, sz, 0, 0, px, px);
+  } else {
+    ctx.save();
+    ctx.translate(px / 2, px * 0.62);
+    ctx.scale(px * 1.3, px * 1.3);
+    drawBossHead(ctx, kind, 'taunt', 0, true);
+    ctx.restore();
+  }
   const url = c.toDataURL('image/png');
-  cache.set(key, url);
+  // 専用イラスト未読み込みのフォールバック版はキャッシュしない（読み込み後に作り直す）
+  if (img) cache.set(key, url);
   return url;
 }
