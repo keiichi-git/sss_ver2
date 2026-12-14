@@ -5,6 +5,20 @@ export const MEDIEVAL: WorldDef = {
   id: 'medieval',
   name: '中世',
   subtitle: '王都への逆襲',
+  ui: {
+    startLabel: 'いざ出陣！',
+    dashLabel: '突撃',
+    dashIcon: 'bugle',
+    dashBonusLabel: '🎺突撃',
+    assetDir: 'medieval',
+    atmosphere: {
+      fallbackSkyTop: '#8EC9F0',
+      fallbackSkyBottom: '#F6E7C1',
+      dustColor: 'rgba(214,190,150,0.55)',
+      moteColor: '#FFD98A',
+      sunbeamColor: '255,226,150',
+    },
+  },
   stages: [
     {
       id: 'medieval-1',

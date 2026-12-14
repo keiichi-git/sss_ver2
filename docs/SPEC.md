@@ -142,3 +142,10 @@
 - 左右ドラッグは「押した位置からの相対移動」（`dragToAxis`）。押した瞬間は動かず、押下点から 8px（`DRAG_DEAD_ZONE_PX`）までは無視、約 0.35 画面幅の移動で axis が 1 動く。群衆の追従は `followAxis`（時定数 `FOLLOW_RATE=9`・最大速度 `FOLLOW_MAX_SPEED=3.0` axis/秒）。縦方向が支配的な動きの間は横操作を無視する。
 - 上フリック（ダッシュ）は 60px 以上・縦が横の 2 倍以上・300ms 以内。
 - 数値は `src/data/controls.ts`、変換ロジックは `src/core/dragControl.ts`（単体テストあり）。
+
+## ステップ 1.13 追加仕様（時代テーマ構造・描画ダイエット・UI ポリッシュ）
+- `WorldDef.ui: WorldUiTheme`（`core/types.ts`）：`startLabel`／`dashLabel`／`dashIcon`（`'bugle'|'bolt'|'rocket'`）／`dashBonusLabel`／`assetDir`／`atmosphere`（`fallbackSkyTop/Bottom`, `dustColor`, `moteColor`, `sunbeamColor`）。中世は「いざ出陣！」／「突撃」＋ラッパ(`bugle`)／`🎺突撃`。
+- 描画側は `src/render/theme.ts` の `setRenderTheme(world.ui)`（main が起動時に呼ぶ）を介して参照。素材パスは `assetDir`、`assets.ts` に worldId のベタ書き無し。ワールド追加は `data/worlds/` のデータ定義のみで UI 文言・アイコン・素材・空気感が切り替わる。
+- 旧ベクター描画（王城・家並み・石畳・ポンチョ群衆・石造り門・コード描画ボス）を撤去し、WebP 未読込時は簡素なプレースホルダー（空＋道グラデ／丸＋三角シルエット／角丸ゲート／色付きローブ）のみ。`bosses/medieval.ts` は削除。
+- 加速ボタンは白 SVG アイコン＋白文字（茶縁取り）の「突撃」。プレイ中の進捗横アイコンは `mob-lv2.webp`、プレイヤー切替は `leader-hero.webp` の丸アイコン（OS 絵文字を廃止）。問題文 `#q-prompt` は中央寄せ。ファビコン `./favicon.png`。
+- タイトルはロゴ→ステージカードを上に詰め、群衆＆リーダーが隠れない縦配置（`max-height:760px` ではカード見出しを省略）。

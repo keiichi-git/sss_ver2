@@ -2,9 +2,9 @@
 // 未読み込み・読み込み失敗でも例外を出さず getImage が null を返す（呼び出し側が Canvas 描画へフォールバックする）。
 // 配置規約: public/assets/<worldId>/<name>.webp（相対パス配信なので GitHub Pages のサブパスでも壊れない）。
 import type { BossVisualKind } from '../core/types';
+import { getRenderTheme } from './theme';
 
 export const ASSET_ROOT = './assets';
-export const DEFAULT_WORLD = 'medieval';
 
 /** ワールドごとの素材名（将来の時代追加では世界 ID を増やすだけ） */
 const BOSS_FILES: Record<BossVisualKind, string> = {
@@ -61,26 +61,26 @@ export function getImage(world: string, name: string): HTMLImageElement | null {
   return v && typeof v !== 'string' && v.naturalWidth > 0 ? v : null;
 }
 
-export const getBackground = (world = DEFAULT_WORLD): HTMLImageElement | null => getImage(world, 'bg-road');
-export const getBossImage = (kind: BossVisualKind, world = DEFAULT_WORLD): HTMLImageElement | null =>
+export const getBackground = (world = getRenderTheme().assetDir): HTMLImageElement | null => getImage(world, 'bg-road');
+export const getBossImage = (kind: BossVisualKind, world = getRenderTheme().assetDir): HTMLImageElement | null =>
   getImage(world, BOSS_FILES[kind]);
 
 /** ボスの攻撃モーション絵（未読込は null → 通常立ち絵のまま） */
-export const getBossAttackImage = (kind: BossVisualKind, world = DEFAULT_WORLD): HTMLImageElement | null =>
+export const getBossAttackImage = (kind: BossVisualKind, world = getRenderTheme().assetDir): HTMLImageElement | null =>
   getImage(world, BOSS_ATK_FILES[kind]);
 
 /** 群衆スプライト（level 1〜4） */
-export const getMobImage = (level: number, world = DEFAULT_WORLD): HTMLImageElement | null =>
+export const getMobImage = (level: number, world = getRenderTheme().assetDir): HTMLImageElement | null =>
   getImage(world, MOB_FILES[Math.min(4, Math.max(1, Math.floor(level))) - 1]);
 /** 石造りアーチ門スプライト */
-export const getGateImage = (kind: GateSpriteKind, world = DEFAULT_WORLD): HTMLImageElement | null =>
+export const getGateImage = (kind: GateSpriteKind, world = getRenderTheme().assetDir): HTMLImageElement | null =>
   getImage(world, GATE_FILES[kind]);
 
 /** 先頭リーダースプライト（未読込・未配置は null → Canvas 仮描画） */
-export const getLeaderImage = (world = DEFAULT_WORLD): HTMLImageElement | null => getImage(world, LEADER_FILE);
+export const getLeaderImage = (world = getRenderTheme().assetDir): HTMLImageElement | null => getImage(world, LEADER_FILE);
 
 /** ワールドの全素材を読み込む（全部終わる or timeoutMs 経過で解決。失敗してもエラーにしない） */
-export function preloadAssets(world = DEFAULT_WORLD, timeoutMs = 4000): Promise<void> {
+export function preloadAssets(world = getRenderTheme().assetDir, timeoutMs = 4000): Promise<void> {
   const all = Promise.all([
     load(world, 'bg-road'),
     ...Object.values(BOSS_FILES).map((n) => load(world, n)),

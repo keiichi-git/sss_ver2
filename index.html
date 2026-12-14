@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#38BDF8" />
   <title>モブラッシュ！ 〜知恵の大逆襲〜</title>
   <link rel="stylesheet" href="/src/style.css" />
+  <link rel="icon" type="image/png" href="./favicon.png" />
 </head>
 <body>
   <div id="app">
@@ -16,7 +17,7 @@
       <div id="hud" class="hidden">
         <div class="hud-top">
           <div class="progress">
-            <span class="progress-mob" aria-hidden="true">👥</span>
+            <img id="hud-mob-ico" class="progress-mob" alt="" width="24" height="24" />
             <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
             <img id="hud-boss-mini" class="progress-boss" alt="" width="32" height="32" />
             <div id="progress-text" class="progress-text">0 / 7</div>
@@ -75,10 +76,10 @@
           </div>
         </div>
 
-        <button id="player-btn" class="player-chip" type="button">👤 <span id="player-name">リーダー</span></button>
+        <button id="player-btn" class="player-chip" type="button"><img id="player-ico" class="player-ico" alt="" width="24" height="24" /><span id="player-name">リーダー</span></button>
 
         <div class="title-actions">
-          <button id="start-btn" class="btn btn-primary btn-big" type="button">いざ出陣！</button>
+          <button id="start-btn" class="btn btn-primary btn-big" type="button">スタート</button>
           <button id="settings-btn" class="settings-btn" type="button">⚙ せってい <span id="settings-summary"></span></button>
         </div>
       </div>
@@ -86,7 +87,7 @@
       <!-- プレイヤー（5枠セーブ）モーダル -->
       <div id="players-modal" class="modal hidden" role="dialog" aria-modal="true">
         <div class="modal-card">
-          <h2 class="modal-title">👤 プレイヤーをえらぶ</h2>
+          <h2 class="modal-title">プレイヤーをえらぶ</h2>
           <div id="slot-list" class="slot-list"></div>
           <div id="slot-edit" class="slot-edit hidden">
             <label class="modal-label" for="slot-name">なまえ（10もじまで）</label>

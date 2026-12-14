@@ -37,8 +37,6 @@ export function levelColor(level: WisdomLevel): string {
       return '#F59E0B';
   }
 }
-export const STICK_COLOR = '#2563EB';
-
 interface Layout {
   sz: number; // 1 体の基準サイズ
   sp: number; // 配置間隔
@@ -73,25 +71,6 @@ export interface CrowdOpts {
   /** ダッシュ中（前傾＋小刻みバウンス） */
   dash?: boolean;
 }
-
-const OUTLINE = '#1E293B';
-const SKIN_HI = '#FFE9C2';
-
-interface Palette {
-  base: string;
-  shade: string;
-  trim: string | null;
-  trimW: number;
-  skin: string;
-  skinShade: string;
-}
-const PAL: Palette[] = [
-  { base: '#C9A271', shade: '#9C7442', trim: null, trimW: 0, skin: '#F4D6A6', skinShade: '#DDB57F' }, // Lv1 サンドのポンチョ
-  { base: '#2F6FE6', shade: '#1D4ED8', trim: '#E2E8F0', trimW: 0.1, skin: '#F9DDB0', skinShade: '#E3BC88' }, // Lv2 ロイヤルブルー＋白銀縁
-  { base: '#1E3A8A', shade: '#142A66', trim: '#FBBF24', trimW: 0.13, skin: '#F9DDB0', skinShade: '#E3BC88' }, // Lv3 深青＋金
-  { base: '#2B6BFF', shade: '#1E40AF', trim: '#FCD34D', trimW: 0.2, skin: '#FBE3B8', skinShade: '#E8C48E' }, // Lv4 豪華
-];
-const PAL1_ALT: Palette = { base: '#B07A4A', shade: '#855A32', trim: null, trimW: 0, skin: '#F4D6A6', skinShade: '#DDB57F' };
 
 // スプライト（256px・足元が下端付近・本体は幅の約 55%）の描画。1 体ごとに位相をずらした走りアニメ。
 const SPR_FOOT = 249 / 256; // 足元の y 比率
@@ -134,214 +113,52 @@ function drawMobSprites(
   }
 }
 
-
-// 先頭リーダー（仮ビジュアル：茶髪ショート＋赤×金縁マント＋赤/金の旗）。unit 空間(1=sz)・足元が原点。
-function drawLeader(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  sz: number,
-  time: number,
-  runSpeed: number,
-  dash = false,
-): void {
+// 先頭リーダー（勇者スプライト）。未読み込み時はシンプルな丸＋三角のシルエット。足元が原点。
+function drawLeader(ctx: CanvasRenderingContext2D, x: number, y: number, sz: number, time: number, runSpeed: number, dash = false): void {
   const act = Math.min(1, runSpeed + 0.15);
   const ph = time * (dash ? 22 : 13) * runSpeed + 0.9;
   const sn = Math.sin(ph);
   const hop = Math.abs(sn) * (dash ? 0.2 : 0.26) * act;
   const tilt = sn * 0.07 * Math.min(1, runSpeed + 0.2) + (dash ? 0.16 : 0);
-  const step = sn * 0.16;
   const L = sz * LEADER_SCALE;
   const img = getLeaderImage();
-  // 落ち影
-  const shK = 1 - Math.min(0.3, hop * 0.6); // 跳ねている間は影が小さく薄く
+  // 落ち影（跳ねている間は小さく薄く）
+  const shK = 1 - Math.min(0.3, hop * 0.6);
   ctx.fillStyle = `rgba(15,23,42,${0.34 * shK})`;
   ctx.beginPath();
   ctx.ellipse(x + L * 0.35, y + L * 0.05, L * 0.75 * shK, L * 0.24 * shK, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.save();
+  ctx.translate(x, y - hop * L);
+  ctx.rotate(tilt);
   if (img) {
     const h = L * SPR_H;
-    ctx.translate(x, y - hop * L);
-    ctx.rotate(tilt);
     const sq = 1 + (hop * 0.12 - 0.015);
     ctx.scale(1 / sq, sq); // 空中でスッと伸び、着地でむぎゅっと縮む
     ctx.drawImage(img, -h / 2, -h * LEADER_FOOT, h, h);
-    ctx.restore();
-    return;
+  } else {
+    drawSilhouette(ctx, L, '#DC2626');
   }
-  const lw = Math.max(0.12, 1.8 / Math.max(1, L));
-  ctx.translate(x, y);
-  ctx.scale(L, L);
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = lw;
-  ctx.strokeStyle = OUTLINE;
-  // 足
-  ctx.fillStyle = OUTLINE;
-  ctx.beginPath();
-  ctx.ellipse(-0.24 + step * 0.5, -0.1 - Math.max(0, step) * 0.5, 0.17, 0.11, 0, 0, Math.PI * 2);
-  ctx.ellipse(0.24 - step * 0.5, -0.1 - Math.max(0, -step) * 0.5, 0.17, 0.11, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.translate(0, -hop);
-  ctx.rotate(tilt);
-  // 旗（右手で掲げる。ポールは体より手前側に立て、旗は風でなびく）
-  const px = 0.62;
-  const top = -3.15;
-  ctx.beginPath();
-  ctx.moveTo(px, -0.95);
-  ctx.lineTo(px, top);
-  ctx.lineWidth = lw * 2.2;
-  ctx.strokeStyle = OUTLINE;
-  ctx.stroke();
-  ctx.lineWidth = lw * 1.1;
-  ctx.strokeStyle = '#FDE68A';
-  ctx.stroke();
-  ctx.fillStyle = '#FBBF24';
-  ctx.beginPath();
-  ctx.arc(px, top - 0.04, 0.1, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.lineWidth = lw;
-  ctx.strokeStyle = OUTLINE;
-  ctx.stroke();
-  // 旗布: 上辺と下辺を sin でなびかせた帯
-  const fw = 1.0;
-  const fh = 0.62;
-  const fy = top + 0.08;
-  const SEG = 6;
-  const wave = (t: number): number => Math.sin(time * 9 - t * 3.2) * 0.07 * (0.35 + t) * (0.6 + 0.4 * act);
-  ctx.beginPath();
-  for (let i = 0; i <= SEG; i++) {
-    const t = i / SEG;
-    ctx.lineTo(px + t * fw * (1 - 0.06 * Math.abs(wave(t)) * 4), fy + wave(t));
-  }
-  for (let i = SEG; i >= 0; i--) {
-    const t = i / SEG;
-    ctx.lineTo(px + t * fw * (1 - 0.06 * Math.abs(wave(t)) * 4), fy + fh + wave(t));
-  }
-  ctx.closePath();
-  ctx.fillStyle = '#DC2626';
-  ctx.fill();
-  // 金のストライプ（中段）
-  ctx.beginPath();
-  for (let i = 0; i <= SEG; i++) {
-    const t = i / SEG;
-    ctx.lineTo(px + t * fw * (1 - 0.06 * Math.abs(wave(t)) * 4), fy + fh * 0.36 + wave(t));
-  }
-  for (let i = SEG; i >= 0; i--) {
-    const t = i / SEG;
-    ctx.lineTo(px + t * fw * (1 - 0.06 * Math.abs(wave(t)) * 4), fy + fh * 0.64 + wave(t));
-  }
-  ctx.closePath();
-  ctx.fillStyle = '#FBBF24';
-  ctx.fill();
-  ctx.beginPath();
-  for (let i = 0; i <= SEG; i++) {
-    const t = i / SEG;
-    ctx.lineTo(px + t * fw * (1 - 0.06 * Math.abs(wave(t)) * 4), fy + wave(t));
-  }
-  for (let i = SEG; i >= 0; i--) {
-    const t = i / SEG;
-    ctx.lineTo(px + t * fw * (1 - 0.06 * Math.abs(wave(t)) * 4), fy + fh + wave(t));
-  }
-  ctx.closePath();
-  ctx.strokeStyle = OUTLINE;
-  ctx.stroke();
-
-  // マント（赤）
-  ctx.beginPath();
-  ctx.moveTo(-0.3, -1.08);
-  ctx.quadraticCurveTo(-0.42, -0.6, -0.68, -0.2);
-  ctx.quadraticCurveTo(0, 0, 0.68, -0.2);
-  ctx.quadraticCurveTo(0.42, -0.6, 0.3, -1.08);
-  ctx.closePath();
-  ctx.fillStyle = '#E11D48';
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(0.06, -1.08);
-  ctx.lineTo(0.3, -1.08);
-  ctx.quadraticCurveTo(0.42, -0.6, 0.68, -0.2);
-  ctx.quadraticCurveTo(0.34, -0.08, 0.08, -0.1);
-  ctx.quadraticCurveTo(0.14, -0.6, 0.06, -1.08);
-  ctx.fillStyle = '#9F1239';
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(-0.3, -1.08);
-  ctx.quadraticCurveTo(-0.42, -0.6, -0.68, -0.2);
-  ctx.quadraticCurveTo(0, 0, 0.68, -0.2);
-  ctx.quadraticCurveTo(0.42, -0.6, 0.3, -1.08);
-  ctx.closePath();
-  ctx.stroke();
-  // 金縁（裾と襟）
-  ctx.strokeStyle = '#FBBF24';
-  ctx.lineWidth = 0.17;
-  ctx.beginPath();
-  ctx.moveTo(-0.62, -0.28);
-  ctx.quadraticCurveTo(0, -0.1, 0.62, -0.28);
-  ctx.moveTo(-0.3, -1.04);
-  ctx.quadraticCurveTo(0, -0.88, 0.3, -1.04);
-  ctx.stroke();
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = lw;
-
-  // 旗を持つ腕（肩〜ポール）
-  ctx.beginPath();
-  ctx.moveTo(0.3, -0.98);
-  ctx.quadraticCurveTo(0.5, -1.0, px, -0.98);
-  ctx.lineWidth = lw * 2.6;
-  ctx.stroke();
-  ctx.lineWidth = lw * 1.2;
-  ctx.strokeStyle = '#F4D6A6';
-  ctx.stroke();
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = lw;
-
-  // 頭
-  ctx.beginPath();
-  ctx.arc(0, -1.5, 0.5, 0, Math.PI * 2);
-  ctx.fillStyle = '#FBE0B4';
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(0, -1.5, 0.5, -0.5, 1.6);
-  ctx.arc(-0.1, -1.56, 0.46, 1.5, -0.4, true);
-  ctx.closePath();
-  ctx.fillStyle = '#E3BC88';
-  ctx.fill();
-  // 茶髪ショート（上半分＋ツンと立つ前髪）
-  ctx.beginPath();
-  ctx.arc(0, -1.5, 0.52, Math.PI * 1.02, Math.PI * 1.98);
-  ctx.quadraticCurveTo(0.28, -1.78, 0.1, -1.72);
-  ctx.quadraticCurveTo(-0.05, -1.88, -0.2, -1.7);
-  ctx.quadraticCurveTo(-0.38, -1.74, -0.52, -1.5);
-  ctx.closePath();
-  ctx.fillStyle = '#7C4A21';
-  ctx.fill();
-  ctx.strokeStyle = OUTLINE;
-  ctx.beginPath();
-  ctx.arc(0, -1.5, 0.52, Math.PI * 1.02, Math.PI * 1.98);
-  ctx.quadraticCurveTo(0.28, -1.78, 0.1, -1.72);
-  ctx.quadraticCurveTo(-0.05, -1.88, -0.2, -1.7);
-  ctx.quadraticCurveTo(-0.38, -1.74, -0.52, -1.5);
-  ctx.closePath();
-  ctx.stroke();
-  // 髪ハイライト
-  ctx.strokeStyle = '#B07A4A';
-  ctx.lineWidth = lw * 0.9;
-  ctx.beginPath();
-  ctx.arc(0, -1.5, 0.4, Math.PI * 1.2, Math.PI * 1.5);
-  ctx.stroke();
-  // 頭の輪郭・目
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = lw;
-  ctx.beginPath();
-  ctx.arc(0, -1.5, 0.5, 0.05, Math.PI * 0.95);
-  ctx.stroke();
-  ctx.fillStyle = OUTLINE;
-  ctx.beginPath();
-  ctx.arc(-0.17, -1.42, 0.06, 0, Math.PI * 2);
-  ctx.arc(0.17, -1.42, 0.06, 0, Math.PI * 2);
-  ctx.fill();
   ctx.restore();
+}
+
+/** 未読み込み時の簡易シルエット（三角の体＋丸い頭）。足元が原点、高さ ≒ 2.2 * s */
+function drawSilhouette(ctx: CanvasRenderingContext2D, s: number, color: string): void {
+  ctx.fillStyle = color;
+  ctx.strokeStyle = '#1E293B';
+  ctx.lineWidth = Math.max(1, s * 0.08);
+  ctx.beginPath();
+  ctx.moveTo(-0.55 * s, 0);
+  ctx.lineTo(0.55 * s, 0);
+  ctx.lineTo(0, -1.2 * s);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#FBE0B4';
+  ctx.beginPath();
+  ctx.arc(0, -1.55 * s, 0.45 * s, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
 }
 
 export function drawCrowd(
@@ -428,132 +245,15 @@ export function drawCrowd(
   if (sprite) {
     drawMobSprites(ctx, sprite, x, y, sz, sp, m, time, runSpeed, lv);
   } else {
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  const lw = Math.max(0.13, 1.7 / Math.max(1, sz));
-  for (const s of SLOTS) {
-    if (s.idx >= m) continue;
-    const pal = lv === 1 && s.idx % 2 ? PAL1_ALT : PAL[lv - 1];
-    const ph = time * 12 * runSpeed + s.idx * 1.7;
-    const hop = Math.abs(Math.sin(ph)) * 0.22 * Math.min(1, runSpeed + 0.15);
-    const tilt = Math.sin(ph) * 0.13 * Math.min(1, runSpeed + 0.2);
-    const step = Math.sin(ph) * 0.16;
-
-    ctx.save();
-    ctx.translate(x + s.ox * sp, y + s.oy * sp);
-    ctx.scale(sz, sz);
-    ctx.rotate(tilt);
-    ctx.lineWidth = lw;
-    ctx.strokeStyle = OUTLINE;
-
-    // 足（小さな丸足）
-    ctx.fillStyle = OUTLINE;
-    ctx.beginPath();
-    ctx.ellipse(-0.24 + step * 0.5, -0.1 - Math.max(0, step) * 0.5, 0.17, 0.11, 0, 0, Math.PI * 2);
-    ctx.ellipse(0.24 - step * 0.5, -0.1 - Math.max(0, -step) * 0.5, 0.17, 0.11, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.translate(0, -hop);
-    // マント体（丸みのある逆三角）
-    ctx.beginPath();
-    ctx.moveTo(-0.3, -1.08);
-    ctx.quadraticCurveTo(-0.42, -0.6, -0.66, -0.22);
-    ctx.quadraticCurveTo(0, -0.02, 0.66, -0.22);
-    ctx.quadraticCurveTo(0.42, -0.6, 0.3, -1.08);
-    ctx.closePath();
-    ctx.fillStyle = pal.base;
-    ctx.fill();
-    // 影側（右）の 2 トーン目
-    ctx.beginPath();
-    ctx.moveTo(0.06, -1.08);
-    ctx.lineTo(0.3, -1.08);
-    ctx.quadraticCurveTo(0.42, -0.6, 0.66, -0.22);
-    ctx.quadraticCurveTo(0.34, -0.1, 0.08, -0.12);
-    ctx.quadraticCurveTo(0.14, -0.6, 0.06, -1.08);
-    ctx.fillStyle = pal.shade;
-    ctx.fill();
-    // 輪郭
-    ctx.beginPath();
-    ctx.moveTo(-0.3, -1.08);
-    ctx.quadraticCurveTo(-0.42, -0.6, -0.66, -0.22);
-    ctx.quadraticCurveTo(0, -0.02, 0.66, -0.22);
-    ctx.quadraticCurveTo(0.42, -0.6, 0.3, -1.08);
-    ctx.closePath();
-    ctx.stroke();
-    // 裾ライン / 襟
-    if (pal.trim) {
-      ctx.strokeStyle = pal.trim;
-      ctx.lineWidth = pal.trimW;
-      ctx.beginPath();
-      ctx.moveTo(-0.6, -0.3);
-      ctx.quadraticCurveTo(0, -0.12, 0.6, -0.3);
-      ctx.moveTo(-0.3, -1.04);
-      ctx.quadraticCurveTo(0, -0.9, 0.3, -1.04);
-      ctx.stroke();
-      ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = lw;
+    // 未読み込み時のみ：簡易シルエット
+    const ss = sz * 0.9;
+    for (const s of SLOTS) {
+      if (s.idx >= m) continue;
+      ctx.save();
+      ctx.translate(x + s.ox * sp, y + s.oy * sp - Math.abs(Math.sin(time * 12 * runSpeed + s.idx * 1.7)) * 0.2 * sz * Math.min(1, runSpeed + 0.15));
+      drawSilhouette(ctx, ss, lv === 1 ? '#C9A271' : lv === 2 ? '#2F6FE6' : lv === 3 ? '#1E3A8A' : '#FCD34D');
+      ctx.restore();
     }
-
-    // 頭
-    ctx.beginPath();
-    ctx.arc(0, -1.5, 0.5, 0, Math.PI * 2);
-    ctx.fillStyle = pal.skin;
-    ctx.fill();
-    // 頭の影側（右下の三日月）
-    ctx.beginPath();
-    ctx.arc(0, -1.5, 0.5, -0.5, 1.6);
-    ctx.arc(-0.1, -1.56, 0.46, 1.5, -0.4, true);
-    ctx.closePath();
-    ctx.fillStyle = pal.skinShade;
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(0, -1.5, 0.5, 0, Math.PI * 2);
-    ctx.stroke();
-    // ハイライト弧
-    ctx.strokeStyle = SKIN_HI;
-    ctx.lineWidth = lw * 0.8;
-    ctx.beginPath();
-    ctx.arc(0, -1.5, 0.34, Math.PI * 1.12, Math.PI * 1.55);
-    ctx.stroke();
-    // ぷっくり光沢のスペキュラ
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    ctx.beginPath();
-    ctx.ellipse(-0.17, -1.72, 0.1, 0.065, -0.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = lw;
-
-    // 頭上の飾り
-    if (lv === 3) {
-      // 小さな羽根
-      ctx.beginPath();
-      ctx.moveTo(0.12, -1.95);
-      ctx.quadraticCurveTo(0.5, -2.3, 0.78, -2.1);
-      ctx.quadraticCurveTo(0.55, -1.95, 0.12, -1.95);
-      ctx.fillStyle = '#F8FAFC';
-      ctx.fill();
-      ctx.stroke();
-    } else if (lv === 4) {
-      // 小さな王冠
-      ctx.beginPath();
-      ctx.moveTo(-0.3, -1.95);
-      ctx.lineTo(-0.34, -2.35);
-      ctx.lineTo(-0.15, -2.15);
-      ctx.lineTo(0, -2.42);
-      ctx.lineTo(0.15, -2.15);
-      ctx.lineTo(0.34, -2.35);
-      ctx.lineTo(0.3, -1.95);
-      ctx.closePath();
-      ctx.fillStyle = '#FCD34D';
-      ctx.fill();
-      ctx.stroke();
-      if (s.idx % 5 === 0) {
-        ctx.fillStyle = '#FFFFFF';
-        sparkle(ctx, 0.5, -2.4, 0.4 * (0.6 + 0.4 * Math.sin(time * 8 + s.idx)));
-      }
-    }
-    ctx.restore();
-  }
   }
   if (dash) ctx.restore();
   if ((opts.fade ?? 0) > 0) {
