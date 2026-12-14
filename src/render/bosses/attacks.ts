@@ -13,7 +13,15 @@ export interface AttackGeom {
 }
 
 /** 攻撃の進行度 p(0..1) に応じた描画。p<=0 なら何もしない */
-export function drawBossAttack(ctx: CanvasRenderingContext2D, v: View, kind: BossVisualKind, p: number, g: AttackGeom, time: number): void {
+export function drawBossAttack(
+  ctx: CanvasRenderingContext2D,
+  v: View,
+  kind: BossVisualKind,
+  p: number,
+  g: AttackGeom,
+  time: number,
+  ultimate = false,
+): void {
   if (p <= 0.01) return;
   const u = v.u;
   const s = g.scale;
@@ -25,6 +33,13 @@ export function drawBossAttack(ctx: CanvasRenderingContext2D, v: View, kind: Bos
   const k = (0.3 + 1.5 * e) * u; // 手前ほど大きく
   ctx.save();
   ctx.globalAlpha = clamp(0.35 + p * 1.2, 0, 1);
+  if (ultimate) {
+    // 本気モード：発光オーラ＋粒子増量、攻撃全体を約 1.6 倍に
+    drawUltimateGlow(ctx, sx, y, u, e, time);
+    ctx.translate(sx, y);
+    ctx.scale(ULT_SCALE, ULT_SCALE);
+    ctx.translate(-sx, -y);
+  }
   switch (kind) {
     case 'student':
       drawBook(ctx, v, g, sx, y, k, e, time);
@@ -41,6 +56,33 @@ export function drawBossAttack(ctx: CanvasRenderingContext2D, v: View, kind: Bos
     case 'king':
       drawThunder(ctx, v, g, sx, y, k, e, time);
       break;
+  }
+  ctx.restore();
+}
+
+const ULT_SCALE = 1.6;
+
+/** 本気必殺技の攻撃に重ねる赤紫の発光オーラと火の粉 */
+function drawUltimateGlow(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, e: number, t: number): void {
+  const R = (90 + 150 * e) * u;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y, R * 0.1, x, y, R);
+  g.addColorStop(0, 'rgba(251,113,133,0.7)');
+  g.addColorStop(0.55, 'rgba(192,38,211,0.4)');
+  g.addColorStop(1, 'rgba(126,34,206,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, R, 0, Math.PI * 2);
+  ctx.fill();
+  for (let i = 0; i < 16; i++) {
+    const f = (t * 1.6 + i / 16) % 1;
+    const a = i * 2.4 + t * 2;
+    const r = R * (0.3 + 0.9 * f);
+    ctx.fillStyle = `rgba(${i % 2 ? '253,224,71' : '244,114,182'},${0.85 * (1 - f)})`;
+    ctx.beginPath();
+    ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8, Math.max(1.5, (6 - 4 * f) * u), 0, Math.PI * 2);
+    ctx.fill();
   }
   ctx.restore();
 }

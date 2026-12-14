@@ -70,6 +70,8 @@ export interface CrowdOpts {
   fade?: number;
   /** ダッシュ中（前傾＋小刻みバウンス） */
   dash?: boolean;
+  /** 革命フィーバーの金オーラ強度 0〜1（薄く、文字の視認性を妨げない） */
+  fever?: number;
 }
 
 // スプライト（256px・足元が下端付近・本体は幅の約 55%）の描画。1 体ごとに位相をずらした走りアニメ。
@@ -226,6 +228,30 @@ export function drawCrowd(
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+  }
+
+  const fever = opts.fever ?? 0;
+  if (fever > 0.01) {
+    // 革命フィーバー: 群衆全体＋リーダー周りに薄い金のオーラ（脈動）
+    const pulse = 0.85 + 0.15 * Math.sin(time * 9);
+    const rr = rx * 1.2 + sz * 2;
+    const cy0 = y - sz * 0.8;
+    const g1 = ctx.createRadialGradient(x, cy0, rr * 0.1, x, cy0, rr);
+    g1.addColorStop(0, `rgba(253,224,71,${0.3 * fever * pulse})`);
+    g1.addColorStop(1, 'rgba(253,224,71,0)');
+    ctx.fillStyle = g1;
+    ctx.beginPath();
+    ctx.ellipse(x, cy0, rr, rr * 0.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const ly = y - Math.sqrt(n) * sp * 0.5 - sz * 0.3 - sz * 0.9;
+    const lr = sz * 2.2;
+    const g2 = ctx.createRadialGradient(x, ly, lr * 0.1, x, ly, lr);
+    g2.addColorStop(0, `rgba(255,237,150,${0.5 * fever * pulse})`);
+    g2.addColorStop(1, 'rgba(253,224,71,0)');
+    ctx.fillStyle = g2;
+    ctx.beginPath();
+    ctx.arc(x, ly, lr, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   const dash = !!opts.dash && runSpeed > 0.2;
