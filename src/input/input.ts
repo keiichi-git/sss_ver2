@@ -1,5 +1,6 @@
 // 入力の抽象化。ポインタドラッグとキーボードを「目標横位置 axis(-1〜1)」に変換する。
-// window へのリスナーはこのファイルだけに置く。
+// window へのリスナーはこのファイルだけに置く。変換ロジックは core/dragControl.ts、感度の数値は data/controls.ts。
+import { dragToAxis, isUpFlick, isVerticalDominant } from '../core/dragControl';
 
 export interface InputSource {
   /** 目標横位置 -1(左)〜1(右) */
@@ -17,9 +18,6 @@ export interface InputSource {
   dispose(): void;
 }
 
-const FLICK_MIN_UP = 45; // 上フリックとみなす最小の上方向移動量(px)
-const FLICK_RATIO = 1.5; // 縦成分が横成分のこの倍以上
-const FLICK_MAX_MS = 450; // これより遅い動きはフリックではなくドラッグ
 const DASH_KEYS = ['ArrowUp', 'w', 'W', ' '];
 
 const LEFT_KEYS = ['ArrowLeft', 'a', 'A'];
@@ -44,13 +42,17 @@ export function createInput(target: HTMLElement): InputSource {
   let downX = 0;
   let downY = 0;
   let downT = 0;
+  let downAxis = 0;
   const sideListeners = new Set<(side: 'left' | 'right') => void>();
   const tapListeners = new Set<() => void>();
 
-  const setFromPointer = (clientX: number): void => {
+  /** 押した位置からの相対移動で目標位置を決める（デッドゾーン付き。縦に動かしているときは無視） */
+  const applyDrag = (e: PointerEvent): void => {
     const r = target.getBoundingClientRect();
-    if (r.width <= 0) return;
-    value = clamp1(((clientX - r.left) / r.width) * 2 - 1);
+    const dx = e.clientX - downX;
+    const up = downY - e.clientY;
+    if (isVerticalDominant(dx, up)) return;
+    value = dragToAxis(downAxis, dx, r.width);
   };
 
   const onDown = (e: PointerEvent): void => {
@@ -59,21 +61,21 @@ export function createInput(target: HTMLElement): InputSource {
     downX = e.clientX;
     downY = e.clientY;
     downT = performance.now();
+    downAxis = value;
     try {
       target.setPointerCapture(e.pointerId);
     } catch {
       /* 無視 */
     }
-    setFromPointer(e.clientX);
   };
   const onMove = (e: PointerEvent): void => {
-    if (dragging) setFromPointer(e.clientX);
+    if (dragging) applyDrag(e);
   };
   const onUp = (e?: PointerEvent): void => {
     if (dragging && e && e.type === 'pointerup') {
       const dx = e.clientX - downX;
       const up = downY - e.clientY;
-      if (up >= FLICK_MIN_UP && up >= Math.abs(dx) * FLICK_RATIO && performance.now() - downT <= FLICK_MAX_MS) dashLatch = true;
+      if (isUpFlick(dx, up, performance.now() - downT)) dashLatch = true;
     }
     dragging = false;
   };
