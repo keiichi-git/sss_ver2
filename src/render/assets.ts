@@ -15,9 +15,18 @@ const BOSS_FILES: Record<BossVisualKind, string> = {
   king: 'boss-king',
 };
 
+/** ボス固有攻撃モーション（誤答・時間切れで立ち絵から切り替える） */
+const BOSS_ATK_FILES: Record<BossVisualKind, string> = {
+  student: 'boss-student-atk',
+  baron: 'boss-baron-atk',
+  duchess: 'boss-duchess-atk',
+  prince: 'boss-prince-atk',
+  king: 'boss-king-atk',
+};
+
 const MOB_FILES = ['mob-lv1', 'mob-lv2', 'mob-lv3', 'mob-lv4'] as const;
 const GATE_FILES = { blue: 'gate-blue', orange: 'gate-orange', gold: 'gate-gold' } as const;
-const LEADER_FILE = 'leader'; // 先頭リーダー（納品予定。未配置なら Canvas 仮ビジュアル）
+const LEADER_FILE = 'leader-hero'; // 先頭の別格勇者リーダー（読込前・失敗時は Canvas 仮ビジュアル）
 export type GateSpriteKind = keyof typeof GATE_FILES;
 
 const images = new Map<string, HTMLImageElement | 'loading' | 'failed'>();
@@ -56,6 +65,10 @@ export const getBackground = (world = DEFAULT_WORLD): HTMLImageElement | null =>
 export const getBossImage = (kind: BossVisualKind, world = DEFAULT_WORLD): HTMLImageElement | null =>
   getImage(world, BOSS_FILES[kind]);
 
+/** ボスの攻撃モーション絵（未読込は null → 通常立ち絵のまま） */
+export const getBossAttackImage = (kind: BossVisualKind, world = DEFAULT_WORLD): HTMLImageElement | null =>
+  getImage(world, BOSS_ATK_FILES[kind]);
+
 /** 群衆スプライト（level 1〜4） */
 export const getMobImage = (level: number, world = DEFAULT_WORLD): HTMLImageElement | null =>
   getImage(world, MOB_FILES[Math.min(4, Math.max(1, Math.floor(level))) - 1]);
@@ -71,6 +84,7 @@ export function preloadAssets(world = DEFAULT_WORLD, timeoutMs = 4000): Promise<
   const all = Promise.all([
     load(world, 'bg-road'),
     ...Object.values(BOSS_FILES).map((n) => load(world, n)),
+    ...Object.values(BOSS_ATK_FILES).map((n) => load(world, n)),
     load(world, LEADER_FILE),
     ...MOB_FILES.map((n) => load(world, n)),
     ...Object.values(GATE_FILES).map((n) => load(world, n)),

@@ -135,6 +135,10 @@ export interface GateResult {
   multiplier: number | null;
   /** ⚡弱点突きゲート通過時のみ演出ラベル（×2!! / ÷2... / ×1.5!! / ÷1.5...）。通常ゲートは null */
   bonusLabel: string | null;
+  /** ダッシュ状態で通過したか */
+  dashed: boolean;
+  /** ダッシュによる人数の上乗せ（正解＝+5／⚡+10・不正解＝早とちりの追加減少は負数）。ダッシュ無しは 0 */
+  dashBonus: number;
 }
 
 export interface BossAnswerResult {
@@ -146,6 +150,12 @@ export interface BossAnswerResult {
   leveledUp: boolean;
   /** 決着した場合の結果。続行なら null */
   outcome: 'win' | 'lose' | null;
+  /** 回答スピード倍率（0.80〜1.20。正解で残り時間が渡されたときのみ、それ以外は 1） */
+  speedMult: number;
+  /** 1 撃上限を掛ける前のダメージ（round(人数 × speedMult)） */
+  rawDamage: number;
+  /** 制限時間切れの不正解だったか */
+  timedOut: boolean;
 }
 
 /** 分野別の集計 */
