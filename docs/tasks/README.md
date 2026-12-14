@@ -13,7 +13,7 @@ Claude Code に次のように伝えるだけで、順番に実装を進めら�
 - [x] **ステップ 1.5**：[step01.5-mobrush-world.md](step01.5-mobrush-world.md) — 『モブラッシュ！ 〜知恵の大逆襲〜』世界観＆コア体験の全面刷新（中世5ステージ＆時代拡張土台・タイトル刷新・煽り口調吹き出し・群衆インフレ＆4段階進化・ボス3問知恵比べ＆逃亡/改心/挑発演出）
 - [x] **ステップ 1.6**：[step01.6-polish-and-refactor.md](step01.6-polish-and-refactor.md) — 土台整理（`boss.ts`/`runnerScene.ts` 分割・`SPEC.md` 統合）＆ 全ジャンル問題文の口調統一
 - [x] **ステップ 1.7**：[step01.7-weakness-and-opening.md](step01.7-weakness-and-opening.md) — 弱点突きボーナス（特定弱点 `×2 / ÷2`・ぜんぶ弱点 `×1.5 / ÷1.5`）＆ 開幕の反撃カットイン演出
-- [ ] **ステップ 1.8**：[step01.8-visual-and-boss-rebalance.md](step01.8-visual-and-boss-rebalance.md) — グラフィック大刷新（案C：デフォルメ駒×2D-HD風ライティング）＆ ボス戦白熱リバランス（相打ち・1撃上限踏ん張り・人数ベースダメージ）
+- [-] **ステップ 1.8**：[step01.8-visual-and-boss-rebalance.md](step01.8-visual-and-boss-rebalance.md) — グラフィック大刷新（案C：デフォルメ駒×2D-HD風ライティング）＆ ボス戦白熱リバランス（相打ち・1撃上限踏ん張り・人数ベースダメージ）
 
 ---
 
