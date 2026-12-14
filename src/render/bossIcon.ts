@@ -1,6 +1,5 @@
 // DOM（HUD・タイトル・ステージ選択）から使うボスの顔アイコン。オフスクリーン canvas で描き dataURL をキャッシュする。
 import type { BossVisualKind } from '../core/types';
-import { drawBossHead } from './boss';
 import { getBossImage } from './assets';
 
 const cache = new Map<string, string>();
@@ -43,15 +42,10 @@ export function bossIconDataUrl(kind: BossVisualKind, size: number): string {
   if (img) {
     const [cx, cy, sz] = CROP[kind];
     ctx.drawImage(img, cx - sz / 2, cy - sz / 2, sz, sz, 0, 0, px, px);
-  } else {
-    ctx.save();
-    ctx.translate(px / 2, px * 0.62);
-    ctx.scale(px * 1.3, px * 1.3);
-    drawBossHead(ctx, kind, 'taunt', 0, true);
-    ctx.restore();
   }
+  // 専用イラスト未読み込み中は背景グラデーションだけ（簡素な描画アイコンを一瞬見せない）。
   const url = c.toDataURL('image/png');
-  // 専用イラスト未読み込みのフォールバック版はキャッシュしない（読み込み後に作り直す）
+  // 専用イラスト未読み込みの背景だけの版はキャッシュしない（読み込み後に作り直す）
   if (img) cache.set(key, url);
   return url;
 }
