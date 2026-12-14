@@ -43,6 +43,8 @@ export interface BattleHost {
   bossDistance(): number;
   crowdPos(): { x: number; y: number };
   levelUpFx(x: number, y: number): void;
+  /** ボス戦ポップアップのレーン y（吹き出し下端基準・h の割合で下へ） */
+  lane(frac: number): number;
   startTame(kind: 'gain' | 'loss', dur: number, release: () => void): void;
   kickBadge(kind: 'up' | 'down'): void;
   emitHud(): void;
@@ -225,10 +227,11 @@ export class BossBattle {
           const p = h.crowdPos();
           fx.addShake(res.capped ? 26 * v.u : 22 * v.u);
           fx.dust(g.x, g.groundY, 8, v.u);
-          fx.popup(`-${res.damage}`, g.x, g.head - 20 * v.u, 80 * v.u, '#FDE047', '#B45309', 1.4);
+          fx.popup(`-${res.damage}`, g.x, h.lane(0.15), 62 * v.u, '#FDE047', '#B45309', 1.3);
           if (res.crowdLost > 0) {
             fx.burstMen(p.x, p.y - 20 * v.u, clamp(res.crowdLost, 5, 22), v.u, levelColor(s.wisdomLevel));
-            fx.popup(`-${res.crowdLost}`, p.x, p.y - 170 * v.u, 62 * v.u, '#F87171', '#7F1D1D', 1.3);
+            // 突撃中の群衆はボスの足元にいるため、ダメージ数字（中央）の右横へ小さく出して重ねない
+            fx.popup(`-${res.crowdLost}`, v.cx + v.w * 0.27, h.lane(0.15), 40 * v.u, '#F87171', '#7F1D1D', 1.1);
             h.kickBadge('down');
           }
           h.pop = 1;
@@ -265,7 +268,7 @@ export class BossBattle {
         const lost = a.res.crowdLost;
         fx.flash('#EF4444', 0.75);
         fx.pain(1);
-        if (a.res.timedOut) fx.popup('タイムアップ！', v.cx, v.h * 0.36, 52 * v.u, '#FCA5A5', '#7F1D1D', 1.3);
+        if (a.res.timedOut) fx.popup('タイムアップ！', v.cx, h.lane(0.03), 44 * v.u, '#FCA5A5', '#7F1D1D', 1.1);
         h.emitHud();
         h.startTame('loss', 0.2, () => {
           fx.addShake(40 * v.u);
@@ -303,8 +306,8 @@ export class BossBattle {
       this.speedT = 1.0;
       this.speedMult = m;
       const hot = m >= 1.1;
-      fx.popup(`⚡スピード ×${m.toFixed(2)}!!`, v.cx, v.h * 0.47, (hot ? 32 : 28) * v.u, '#FDE047', '#C2410C', 1.1);
-      fx.popup(`${crowdBefore} × ${txt} = ${res.rawDamage}!`, v.cx, v.h * 0.47 + 52 * v.u, 28 * v.u, '#FED7AA', '#7C2D12', 1.5);
+      fx.popup(`⚡スピード ×${m.toFixed(2)}!!`, v.cx, h.lane(0.23), (hot ? 32 : 28) * v.u, '#FDE047', '#C2410C', 1.1);
+      fx.popup(`${crowdBefore} × ${txt} = ${res.rawDamage}!`, v.cx, h.lane(0.23) + 40 * v.u, 26 * v.u, '#FED7AA', '#7C2D12', 1.5);
       const g = this.geom();
       fx.pulseRing(x, g.groundY - 120 * v.u * g.scale, v.u, '#FB923C', 260);
       fx.pulseRing(x, g.groundY - 120 * v.u * g.scale, v.u, '#FDE047', 180);
@@ -328,7 +331,7 @@ export class BossBattle {
     if (outcome === 'win') {
       this.pose.expr = 'lose';
       h.fx.confetti(v.cx, v.h * 0.4, 90, v.u);
-      h.fx.popup('逆襲せいこう！', v.cx, v.h * 0.33, 62 * v.u, '#FDE047', '#B45309', 1.8);
+      h.fx.popup('逆襲せいこう！', v.cx, h.lane(0.3), 44 * v.u, '#FDE047', '#B45309', 1.2);
       h.fx.flash('#FBBF24', 0.5);
       h.pop = 1;
     } else {
@@ -383,7 +386,7 @@ export class BossBattle {
     });
     this.drawAttack(ctx, bg);
     this.drawSpeedFx(ctx);
-    if (this.bubbleT > 0) this.drawBubble(ctx, bg.x, bg.head - 10 * h.v.u);
+    if (this.bubbleT > 0) this.drawBubble(ctx, bg.x, h.lane(0.115));
   }
 
   /** ask 中は残り時間で迫り、誤答／時間切れの反撃では最後まで到達する固有攻撃 */
@@ -425,7 +428,7 @@ export class BossBattle {
       ctx.save();
       ctx.globalAlpha = a;
       const jx = Math.sin(this.h.time * 60) * 3 * v.u;
-      outlinedText(ctx, `おそい… ×${this.speedMult.toFixed(2)}`, v.cx + jx, v.h * 0.47, 30 * v.u, '#CBD5E1', '#334155');
+      outlinedText(ctx, `おそい… ×${this.speedMult.toFixed(2)}`, v.cx + jx, this.h.lane(0.23), 28 * v.u, '#CBD5E1', '#334155');
       ctx.restore();
     }
   }

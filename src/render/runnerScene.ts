@@ -366,11 +366,32 @@ export class RunnerScene implements BattleHost {
     this.pop = 1;
   }
 
+  /** 吹き出し（煽り）の下端 y。DOM の HUD 実測（canvas 座標）。ポップアップの重なり回避に使う */
+  safeTop = 0;
+  private safeAcc = 0;
+
+  private measureSafeTop(): void {
+    const row = typeof document !== 'undefined' ? document.getElementById('taunt-row') : null;
+    const r = this.canvas.getBoundingClientRect();
+    let bottom = 0.27 * this.v.h;
+    if (row && r.height > 0) {
+      const rr = row.getBoundingClientRect();
+      if (rr.height > 0) bottom = ((rr.bottom - r.top) / r.height) * this.v.h;
+    }
+    this.safeTop = Math.max(bottom, 0.2 * this.v.h);
+  }
+
+  /** ボス戦ポップアップのレーン y。吹き出し下端 + 0.035h を起点に h の割合で下へ */
+  lane(frac: number): number {
+    return this.safeTop + this.v.h * (0.035 + frac);
+  }
+
   levelUpFx(x: number, y: number): void {
     const v = this.v;
     this.levelGlow = 1;
     this.fx.levelUp(x, y - 30 * v.u, v.u);
-    this.fx.popup('知恵アップ！', v.cx, v.h * 0.4, 54 * v.u, '#FDE047', '#92400E', 1.5);
+    // 吹き出し直下の最上段レーン（ボス戦の他のポップアップと縦にぶつからない位置）
+    this.fx.popup('知恵アップ！', v.cx, this.lane(0.02), 44 * v.u, '#FDE047', '#92400E', 1.3);
   }
 
   // ------------------------------------------------------------ 更新
@@ -388,6 +409,11 @@ export class RunnerScene implements BattleHost {
       dt *= 0.08;
     }
     this.badgeT = Math.max(0, this.badgeT - dt * 2.2);
+    this.safeAcc -= dt;
+    if (this.safeAcc <= 0) {
+      this.safeAcc = 0.25;
+      this.measureSafeTop();
+    }
     this.time += dt;
     this.stageT += dt;
     this.fx.update(dt);

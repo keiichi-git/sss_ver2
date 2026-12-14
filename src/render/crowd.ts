@@ -4,8 +4,8 @@ import { getMobImage, getLeaderImage } from './assets';
 import { View, roundRect, outlinedText, FONT, sparkle } from './view';
 
 export const MAX_DRAWN = 110;
-const LEADER_SCALE = 3.2; // リーダー（勇者）は通常の群衆より大きい（少人数でも主役に見える）
-const LEADER_FRONT = 3.2; // 群衆の中心より前（画面下側）へ出す量（sz 比）
+const LEADER_SCALE = 2.6; // リーダー（勇者）は通常の群衆より大きい（少人数でも主役に見える）
+const LEADER_GAP = 0.3; // 群衆の先頭（画面上側の縁）からリーダーの足元までの離れ（sz 比）。群衆を率いて走る位置
 const LEADER_FOOT = 0.96; // 勇者スプライト（320px）の足元 y 比率
 const GOLDEN = 2.39996323;
 
@@ -412,6 +412,9 @@ export function drawCrowd(
   }
 
   const dash = !!opts.dash && runSpeed > 0.2;
+  // 先頭リーダー（勇者）: 群衆の前（進行方向＝画面奥側）に少し離れて立ち、みんなを率いて走る
+  const topFoot = y - Math.sqrt(n) * sp * 0.5 - sz * 0.3;
+  drawLeader(ctx, x, topFoot - sz * (2.2 + LEADER_GAP), sz, time, runSpeed, dash);
   // ダッシュ中は群衆全体を前傾・小刻みバウンスさせる
   const crowdBob = dash ? Math.abs(Math.sin(time * 26)) * sz * 0.16 : 0;
   if (dash) {
@@ -553,8 +556,6 @@ export function drawCrowd(
   }
   }
   if (dash) ctx.restore();
-  // 先頭リーダー（勇者）: 群衆より手前（最後に描く）・中心より少し前に出して主役にする
-  drawLeader(ctx, x, y + sz * LEADER_FRONT, sz, time, runSpeed, dash);
   if ((opts.fade ?? 0) > 0) {
     ctx.fillStyle = `rgba(15,23,42,${0.4 * (opts.fade ?? 0)})`;
     ctx.beginPath();
