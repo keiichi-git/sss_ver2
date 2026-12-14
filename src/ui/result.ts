@@ -1,7 +1,7 @@
 import type { ComparisonResult, CourseId, GameState, PlayResult, StageDef } from '../core/types';
 import { bossIconDataUrl } from '../render/bossIcon';
 import { genreLabel } from './title';
-import { buildGeminiQuery, formatBossLine, GEMINI_URL } from '../core/lines';
+import { buildAiAnswerUrl, buildGeminiQuery, formatBossLine } from '../core/lines';
 import { isFunGenre } from '../data/fun';
 
 export interface ResultData {
@@ -92,16 +92,15 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
 
   function openGemini(rec: { prompt: string; correct: string }): void {
     const q = buildGeminiQuery(rec);
-    // クリップボードに失敗してもクラッシュさせない。ユーザー操作の中で先に新規タブを開く
+    // 質問入りの URL をブラウザの新規タブで開く（AI モードが自動で回答を作る）。コピーは保険
     try {
-      const p = navigator.clipboard?.writeText(q);
-      p?.catch(() => undefined);
-      toast('質問をコピーしたよ！Gemini に貼り付けて聞いてね');
+      navigator.clipboard?.writeText(q)?.catch(() => undefined);
     } catch {
-      toast('Gemini で聞いてみよう！（質問のコピーはできませんでした）');
+      // コピーできなくても続行
     }
+    toast('AI に聞いているよ！新しいタブを見てね');
     const a = document.createElement('a');
-    a.href = GEMINI_URL;
+    a.href = buildAiAnswerUrl(q);
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
     a.click();
@@ -168,7 +167,7 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
         for (const f of fun) {
           const row = el('div', 'memo-row fun-row');
           row.appendChild(el('span', 'memo-text', `${f.isCorrect ? '⭕' : '❌'} ${f.prompt} → ${f.correct}`));
-          const btn = el('button', 'gemini-btn', '✨ Geminiで詳しく') as HTMLButtonElement;
+          const btn = el('button', 'gemini-btn', '✨ AIで詳しく') as HTMLButtonElement;
           btn.type = 'button';
           btn.addEventListener('click', () => openGemini(f));
           row.appendChild(btn);
