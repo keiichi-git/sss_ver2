@@ -140,7 +140,7 @@ img { -webkit-user-drag: none; user-drag: none; }
 .result-top { display: flex; align-items: center; gap: 10px; }
 .result-boss { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid var(--brown); background: #fff7ed; object-fit: cover; }
 .result-top-text { flex: 1; min-width: 0; }
-.result-headline { font-weight: 900; font-size: clamp(26px, 8.4vw, 38px); line-height: 1.1; -webkit-text-stroke: 5px #fff; paint-order: stroke fill; }
+.result-headline { font-weight: 900; font-size: clamp(22px, 6.6vw, 34px); line-height: 1.1; white-space: nowrap; -webkit-text-stroke: 5px #fff; paint-order: stroke fill; }
 .result-headline.win { color: #EA580C; text-shadow: 0 4px 0 #9A3412; }
 .result-headline.lose { color: #6D28D9; text-shadow: 0 4px 0 #3b0764; }
 .result-boss-name { font-weight: 800; font-size: 13px; color: #B45309; }
