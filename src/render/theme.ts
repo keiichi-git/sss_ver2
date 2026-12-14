@@ -5,7 +5,7 @@ import type { WorldUiTheme } from '../core/types';
 const FALLBACK: WorldUiTheme = {
   startLabel: 'スタート',
   dashLabel: 'ダッシュ',
-  dashIcon: 'bolt',
+  dashIconSrc: 'icon-bugle.webp',
   dashBonusLabel: '⚡ダッシュ',
   assetDir: 'medieval',
   atmosphere: {

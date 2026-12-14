@@ -214,8 +214,8 @@ export class RunnerScene implements BattleHost {
   private hudQuestion(): HudQuestion | null {
     const s = this.state;
     if (!s) return null;
-    const showQ =
-      this.phase === 'run' || this.phase === 'intro' || this.phase === 'ask' || this.phase === 'act';
+    // approach / intro（ボス接近・登場演出）中は問題も選択肢も出さない。ask に入った瞬間に出す
+    const showQ = this.phase === 'run' || this.phase === 'ask' || this.phase === 'act';
     if (!showQ) return null;
     const q = s.questions[this.qIndex];
     if (!q) return null;
