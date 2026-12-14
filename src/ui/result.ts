@@ -92,13 +92,13 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
 
   function openGemini(rec: { prompt: string; correct: string }): void {
     const q = buildGeminiQuery(rec);
-    // 質問入りの URL をブラウザの新規タブで開く（AI モードが自動で回答を作る）。コピーは保険
+    // 質問入りの検索 URL をブラウザの新規タブで開く。コピーは保険
     try {
       navigator.clipboard?.writeText(q)?.catch(() => undefined);
     } catch {
       // コピーできなくても続行
     }
-    toast('AI に聞いているよ！新しいタブを見てね');
+    toast('けんさく中！新しいタブを見てね');
     const a = document.createElement('a');
     a.href = buildAiAnswerUrl(q);
     a.target = '_blank';
