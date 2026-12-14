@@ -26,6 +26,8 @@ export function summarizeGame(state: GameState, genre: string, playedAt: number)
   return {
     course: state.course,
     genre,
+    stageId: state.stageId,
+    wisdomLevel: state.wisdomLevel,
     playedAt,
     cleared: state.phase === 'cleared',
     rank: state.rank ?? 'C',

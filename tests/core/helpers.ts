@@ -1,4 +1,11 @@
-import type { Difficulty, GateQuestion, PlayResult, Side, SubjectStat } from '../../src/core/types';
+import type {
+  Difficulty,
+  GateQuestion,
+  PlayResult,
+  Side,
+  StageDef,
+  SubjectStat,
+} from '../../src/core/types';
 
 /** テスト用ゲート。correctSide を指定、correct/誤答は固定文字列。 */
 export function makeGate(
@@ -22,10 +29,10 @@ export function makeGate(
   };
 }
 
-/** 10問（index 4, 8 が hard）。 */
+/** 10問（index 3, 6, 9 が hard。SPEC §8.1）。全問「左が正解」。 */
 export function standardGates(subject = '漢字'): GateQuestion[] {
   return Array.from({ length: 10 }, (_, i) =>
-    makeGate(i, i === 4 || i === 8 ? 'hard' : 'normal', 'left', subject),
+    makeGate(i, i === 3 || i === 6 || i === 9 ? 'hard' : 'normal', 'left', subject),
   );
 }
 
@@ -54,5 +61,27 @@ export function makeResult(over: Partial<PlayResult> = {}): PlayResult {
     accuracy: 0.5,
     ...over,
     subjects,
+  };
+}
+
+/** テスト用ステージ（実データに依存しない）。prideHp は両コース同値。 */
+export function makeStage(prideHp = 200, id = 'test-1'): StageDef {
+  return {
+    id,
+    index: 1,
+    name: 'テスト街道',
+    boss: {
+      id: 'test-boss',
+      name: 'テストボス役',
+      title: '肩書き',
+      stageName: 'テスト街道',
+      visualKind: 'student',
+      taunts: ['a', 'b', 'c', 'd', 'e', 'f'],
+      introLine: 'intro',
+      winType: 'flee',
+      winLine: 'win',
+      loseLine: 'lose',
+      prideHp: { elem4: prideHp, jr3: prideHp },
+    },
   };
 }

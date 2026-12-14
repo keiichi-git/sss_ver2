@@ -1,43 +1,113 @@
-// ゲーム状態の遷移ルール（純粋 TS・非破壊）。
-import type { CourseId, GamePhase, GameState, GateQuestion, GateRecord, GateResult, Rank, Side } from './types';
+// ゲーム状態の遷移ルール（純粋 TS・非破壊）。仕様は docs/SPEC.md §8。
+import type {
+  BossAnswerResult,
+  CourseId,
+  GamePhase,
+  GameState,
+  GateQuestion,
+  GateRecord,
+  GateResult,
+  Rank,
+  Side,
+  StageDef,
+  WisdomLevel,
+} from './types';
+import { ROAD_GATE_COUNT } from './types';
 
 export const INITIAL_CROWD = 10;
-export const CROWD_CAP = 300;
+export const CROWD_CAP = 500;
 
-export function createGame(course: CourseId, questions: GateQuestion[], bossHp: number): GameState {
+const GATE_BASE_GAIN = 15;
+const GATE_MISS_LOSS = 8;
+const BONUS_MISS_LOSS = 10;
+const BOSS_MIN_LOSS = 5;
+const BOSS_LOSS_RATE = 0.25;
+
+export function createGame(course: CourseId, questions: GateQuestion[], stage: StageDef): GameState {
+  const hp = stage.boss.prideHp[course];
   return {
     course,
+    stageId: stage.id,
     questions,
     gateIndex: 0,
     crowd: INITIAL_CROWD,
     combo: 0,
     maxCombo: 0,
+    correctCount: 0,
+    wisdomLevel: 1,
     phase: 'running',
     records: [],
-    bossHp,
+    bossHp: hp,
+    bossMaxHp: hp,
     rank: null,
   };
 }
 
-/** コンボボーナス（最大 5） */
+/** コンボボーナス（最大 +10。combo は今回の正解を含む連続数） */
 export function calcComboBonus(combo: number): number {
-  return Math.min(Math.max(combo, 0), 5);
+  return Math.min(Math.max(combo, 0), 5) * 2;
 }
 
 export function calcRank(remaining: number): Rank {
-  if (remaining >= 50) return 'S';
-  if (remaining >= 25) return 'A';
+  if (remaining >= 150) return 'S';
+  if (remaining >= 70) return 'A';
   if (remaining >= 1) return 'B';
   return 'C';
+}
+
+/** 累計正解数 → 知恵レベル（不正解で下がらない） */
+export function wisdomLevelFor(correctCount: number): WisdomLevel {
+  if (correctCount >= 6) return 4;
+  if (correctCount >= 4) return 3;
+  if (correctCount >= 2) return 2;
+  return 1;
+}
+
+export function wisdomMultiplier(level: WisdomLevel): number {
+  return [1.0, 1.0, 1.15, 1.3, 1.5][level];
+}
+
+/** 道中ゲート index が ⚡ボーナスゲート（道中の hard）か */
+export function isBonusGate(index: number, q: GateQuestion): boolean;
+export function isBonusGate(state: GameState, q?: GateQuestion): boolean;
+export function isBonusGate(a: number | GameState, q?: GateQuestion): boolean {
+  if (typeof a === 'number') return !!q && a < ROAD_GATE_COUNT && q.difficulty === 'hard';
+  const question = q ?? a.questions[a.gateIndex];
+  return !!question && a.gateIndex < ROAD_GATE_COUNT && question.difficulty === 'hard';
+}
+
+/** ゲート上部に出す左右共通の報酬ラベル（正誤情報は含めない） */
+export function gateRewardLabel(q: GateQuestion, roadIndex: number = 0): string {
+  return isBonusGate(roadIndex, q) ? '⚡×2！' : `+${GATE_BASE_GAIN}〜`;
+}
+
+function makeRecord(q: GateQuestion, side: Side): GateRecord {
+  return {
+    questionId: q.id,
+    subject: q.subject,
+    topic: q.topic,
+    prompt: q.prompt,
+    correct: q.correct,
+    chosen: side === 'left' ? q.left : q.right,
+    isCorrect: side === q.correctSide,
+    difficulty: q.difficulty,
+  };
 }
 
 export function answerGate(state: GameState, side: Side): GateResult {
   const q = state.questions[state.gateIndex];
   if (state.phase !== 'running' || !q) {
-    return { state, isCorrect: false, delta: 0, multiplied: false, comboBonus: 0 };
+    return {
+      state,
+      isCorrect: false,
+      delta: 0,
+      multiplied: false,
+      comboBonus: 0,
+      leveledUp: false,
+    };
   }
   const isCorrect = side === q.correctSide;
-  const hard = q.difficulty === 'hard';
+  const bonus = isBonusGate(state.gateIndex, q);
   let crowd = state.crowd;
   let combo = state.combo;
   let multiplied = false;
@@ -45,29 +115,21 @@ export function answerGate(state: GameState, side: Side): GateResult {
 
   if (isCorrect) {
     combo += 1;
-    if (hard) {
+    if (bonus) {
       crowd = Math.min(CROWD_CAP, crowd * 2);
       multiplied = true;
     } else {
       comboBonus = calcComboBonus(combo);
-      crowd = Math.min(CROWD_CAP, crowd + 5 + comboBonus);
+      crowd = Math.min(CROWD_CAP, crowd + GATE_BASE_GAIN + comboBonus);
     }
   } else {
     combo = 0;
-    crowd -= hard ? 5 : 4;
+    crowd -= bonus ? BONUS_MISS_LOSS : GATE_MISS_LOSS;
   }
 
   const delta = Math.max(crowd, 0) - state.crowd;
-  const record: GateRecord = {
-    questionId: q.id,
-    subject: q.subject,
-    topic: q.topic,
-    prompt: q.prompt,
-    correct: q.correct,
-    chosen: side === 'left' ? q.left : q.right,
-    isCorrect,
-    difficulty: q.difficulty,
-  };
+  const correctCount = state.correctCount + (isCorrect ? 1 : 0);
+  const wisdomLevel = wisdomLevelFor(correctCount);
   const gateIndex = state.gateIndex + 1;
   let phase: GamePhase = state.phase;
   let rank = state.rank;
@@ -75,8 +137,8 @@ export function answerGate(state: GameState, side: Side): GateResult {
     crowd = 0;
     phase = 'gameover';
     rank = 'C';
-  } else if (gateIndex >= state.questions.length) {
-    phase = 'boss';
+  } else if (gateIndex >= ROAD_GATE_COUNT) {
+    phase = 'bossBattle';
   }
 
   return {
@@ -86,23 +148,84 @@ export function answerGate(state: GameState, side: Side): GateResult {
       crowd,
       combo,
       maxCombo: Math.max(state.maxCombo, combo),
+      correctCount,
+      wisdomLevel,
       phase,
-      records: [...state.records, record],
+      records: [...state.records, makeRecord(q, side)],
       rank,
     },
     isCorrect,
     delta,
     multiplied,
     comboBonus,
+    leveledUp: wisdomLevel > state.wisdomLevel,
   };
 }
 
-/** ボス戦の決着。phase が 'boss' のときのみ作用する。 */
-export function resolveBoss(state: GameState): GameState {
-  if (state.phase !== 'boss') return state;
-  const remaining = state.crowd - state.bossHp;
-  if (remaining > 0) {
-    return { ...state, phase: 'cleared', crowd: remaining, rank: calcRank(remaining) };
+/** ボス知恵比べ 1 問。phase==='bossBattle' のときのみ作用する。 */
+export function answerBossQuestion(state: GameState, side: Side): BossAnswerResult {
+  const q = state.questions[state.gateIndex];
+  if (state.phase !== 'bossBattle' || !q) {
+    return { state, isCorrect: false, damage: 0, crowdLost: 0, leveledUp: false, outcome: null };
   }
-  return { ...state, phase: 'gameover', crowd: 0, rank: 'C' };
+  const isCorrect = side === q.correctSide;
+  const gateIndex = state.gateIndex + 1;
+  let { crowd, combo, bossHp, correctCount, rank } = state;
+  let phase: GamePhase = state.phase;
+  let damage = 0;
+  let crowdLost = 0;
+  let outcome: 'win' | 'lose' | null = null;
+
+  if (isCorrect) {
+    combo += 1;
+    correctCount += 1;
+  }
+  const wisdomLevel = wisdomLevelFor(correctCount);
+
+  if (isCorrect) {
+    damage = Math.round(crowd * wisdomMultiplier(wisdomLevel));
+    bossHp = Math.max(0, bossHp - damage);
+    if (bossHp <= 0) {
+      phase = 'cleared';
+      outcome = 'win';
+      rank = calcRank(crowd);
+    }
+  } else {
+    combo = 0;
+    crowdLost = Math.min(crowd, Math.max(BOSS_MIN_LOSS, Math.floor(crowd * BOSS_LOSS_RATE)));
+    crowd -= crowdLost;
+    if (crowd <= 0) {
+      crowd = 0;
+      phase = 'gameover';
+      outcome = 'lose';
+      rank = 'C';
+    }
+  }
+
+  if (outcome === null && gateIndex >= state.questions.length) {
+    phase = 'gameover';
+    outcome = 'lose';
+    rank = 'C';
+  }
+
+  return {
+    state: {
+      ...state,
+      gateIndex,
+      crowd,
+      combo,
+      maxCombo: Math.max(state.maxCombo, combo),
+      correctCount,
+      wisdomLevel,
+      bossHp,
+      phase,
+      rank,
+      records: [...state.records, makeRecord(q, side)],
+    },
+    isCorrect,
+    damage,
+    crowdLost,
+    leveledUp: wisdomLevel > state.wisdomLevel,
+    outcome,
+  };
 }

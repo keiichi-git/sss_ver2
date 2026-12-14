@@ -95,6 +95,16 @@ describe('buildQuestionSet', () => {
     });
   }
 
+  it('index 3,6,9 が hard、それ以外は normal（SPEC §8.1）', () => {
+    for (const course of courses) {
+      for (let seed = 1; seed <= 20; seed++) {
+        const set = buildQuestionSet(course, MIX_GENRE, QUESTION_BANK, mulberry32(seed));
+        expect(set).toHaveLength(10);
+        expect(set.map((g, i) => (g.difficulty === 'hard' ? i : -1)).filter((i) => i >= 0)).toEqual([3, 6, 9]);
+      }
+    }
+  });
+
   it('知識系: 正解は元問題の correct、もう一方は元問題の distractors の1つ', () => {
     for (let seed = 1; seed <= 30; seed++) {
       const set = buildQuestionSet('jr3', '英語', QUESTION_BANK, mulberry32(seed));

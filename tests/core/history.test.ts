@@ -16,14 +16,18 @@ const rec = (subject: string, isCorrect: boolean, i = 0): GateRecord => ({
 
 const state = (over: Partial<GameState>): GameState => ({
   course: 'elem4',
+  stageId: 'medieval-2',
   questions: normalGates(10),
   gateIndex: 10,
   crowd: 42,
   combo: 0,
   maxCombo: 4,
+  correctCount: 4,
+  wisdomLevel: 3,
   phase: 'cleared',
   records: [],
-  bossHp: 35,
+  bossHp: 0,
+  bossMaxHp: 150,
   rank: 'A',
   ...over,
 });
@@ -47,6 +51,13 @@ describe('summarizeGame', () => {
     expect(r.rank).toBe('A');
     expect(r.remaining).toBe(42);
     expect(r.maxCombo).toBe(4);
+  });
+  it('stageId と wisdomLevel が入る', () => {
+    expect(r.stageId).toBe('medieval-2');
+    expect(r.wisdomLevel).toBe(3);
+    const r2 = summarizeGame(state({ stageId: 'medieval-5', wisdomLevel: 4 }), 'ミックス', 1);
+    expect(r2.stageId).toBe('medieval-5');
+    expect(r2.wisdomLevel).toBe(4);
   });
   it('全体の出題数・正解数・正答率', () => {
     expect(r.asked).toBe(6);

@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import type { CourseId } from '../../src/core/types';
+import { ALL_STAGES, DEFAULT_WORLD, WORLDS, getStage, nextStage } from '../../src/data/worlds';
+
+const courses: CourseId[] = ['elem4', 'jr3'];
+const ids = ['medieval-1', 'medieval-2', 'medieval-3', 'medieval-4', 'medieval-5'];
+
+describe('medieval ワールド', () => {
+  const medieval = WORLDS.find((w) => w.id === 'medieval');
+
+  it('WORLDS に medieval があり、DEFAULT_WORLD である', () => {
+    expect(medieval).toBeDefined();
+    expect(DEFAULT_WORLD.id).toBe('medieval');
+  });
+  it('5 ステージ・ID は medieval-1..5・index は 1..5', () => {
+    expect(medieval!.stages).toHaveLength(5);
+    expect(medieval!.stages.map((s) => s.id)).toEqual(ids);
+    expect(medieval!.stages.map((s) => s.index)).toEqual([1, 2, 3, 4, 5]);
+  });
+  it('ALL_STAGES はワールドの全ステージを順に含む', () => {
+    expect(ALL_STAGES.map((s) => s.id)).toEqual(expect.arrayContaining(ids));
+    const med = ALL_STAGES.filter((s) => s.id.startsWith('medieval-'));
+    expect(med.map((s) => s.id)).toEqual(ids);
+  });
+  it('ステージ ID はすべて一意', () => {
+    expect(new Set(ALL_STAGES.map((s) => s.id)).size).toBe(ALL_STAGES.length);
+  });
+  it('各ステージに名前、ボスに名前・セリフがある', () => {
+    for (const st of medieval!.stages) {
+      expect(st.name.length).toBeGreaterThan(0);
+      expect(st.boss.name.length).toBeGreaterThan(0);
+      expect(st.boss.stageName.length).toBeGreaterThan(0);
+      expect(st.boss.introLine.length).toBeGreaterThan(0);
+      expect(st.boss.winLine.length).toBeGreaterThan(0);
+      expect(st.boss.loseLine.length).toBeGreaterThan(0);
+    }
+  });
+  it('ボスの visualKind は student/baron/duchess/prince/king の順', () => {
+    expect(medieval!.stages.map((s) => s.boss.visualKind)).toEqual([
+      'student',
+      'baron',
+      'duchess',
+      'prince',
+      'king',
+    ]);
+  });
+  it('各ボスの taunts は 6 個以上で空文字なし', () => {
+    for (const st of medieval!.stages) {
+      expect(st.boss.taunts.length).toBeGreaterThanOrEqual(6);
+      for (const t of st.boss.taunts) expect(t.length).toBeGreaterThan(0);
+    }
+  });
+  it('winType: Stage 1,2 は flee、3〜5 は reform', () => {
+    expect(medieval!.stages.map((s) => s.boss.winType)).toEqual([
+      'flee',
+      'flee',
+      'reform',
+      'reform',
+      'reform',
+    ]);
+  });
+  for (const course of courses) {
+    it(`prideHp(${course}) は正の数で単調増加`, () => {
+      const hps = medieval!.stages.map((s) => s.boss.prideHp[course]);
+      for (const hp of hps) expect(hp).toBeGreaterThan(0);
+      for (let i = 1; i < hps.length; i++) expect(hps[i]).toBeGreaterThan(hps[i - 1]);
+    });
+  }
+});
+
+describe('getStage / nextStage', () => {
+  it('getStage で ID から引ける', () => {
+    for (const id of ids) expect(getStage(id)?.id).toBe(id);
+  });
+  it('nextStage の連鎖: 1→2→3→4→5→null', () => {
+    let cur: ReturnType<typeof nextStage> = getStage('medieval-1') ?? null;
+    const seen: string[] = [];
+    while (cur) {
+      seen.push(cur.id);
+      cur = nextStage(cur.id);
+    }
+    expect(seen).toEqual(ids);
+    expect(nextStage('medieval-5')).toBeNull();
+  });
+});

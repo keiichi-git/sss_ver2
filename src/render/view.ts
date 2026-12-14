@@ -79,3 +79,30 @@ export const clamp = (v: number, a: number, b: number): number => Math.max(a, Ma
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 export const easeOut = (t: number): number => 1 - (1 - t) * (1 - t);
 export const easeIn = (t: number): number => t * t;
+
+/** 4 つ角のきらめき星を塗りつぶしパスで描く（fillStyle は呼び出し側で設定） */
+export function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  if (r <= 0.3) return;
+  ctx.beginPath();
+  ctx.moveTo(x, y - r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.quadraticCurveTo(x, y, x, y + r);
+  ctx.quadraticCurveTo(x, y, x - r, y);
+  ctx.quadraticCurveTo(x, y, x, y - r);
+  ctx.fill();
+}
+
+/** 5 つ角の星 */
+export function star5(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rr = i % 2 ? r * 0.45 : r;
+    const px = x + Math.cos(a) * rr;
+    const py = y + Math.sin(a) * rr;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+}

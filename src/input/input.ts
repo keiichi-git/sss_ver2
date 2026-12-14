@@ -4,6 +4,8 @@
 export interface InputSource {
   /** 目標横位置 -1(左)〜1(右) */
   readonly axis: number;
+  /** キーボード（←/→・A/D）の「左／右を押した」瞬間イベントを購読する（ボス戦の 2 択用）。戻り値は購読解除 */
+  onSide(cb: (side: 'left' | 'right') => void): () => void;
   dispose(): void;
 }
 
@@ -23,6 +25,7 @@ export function createInput(target: HTMLElement): InputSource {
   let left = false;
   let right = false;
   let last = performance.now();
+  const sideListeners = new Set<(side: 'left' | 'right') => void>();
 
   const setFromPointer = (clientX: number): void => {
     const r = target.getBoundingClientRect();
@@ -49,9 +52,11 @@ export function createInput(target: HTMLElement): InputSource {
     if (LEFT_KEYS.includes(e.key)) {
       left = true;
       e.preventDefault();
+      if (!e.repeat) for (const cb of sideListeners) cb('left');
     } else if (RIGHT_KEYS.includes(e.key)) {
       right = true;
       e.preventDefault();
+      if (!e.repeat) for (const cb of sideListeners) cb('right');
     }
   };
   const onKeyUp = (e: KeyboardEvent): void => {
@@ -78,7 +83,14 @@ export function createInput(target: HTMLElement): InputSource {
       if (left !== right) value = clamp1(value + (right ? 1 : -1) * KEY_SPEED * dt);
       return value;
     },
+    onSide(cb): () => void {
+      sideListeners.add(cb);
+      return () => {
+        sideListeners.delete(cb);
+      };
+    },
     dispose(): void {
+      sideListeners.clear();
       target.removeEventListener('pointerdown', onDown);
       target.removeEventListener('pointermove', onMove);
       target.removeEventListener('pointerup', onUp);

@@ -1,37 +1,93 @@
-import type { HudInfo } from '../render/runnerScene';
+import type { HudInfo } from '../render/hudInfo';
+import { bossIconDataUrl } from '../render/bossIcon';
+import type { Side, StageDef } from '../core/types';
 
 export interface Hud {
-  show(): void;
+  show(stage: StageDef): void;
   hide(): void;
   update(info: HudInfo): void;
 }
 
-export function createHud(): Hud {
-  const root = document.getElementById('hud') as HTMLElement;
-  const fill = document.getElementById('progress-fill') as HTMLElement;
-  const text = document.getElementById('progress-text') as HTMLElement;
-  const combo = document.getElementById('combo') as HTMLElement;
-  const card = document.getElementById('question-card') as HTMLElement;
-  const subject = document.getElementById('q-subject') as HTMLElement;
-  const hard = document.getElementById('q-hard') as HTMLElement;
-  const prompt = document.getElementById('q-prompt') as HTMLElement;
+const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+
+/** ボス戦の 2 択ボタンが押されたときのコールバックを渡す */
+export function createHud(onBossChoice: (side: Side) => void): Hud {
+  const root = $('hud');
+  const fill = $('progress-fill');
+  const text = $('progress-text');
+  const bossMini = $<HTMLImageElement>('hud-boss-mini');
+  const wisdom = $('wisdom-badge');
+  const combo = $('combo');
+  const bossPanel = $('boss-panel');
+  const bossRound = $('boss-round');
+  const bossHpText = $('boss-hp-text');
+  const bossHpFill = $('boss-hp-fill');
+  const tauntRow = $('taunt-row');
+  const tauntFace = $<HTMLImageElement>('taunt-face');
+  const bubble = $('taunt-bubble');
+  const ribbon = $('bonus-ribbon');
+  const taunt = $('q-taunt');
+  const prompt = $('q-prompt');
+  const bossLine = $('boss-line');
+  const choices = $('boss-choices');
+  const left = $<HTMLButtonElement>('choice-left');
+  const right = $<HTMLButtonElement>('choice-right');
+  const leftText = $('choice-left-text');
+  const rightText = $('choice-right-text');
 
   let lastKey = '';
   let lastCombo = 0;
+  let lastLevel = 1;
+  let lastLine: string | null = null;
+
+  const bind = (btn: HTMLButtonElement, side: Side): void => {
+    // 下のキャンバス入力（ドラッグ）に伝わらないようにする
+    for (const t of ['pointerdown', 'mousedown', 'touchstart']) btn.addEventListener(t, (e) => e.stopPropagation());
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (btn.classList.contains('disabled')) return;
+      onBossChoice(side);
+      btn.blur();
+    });
+  };
+  bind(left, 'left');
+  bind(right, 'right');
 
   return {
-    show: () => {
+    show(stage) {
       lastKey = '';
       lastCombo = 0;
+      lastLevel = 1;
+      lastLine = null;
+      const url = bossIconDataUrl(stage.boss.visualKind, 64);
+      bossMini.src = url;
+      tauntFace.src = url;
+      bossLine.classList.add('hidden');
+      choices.classList.add('hidden');
+      bossPanel.classList.add('hidden');
       root.classList.remove('hidden');
     },
     hide: () => root.classList.add('hidden'),
     update(info) {
-      const total = Math.max(1, info.total);
-      const passed = Math.min(info.gateIndex, total);
-      text.textContent = `${Math.min(passed + 1, total)} / ${total}`;
-      fill.style.width = `${(passed / total) * 100}%`;
+      // 進行バー
+      const { done, total } = info.roadProgress;
+      const t = Math.max(1, total);
+      const d = Math.min(done, t);
+      text.textContent = `${d} / ${t}`;
+      fill.style.width = `${(d / t) * 100}%`;
 
+      // 知恵レベル
+      wisdom.textContent = `知恵 Lv.${info.wisdomLevel}`;
+      wisdom.classList.toggle('lv3', info.wisdomLevel === 3);
+      wisdom.classList.toggle('lv4', info.wisdomLevel === 4);
+      if (info.wisdomLevel > lastLevel) {
+        wisdom.classList.remove('up');
+        void wisdom.offsetWidth;
+        wisdom.classList.add('up');
+      }
+      lastLevel = info.wisdomLevel;
+
+      // コンボ
       if (info.combo >= 2) {
         combo.classList.remove('hidden');
         if (info.combo !== lastCombo) {
@@ -45,22 +101,51 @@ export function createHud(): Hud {
       }
       lastCombo = info.combo;
 
+      // ボス戦パネル
+      const boss = info.phase === 'bossBattle' ? info.boss : null;
+      bossPanel.classList.toggle('hidden', !boss);
+      choices.classList.toggle('hidden', !boss);
+      if (boss) {
+        bossRound.textContent = `知恵比べ ${Math.min(boss.round, boss.totalRounds)} / ${boss.totalRounds}`;
+        bossHpText.textContent = `ボスのプライド ${Math.max(0, Math.ceil(boss.hp))}`;
+        bossHpFill.style.width = `${Math.max(0, Math.min(1, boss.hp / Math.max(1, boss.maxHp))) * 100}%`;
+        left.classList.toggle('disabled', !info.bossChoiceEnabled);
+        right.classList.toggle('disabled', !info.bossChoiceEnabled);
+        left.disabled = !info.bossChoiceEnabled;
+        right.disabled = !info.bossChoiceEnabled;
+      }
+
+      // ボスの大きなセリフ
+      if (info.bossLine !== lastLine) {
+        lastLine = info.bossLine;
+        if (info.bossLine) bossLine.textContent = info.bossLine;
+        bossLine.classList.toggle('hidden', !info.bossLine);
+        if (info.bossLine) {
+          bossLine.style.animation = 'none';
+          void bossLine.offsetWidth;
+          bossLine.style.animation = '';
+        }
+      }
+
+      // 煽り吹き出し
       const q = info.question;
       if (!q) {
-        card.classList.add('hidden');
+        tauntRow.classList.add('hidden');
         lastKey = '';
         return;
       }
-      const key = `${q.subject}|${q.difficulty}|${q.prompt}`;
+      const key = `${q.taunt}|${q.prompt}|${q.bonus}|${q.left}|${q.right}`;
       if (key !== lastKey) {
         lastKey = key;
-        subject.textContent = q.subject;
+        taunt.textContent = q.taunt;
         prompt.textContent = q.prompt;
-        const isHard = q.difficulty === 'hard';
-        hard.classList.toggle('hidden', !isHard);
-        card.classList.toggle('hard', isHard);
+        ribbon.classList.toggle('hidden', !q.bonus);
+        bubble.classList.toggle('bonus', q.bonus);
+        leftText.textContent = q.left;
+        rightText.textContent = q.right;
       }
-      card.classList.remove('hidden');
+      // ボス登場セリフ中は大きなセリフを優先して吹き出しを隠す
+      tauntRow.classList.toggle('hidden', !!info.bossLine && !!boss);
     },
   };
 }
