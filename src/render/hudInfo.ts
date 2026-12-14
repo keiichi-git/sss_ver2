@@ -1,0 +1,36 @@
+// RunnerScene（描画側）と HUD（DOM 側）の契約。ここだけが両者の共有点。
+import type { Side, WisdomLevel } from '../core/types';
+
+export interface HudQuestion {
+  taunt: string; // ボスの煽り（短い 1 行）
+  prompt: string; // 問題本体
+  bonus: boolean; // ⚡ボーナスゲート（道中の hard）か
+  rewardLabel: string; // 例: '+15〜' / '⚡×2！'（左右共通）
+  left: string;
+  right: string;
+}
+
+export interface HudInfo {
+  phase: 'running' | 'bossBattle';
+  /** 道中の進行: 通過済みゲート数 / 7（ボス戦中は 7 / 7） */
+  roadProgress: { done: number; total: number };
+  crowd: number;
+  combo: number;
+  wisdomLevel: WisdomLevel;
+  /** 現在の問題（演出中などで無ければ null） */
+  question: HudQuestion | null;
+  /** ボス戦中のみ */
+  boss: { round: number; totalRounds: number; hp: number; maxHp: number } | null;
+  /** ボス戦で 2 択ボタンを押せる状態か（演出中は false） */
+  bossChoiceEnabled: boolean;
+  /** ボス戦中の大きなセリフ（登場煽り・決着セリフ）。通常は null */
+  bossLine: string | null;
+}
+
+export interface RunnerCallbacks {
+  onHud: (info: HudInfo) => void;
+  /** 決着演出まで終えたら呼ぶ。outcome: 'win'|'lose'（道中での全滅は 'lose'） */
+  onFinish: (state: import('../core/types').GameState, outcome: 'win' | 'lose') => void;
+}
+
+export type { Side };
