@@ -17,6 +17,7 @@ const rec = (subject: string, isCorrect: boolean, i = 0): GateRecord => ({
 const state = (over: Partial<GameState>): GameState => ({
   course: 'elem4',
   stageId: 'medieval-2',
+  weakness: 'ミックス',
   questions: normalGates(10),
   gateIndex: 10,
   crowd: 42,

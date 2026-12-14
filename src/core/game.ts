@@ -12,22 +12,27 @@ import type {
   StageDef,
   WisdomLevel,
 } from './types';
-import { ROAD_GATE_COUNT } from './types';
+import { MIX_GENRE, ROAD_GATE_COUNT } from './types';
 
 export const INITIAL_CROWD = 10;
 export const CROWD_CAP = 500;
 
 const GATE_BASE_GAIN = 15;
 const GATE_MISS_LOSS = 8;
-const BONUS_MISS_LOSS = 10;
 const BOSS_MIN_LOSS = 5;
 const BOSS_LOSS_RATE = 0.25;
 
-export function createGame(course: CourseId, questions: GateQuestion[], stage: StageDef): GameState {
+export function createGame(
+  course: CourseId,
+  questions: GateQuestion[],
+  stage: StageDef,
+  weakness: string = MIX_GENRE,
+): GameState {
   const hp = stage.boss.prideHp[course];
   return {
     course,
     stageId: stage.id,
+    weakness,
     questions,
     gateIndex: 0,
     crowd: INITIAL_CROWD,
@@ -76,9 +81,21 @@ export function isBonusGate(a: number | GameState, q?: GateQuestion): boolean {
   return !!question && a.gateIndex < ROAD_GATE_COUNT && question.difficulty === 'hard';
 }
 
+/** ⚡弱点突きゲートの倍率：特定の弱点＝2、ぜんぶ弱点＝1.5 */
+export function bonusMultiplier(weakness: string): number {
+  return weakness === MIX_GENRE ? 1.5 : 2;
+}
+
+/** 倍率の表示用文字列（2 → '2'、1.5 → '1.5'） */
+export function multiplierText(weakness: string): string {
+  return String(bonusMultiplier(weakness));
+}
+
 /** ゲート上部に出す左右共通の報酬ラベル（正誤情報は含めない） */
-export function gateRewardLabel(q: GateQuestion, roadIndex: number = 0): string {
-  return isBonusGate(roadIndex, q) ? '⚡×2！' : `+${GATE_BASE_GAIN}〜`;
+export function gateRewardLabel(q: GateQuestion, roadIndex: number = 0, weakness: string = MIX_GENRE): string {
+  if (!isBonusGate(roadIndex, q)) return `+${GATE_BASE_GAIN}〜`;
+  const m = multiplierText(weakness);
+  return `⚡弱点 ×${m} / ÷${m}！`;
 }
 
 function makeRecord(q: GateQuestion, side: Side): GateRecord {
@@ -104,6 +121,8 @@ export function answerGate(state: GameState, side: Side): GateResult {
       multiplied: false,
       comboBonus: 0,
       leveledUp: false,
+      multiplier: null,
+      bonusLabel: null,
     };
   }
   const isCorrect = side === q.correctSide;
@@ -112,19 +131,28 @@ export function answerGate(state: GameState, side: Side): GateResult {
   let combo = state.combo;
   let multiplied = false;
   let comboBonus = 0;
+  const mult = bonus ? bonusMultiplier(state.weakness) : null;
+  const mText = multiplierText(state.weakness);
+  let bonusLabel: string | null = null;
 
   if (isCorrect) {
     combo += 1;
     if (bonus) {
-      crowd = Math.min(CROWD_CAP, crowd * 2);
+      crowd = Math.min(CROWD_CAP, mult === 2 ? crowd * 2 : Math.round(crowd * (mult as number)));
       multiplied = true;
+      bonusLabel = `×${mText}!!`;
     } else {
       comboBonus = calcComboBonus(combo);
       crowd = Math.min(CROWD_CAP, crowd + GATE_BASE_GAIN + comboBonus);
     }
   } else {
     combo = 0;
-    crowd -= bonus ? BONUS_MISS_LOSS : GATE_MISS_LOSS;
+    if (bonus) {
+      crowd = Math.floor(crowd / (mult as number));
+      bonusLabel = `÷${mText}...`;
+    } else {
+      crowd -= GATE_MISS_LOSS;
+    }
   }
 
   const delta = Math.max(crowd, 0) - state.crowd;
@@ -159,6 +187,8 @@ export function answerGate(state: GameState, side: Side): GateResult {
     multiplied,
     comboBonus,
     leveledUp: wisdomLevel > state.wisdomLevel,
+    multiplier: mult,
+    bonusLabel,
   };
 }
 

@@ -1,6 +1,9 @@
 // 出題セットの組み立て（純粋 TS）。
 import type { CourseId, Difficulty, GateQuestion, Question, QuestionBank, Rng } from './types';
 import { GATE_COUNT, HARD_GATE_INDEXES, MIX_GENRE } from './types';
+
+/** ⚡弱点突きゲートの位置（道中の hard） */
+const BONUS_GATE_INDEXES: readonly number[] = [3, 6];
 import { pickOne, shuffle } from './rng';
 import { generateMathQuestion } from './generator';
 import { COURSES } from '../data/courses';
@@ -23,7 +26,7 @@ export function toGateQuestion(q: Question, rng: Rng): GateQuestion {
 }
 
 /**
- * コース＋ジャンルから GATE_COUNT 問のゲート問題を組み立てる。
+ * コース＋弱点（genre。MIX_GENRE＝ぜんぶ弱点）から GATE_COUNT 問のゲート問題を組み立てる。
  * HARD_GATE_INDEXES の位置は hard、それ以外は normal。足りない場合は難度・教科を緩めて 10 問埋める。
  */
 export function buildQuestionSet(
@@ -34,9 +37,8 @@ export function buildQuestionSet(
 ): GateQuestion[] {
   const def = COURSES[course];
   const allSubjects = def.subjects;
-  const picked =
-    genre === MIX_GENRE ? allSubjects : allSubjects.filter((s) => s.id === genre);
-  const subjects = picked.length > 0 ? picked : allSubjects;
+  const weak = genre === MIX_GENRE ? undefined : allSubjects.find((s) => s.id === genre);
+  const subjects = allSubjects;
   const generatedSubject = allSubjects.find((s) => s.generated);
 
   // 教科の割り当て: シャッフルしたラウンドロビン（偏りを最小化）
@@ -65,7 +67,8 @@ export function buildQuestionSet(
   const result: GateQuestion[] = [];
   for (let i = 0; i < GATE_COUNT; i++) {
     const diff: Difficulty = HARD_GATE_INDEXES.includes(i) ? 'hard' : 'normal';
-    const subject = order[i];
+    // ⚡弱点突きゲート（index 3, 6）だけは弱点教科を狙い撃ち。他は全教科ミックス
+    const subject = weak && BONUS_GATE_INDEXES.includes(i) ? weak : order[i];
     let q: Question | null = null;
     if (subject.generated) {
       q = gen(diff);

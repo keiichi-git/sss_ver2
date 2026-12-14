@@ -104,6 +104,8 @@ export interface GateRecord {
 export interface GameState {
   course: CourseId;
   stageId: string;
+  /** 弱点（にがて）。内部 ID は従来の genre。MIX_GENRE＝ぜんぶ弱点 */
+  weakness: string;
   questions: GateQuestion[]; // 長さ GATE_COUNT。[0..6] が道中、[7..9] がボス戦
   gateIndex: number; // 次に答える問題（0 始まり）。ボス戦では 7,8,9。全問終了で questions.length
   crowd: number;
@@ -125,6 +127,10 @@ export interface GateResult {
   multiplied: boolean; // ×2 だったか
   comboBonus: number;
   leveledUp: boolean; // この解答で知恵レベルが上がったか
+  /** ⚡弱点突きゲート通過時のみ倍率（2 / 1.5）。通常ゲートは null */
+  multiplier: number | null;
+  /** ⚡弱点突きゲート通過時のみ演出ラベル（×2!! / ÷2... / ×1.5!! / ÷1.5...）。通常ゲートは null */
+  bonusLabel: string | null;
 }
 
 export interface BossAnswerResult {

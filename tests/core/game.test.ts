@@ -154,8 +154,9 @@ describe('answerGate 通常ゲート', () => {
 });
 
 describe('answerGate ⚡ボーナスゲート（道中 hard）', () => {
+  // 特定の弱点（×2 / ÷2）。ぜんぶ弱点（×1.5 / ÷1.5）は weakness.test.ts で検証
   const atBonus = (crowd: number, combo = 0): GameState => ({
-    ...createGame('elem4', standardGates(), makeStage()),
+    ...createGame('elem4', standardGates(), makeStage(), '算数'),
     gateIndex: 3,
     crowd,
     combo,
@@ -175,12 +176,12 @@ describe('answerGate ⚡ボーナスゲート（道中 hard）', () => {
     expect(answerGate(atBonus(250), 'left').state.crowd).toBe(500);
     expect(answerGate(atBonus(249), 'left').state.crowd).toBe(498);
   });
-  it('不正解は -10 で combo リセット', () => {
+  it('不正解は半分（÷2）で combo リセット', () => {
     const r = answerGate(atBonus(30, 4), 'right');
     expect(r.isCorrect).toBe(false);
     expect(r.multiplied).toBe(false);
-    expect(r.delta).toBe(-10);
-    expect(r.state.crowd).toBe(20);
+    expect(r.delta).toBe(-15);
+    expect(r.state.crowd).toBe(15);
     expect(r.state.combo).toBe(0);
   });
   it('index 6（道中 7 問目）も ⚡ゲート', () => {
@@ -211,8 +212,8 @@ describe('道中の終了・ゲームオーバー', () => {
     expect(r.state.phase).toBe('running');
     expect(r.state.crowd).toBe(1);
   });
-  it('⚡不正解（-10）で人数 10 なら gameover', () => {
-    const s = { ...createGame('elem4', standardGates(), makeStage()), gateIndex: 3 };
+  it('⚡不正解（÷2）で人数 1 なら gameover', () => {
+    const s = { ...createGame('elem4', standardGates(), makeStage(), '算数'), gateIndex: 3, crowd: 1 };
     const r = answerGate(s, 'right');
     expect(r.state.phase).toBe('gameover');
     expect(r.state.crowd).toBe(0);
@@ -230,8 +231,8 @@ describe('道中の終了・ゲームオーバー', () => {
     expect(s.phase).toBe('running');
     expect(s.gateIndex).toBe(6);
   });
-  it('道中全問正解の人数は 300 台（SPEC 目安）', () => {
-    const s = playRoad(createGame('elem4', standardGates(), makeStage()), Array(7).fill('left'));
+  it('道中全問正解の人数は 300 台（特定弱点・SPEC 目安）', () => {
+    const s = playRoad(createGame('elem4', standardGates(), makeStage(), '算数'), Array(7).fill('left'));
     expect(s.crowd).toBeGreaterThanOrEqual(300);
     expect(s.crowd).toBeLessThan(400);
   });
@@ -266,10 +267,10 @@ describe('知恵レベル（道中）', () => {
 });
 
 describe('gateRewardLabel', () => {
-  it('通常は +15〜、⚡は ⚡×2！', () => {
+  it('通常は +15〜、⚡は弱点モード別', () => {
     expect(gateRewardLabel(makeGate(0, 'normal', 'left'), 0)).toBe('+15〜');
-    expect(gateRewardLabel(makeGate(3, 'hard', 'left'), 3)).toBe('⚡×2！');
-    expect(gateRewardLabel(makeGate(3, 'hard', 'left'))).toBe('⚡×2！');
+    expect(gateRewardLabel(makeGate(3, 'hard', 'left'), 3, '算数')).toBe('⚡弱点 ×2 / ÷2！');
+    expect(gateRewardLabel(makeGate(3, 'hard', 'left'))).toBe('⚡弱点 ×1.5 / ÷1.5！');
   });
   it('正解が左右どちらでも同じラベル（正誤に依存しない）', () => {
     for (const d of ['normal', 'hard'] as const) {
