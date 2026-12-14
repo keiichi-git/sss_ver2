@@ -4,8 +4,8 @@ import { getMobImage, getLeaderImage } from './assets';
 import { View, roundRect, outlinedText, FONT, sparkle } from './view';
 
 export const MAX_DRAWN = 110;
-const LEADER_SCALE = 1.35; // リーダー（勇者）は通常の群衆より大きい（少人数でも主役に見える）
-const LEADER_FRONT = 0.55; // 群衆の中心より前（画面下側）へ出す量（sz 比）
+const LEADER_SCALE = 3.2; // リーダー（勇者）は通常の群衆より大きい（少人数でも主役に見える）
+const LEADER_FRONT = 3.2; // 群衆の中心より前（画面下側）へ出す量（sz 比）
 const LEADER_FOOT = 0.96; // 勇者スプライト（320px）の足元 y 比率
 const GOLDEN = 2.39996323;
 

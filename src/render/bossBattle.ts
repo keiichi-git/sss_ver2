@@ -303,8 +303,8 @@ export class BossBattle {
       this.speedT = 1.0;
       this.speedMult = m;
       const hot = m >= 1.1;
-      fx.popup(`⚡スピード ×${m.toFixed(2)}!!`, v.cx, v.h * 0.4, (hot ? 60 : 46) * v.u, '#FDE047', '#C2410C', 1.6);
-      fx.popup(`${crowdBefore} × ${txt} = ${res.rawDamage}!`, v.cx, v.h * 0.4 + 52 * v.u, 34 * v.u, '#FED7AA', '#7C2D12', 1.5);
+      fx.popup(`⚡スピード ×${m.toFixed(2)}!!`, v.cx, v.h * 0.47, (hot ? 32 : 28) * v.u, '#FDE047', '#C2410C', 1.1);
+      fx.popup(`${crowdBefore} × ${txt} = ${res.rawDamage}!`, v.cx, v.h * 0.47 + 52 * v.u, 28 * v.u, '#FED7AA', '#7C2D12', 1.5);
       const g = this.geom();
       fx.pulseRing(x, g.groundY - 120 * v.u * g.scale, v.u, '#FB923C', 260);
       fx.pulseRing(x, g.groundY - 120 * v.u * g.scale, v.u, '#FDE047', 180);
@@ -425,7 +425,7 @@ export class BossBattle {
       ctx.save();
       ctx.globalAlpha = a;
       const jx = Math.sin(this.h.time * 60) * 3 * v.u;
-      outlinedText(ctx, `おそい… ×${this.speedMult.toFixed(2)}`, v.cx + jx, v.h * 0.4, 30 * v.u, '#CBD5E1', '#334155');
+      outlinedText(ctx, `おそい… ×${this.speedMult.toFixed(2)}`, v.cx + jx, v.h * 0.47, 30 * v.u, '#CBD5E1', '#334155');
       ctx.restore();
     }
   }
