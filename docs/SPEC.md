@@ -51,7 +51,6 @@
 - 正解（突撃＝相打ち）：combo+1・correctCount+1・知恵レベル更新後、`rawDamage = crowd`（人数＝攻撃力、裏倍率なし）。1 撃上限 `cap = ceil(bossMaxHp * BOSS_SINGLE_HIT_CAP_RATIO(0.5))`、`damage = min(rawDamage, cap)`。`capped = rawDamage > cap && 撃つ前の bossHp > cap`（ボス踏ん張り演出用）。`bossHp = max(0, bossHp-damage)`。相打ち損耗 `crowdLost = min(crowd-1, max(3, floor(crowd * clashLossRate(新レベル))))`、`crowd = max(1, crowd-crowdLost)`（撃破時も最低 1 人生存）。`bossHp<=0` で即 `phase='cleared'`・`outcome='win'`・rank＝`calcRank(損耗後の crowd)`。
 - 不正解（ボスの反撃）：`crowdLost = min(crowd, max(5, floor(crowd*0.30)))`。`crowd<=0` で gameover。`capped=false`。
 - `BossAnswerResult` は `damage` / `crowdLost` / `capped` を常に返す。
-- 不正解：`crowdLost = Math.max(5, Math.floor(crowd*0.25))`（crowd を超えない）、combo=0。`crowd<=0` で `gameover`（rank C）・`outcome='lose'`。
 - 3 問終えて `bossHp>0` なら `gameover`・`outcome='lose'`（crowd は生存人数のまま、rank `C`）。
 - `calcRank(remaining)`：`>=150` S、`>=70` A、`>=1` B、それ以外 C。
 - `createGame(course, questions, stage: StageDef)`：`bossHp = bossMaxHp = stage.boss.prideHp[course]`、`stageId = stage.id`、`wisdomLevel=1`、`correctCount=0`。
