@@ -1,12 +1,13 @@
 // ボス戦の演出状態管理：登場 → 3 問知恵比べ（突撃／反撃）→ 逃亡・改心・挑発の決着。
 // 道中ランナーの進行（RunnerScene）とは分離し、Phase 2 の SE フック等を差し込みやすくする。
 import type { BossAnswerResult, GameState, Side, StageDef } from '../core/types';
-import { answerBossQuestion } from '../core/game';
+import { answerBossQuestion, BOSS_TIME_LIMIT } from '../core/game';
 import { formatBossLine } from '../core/lines';
 import { View, scaleAt, yAt, clamp, easeIn, easeOut, roundRect, outlinedText, fitSize, FONT } from './view';
 import { levelColor } from './crowd';
 import { drawBoss, DEFAULT_BOSS_DRAW, type BossDraw, type BossExpr } from './boss';
 import type { Effects } from './effects';
+import { drawBossAttack } from './bosses/attacks';
 
 export type Phase = 'idle' | 'opening' | 'run' | 'approach' | 'intro' | 'ask' | 'act' | 'ending' | 'dead';
 
@@ -55,6 +56,15 @@ export class BossBattle {
   private shown = false;
   private twinkleAcc = 0;
   private bubbleT = 0;
+  /** ask フェーズの残り時間（秒） */
+  private timer = BOSS_TIME_LIMIT;
+  /** HUD へ渡す 0.1 秒刻みの残り時間（変化時のみ emitHud） */
+  private timerShown = -1;
+  /** 反撃時に固有攻撃を最後まで描くための進行度 */
+  private atkP = 0;
+  private speedT = 0;
+  private speedMult = 1;
+  private slowT = 0;
 
   constructor(private h: BattleHost) {}
 
@@ -63,6 +73,11 @@ export class BossBattle {
     this.pose = { ...DEFAULT_BOSS_DRAW };
     this.shown = false;
     this.bubbleT = 0;
+    this.timer = BOSS_TIME_LIMIT;
+    this.timerShown = -1;
+    this.atkP = 0;
+    this.speedT = 0;
+    this.slowT = 0;
   }
 
   get winning(): boolean {
@@ -74,6 +89,20 @@ export class BossBattle {
     this.pose.hit = Math.max(0, this.pose.hit - dt * 5);
     this.bubbleT = Math.max(0, this.bubbleT - dt);
     this.pose.brace = Math.max(0, this.pose.brace - dt * 1.5);
+    this.speedT = Math.max(0, this.speedT - dt);
+    this.slowT = Math.max(0, this.slowT - dt);
+  }
+
+  /** HUD 用の残り時間（ask 中のみ。0.1 秒刻みに丸め済み） */
+  bossTimer(): { remaining: number; limit: number } | null {
+    if (this.h.phase !== 'ask') return null;
+    return { remaining: Math.max(0, Math.ceil(this.timer * 10) / 10), limit: BOSS_TIME_LIMIT };
+  }
+
+  private startAsk(): void {
+    this.timer = BOSS_TIME_LIMIT;
+    this.timerShown = -1;
+    this.atkP = 0;
   }
 
   geom(): { x: number; groundY: number; scale: number; head: number } {
@@ -96,11 +125,12 @@ export class BossBattle {
 
   // ------------------------------------------------------------ 進行
 
-  answer(side: Side): void {
+  answer(side: Side | 'timeout'): void {
     const h = this.h;
     const s = h.state;
     if (h.phase !== 'ask' || !s || s.phase !== 'bossBattle') return;
-    const res = answerBossQuestion(s, side);
+    this.atkP = this.attackProgress();
+    const res = side === 'timeout' ? answerBossQuestion(s, 'timeout') : answerBossQuestion(s, side, Math.max(0, this.timer));
     this.act = { res, t: 0, impacted: false, waved: false };
     h.phase = 'act';
     h.stageT = 0;
@@ -130,13 +160,27 @@ export class BossBattle {
         if (h.stageT >= INTRO_T) {
           h.phase = 'ask';
           h.stageT = 0;
+          this.startAsk();
           h.hudLine = null;
           h.emitHud();
         }
         break;
-      case 'ask':
+      case 'ask': {
         this.pose.expr = 'taunt';
+        this.timer = Math.max(0, this.timer - dt);
+        // baron は前傾してズンズン迫る
+        if (h.stageDef?.boss.visualKind === 'baron') this.pose.lunge = this.attackProgress() * 0.9;
+        if (this.timer <= 0) {
+          this.answer('timeout');
+          break;
+        }
+        const shown = Math.ceil(this.timer * 10) / 10;
+        if (shown !== this.timerShown) {
+          this.timerShown = shown;
+          h.emitHud();
+        }
         break;
+      }
       case 'act':
         this.updateAct(dt);
         break;
@@ -144,6 +188,11 @@ export class BossBattle {
         this.updateEnding(dt);
         break;
     }
+  }
+
+  /** 固有攻撃の進行度 0..1（ask の経過時間に比例） */
+  private attackProgress(): number {
+    return clamp(1 - this.timer / BOSS_TIME_LIMIT, 0, 1);
   }
 
   private updateAct(dt: number): void {
@@ -183,6 +232,7 @@ export class BossBattle {
             h.kickBadge('down');
           }
           h.pop = 1;
+          this.speedFx(res, s.crowd, g.x);
           if (res.capped) {
             // 踏ん張り：ボスがこらえて衝撃波
             boss.expr = 'smug';
@@ -199,22 +249,26 @@ export class BossBattle {
       if (a.impacted && a.t > 1.1 && !a.res.outcome) boss.expr = 'taunt';
     } else {
       // ボスの踏み込み → 反撃波 → 群衆が弾け飛ぶ
-      if (a.t < 0.3) boss.lunge = easeOut(a.t / 0.3);
-      if (!a.waved && a.t >= 0.3) {
+      // 一瞬のタメ（〜0.2s）→ 攻撃モーション絵へ切替えて踏み込む
+      boss.attack = a.t >= 0.2 ? 1 : 0;
+      boss.lunge = a.t < 0.2 ? 0 : easeOut(clamp((a.t - 0.2) / 0.15, 0, 1));
+      this.atkP = Math.max(this.atkP, easeOut(clamp(a.t / 0.6, 0, 1)));
+      if (!a.waved && a.t >= 0.35) {
         a.waved = true;
         boss.expr = 'smug';
         fx.shockwave(bg.x, bg.groundY - 20 * v.u, h.crowdPos().y - 30 * v.u, v.u);
       }
-      if (!a.impacted && a.t >= 0.6) {
+      if (!a.impacted && a.t >= 0.65) {
         a.impacted = true;
         const cp = h.crowdPos();
         h.state = a.res.state;
         const lost = a.res.crowdLost;
-        fx.flash('#EF4444', 0.6);
+        fx.flash('#EF4444', 0.75);
         fx.pain(1);
+        if (a.res.timedOut) fx.popup('タイムアップ！', v.cx, v.h * 0.36, 52 * v.u, '#FCA5A5', '#7F1D1D', 1.3);
         h.emitHud();
-        h.startTame('loss', 0.16, () => {
-          fx.addShake(30 * v.u);
+        h.startTame('loss', 0.2, () => {
+          fx.addShake(40 * v.u);
           fx.burstMen(cp.x, cp.y - 20 * v.u, clamp(lost, 6, 24), v.u, levelColor(s.wisdomLevel));
           fx.popup(`-${lost}`, cp.x, cp.y - 170 * v.u, 66 * v.u, '#F87171', '#7F1D1D', 1.3);
           h.kickBadge('down');
@@ -224,14 +278,41 @@ export class BossBattle {
     }
     if (a.t >= ACT_T) {
       this.act = null;
+      boss.attack = 0;
+      this.atkP = 0;
       if (a.res.outcome) {
         this.beginEnding(a.res.outcome);
       } else {
         h.phase = 'ask';
         h.stageT = 0;
+        this.startAsk();
         h.qIndex = a.res.state.gateIndex;
         h.emitHud();
       }
+    }
+  }
+
+  /** 正解時のスピード倍率演出 */
+  private speedFx(res: BossAnswerResult, crowdBefore: number, x: number): void {
+    const h = this.h;
+    const v = h.v;
+    const fx = h.fx;
+    const m = res.speedMult;
+    const txt = (+m.toFixed(2)).toString();
+    if (m > 1.001) {
+      this.speedT = 1.0;
+      this.speedMult = m;
+      const hot = m >= 1.1;
+      fx.popup(`⚡スピード ×${m.toFixed(2)}!!`, v.cx, v.h * 0.4, (hot ? 60 : 46) * v.u, '#FDE047', '#C2410C', 1.6);
+      fx.popup(`${crowdBefore} × ${txt} = ${res.rawDamage}!`, v.cx, v.h * 0.4 + 52 * v.u, 34 * v.u, '#FED7AA', '#7C2D12', 1.5);
+      const g = this.geom();
+      fx.pulseRing(x, g.groundY - 120 * v.u * g.scale, v.u, '#FB923C', 260);
+      fx.pulseRing(x, g.groundY - 120 * v.u * g.scale, v.u, '#FDE047', 180);
+      fx.confetti(v.cx, v.h * 0.45, hot ? 50 : 26, v.u);
+      fx.addShake(10 * v.u * (m - 1) * 5);
+    } else if (m < 0.999) {
+      this.slowT = 1.0;
+      this.speedMult = m;
     }
   }
 
@@ -300,7 +381,53 @@ export class BossBattle {
       ...this.pose,
       expr: this.pose.expr as BossExpr,
     });
+    this.drawAttack(ctx, bg);
+    this.drawSpeedFx(ctx);
     if (this.bubbleT > 0) this.drawBubble(ctx, bg.x, bg.head - 10 * h.v.u);
+  }
+
+  /** ask 中は残り時間で迫り、誤答／時間切れの反撃では最後まで到達する固有攻撃 */
+  private drawAttack(ctx: CanvasRenderingContext2D, bg: { x: number; groundY: number; scale: number }): void {
+    const h = this.h;
+    const kind = h.stageDef?.boss.visualKind;
+    if (!kind) return;
+    let p = 0;
+    if (h.phase === 'ask') p = this.attackProgress();
+    else if (h.phase === 'act' && this.act && !this.act.res.isCorrect && !this.act.impacted) p = this.atkP;
+    if (p <= 0) return;
+    drawBossAttack(ctx, h.v, kind, p, { x: bg.x, groundY: bg.groundY, scale: bg.scale, targetY: h.crowdPos().y }, h.time);
+  }
+
+  /** スピード倍率演出：スピード線（速答）／おそい…（遅答） */
+  private drawSpeedFx(ctx: CanvasRenderingContext2D): void {
+    const v = this.h.v;
+    if (this.speedT > 0) {
+      const a = clamp(this.speedT, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = a * 0.8;
+      ctx.strokeStyle = this.speedMult >= 1.1 ? '#FDE047' : '#FFFFFF';
+      ctx.lineCap = 'round';
+      const n = 22;
+      for (let i = 0; i < n; i++) {
+        const ang = (i / n) * Math.PI * 2 + i * 0.37;
+        const r0 = v.h * (0.32 + 0.1 * ((i * 7) % 3));
+        const r1 = r0 + v.h * (0.25 + 0.2 * ((i * 5) % 4) / 3) * (1.2 - a);
+        ctx.lineWidth = Math.max(2, 4 * v.u);
+        ctx.beginPath();
+        ctx.moveTo(v.cx + Math.cos(ang) * r0 * 1.1, v.h * 0.45 + Math.sin(ang) * r0);
+        ctx.lineTo(v.cx + Math.cos(ang) * r1 * 1.1, v.h * 0.45 + Math.sin(ang) * r1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (this.slowT > 0) {
+      const a = clamp(this.slowT * 1.5, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = a;
+      const jx = Math.sin(this.h.time * 60) * 3 * v.u;
+      outlinedText(ctx, `おそい… ×${this.speedMult.toFixed(2)}`, v.cx + jx, v.h * 0.4, 30 * v.u, '#CBD5E1', '#334155');
+      ctx.restore();
+    }
   }
 
   /** 踏ん張りの吹き出し */

@@ -3,7 +3,8 @@
 // ⚡ボーナスゲートだけは左右ともゴールド発光。
 import type { GateQuestion, Side } from '../core/types';
 import { getGateImage } from './assets';
-import { View, scaleAt, yAt, halfWAt, outlinedText, fitSize, clamp, sparkle } from './view';
+import { wrapChoice } from '../core/textWrap';
+import { View, FONT, scaleAt, roundRect, yAt, halfWAt, outlinedText, fitSize, clamp, sparkle } from './view';
 
 export const PASS_FADE = 0.3; // 通過後にゲートが消えるまでの秒数
 
@@ -20,6 +21,8 @@ export interface GateDrawOpts {
   bonus: boolean;
   /** 次に来る遠いゲート（小さく薄く表示し、報酬リボンは出さない） */
   far?: boolean;
+  /** 選択肢文字の不透明度 0〜1（アクティブになった瞬間にフワッと出す）。省略時 1 */
+  textAlpha?: number;
 }
 
 export const GATE_LEFT = '#0EA5E9';
@@ -204,11 +207,51 @@ export function drawGate(
     const bx = p.side === 'left' ? p.x0 + fr : p.x1 - fr - 24 * k;
     banner(ctx, bx, top - 10 * k, k, p.side === 'left' ? '#1D6FD6' : '#C2410C', time, p.side === 'left' ? 0 : 2);
     // 選択肢（大きく・高コントラスト）
-    const size = fitSize(ctx, p.text, panelW * 0.78, Math.min(ph * 0.46, 96 * v.u * s));
-    outlinedText(ctx, p.text, (ax0 + ax1) / 2, top + ph * 0.56, size, '#FFFFFF', 'rgba(8,15,35,0.92)');
+    drawChoiceText(ctx, p.text, (ax0 + ax1) / 2, top + ph * 0.56, panelW * 0.78, Math.min(ph * 0.46, 96 * v.u * s), v.u * s, opts, baseAlpha);
   }
 
   drawReward(ctx, v, opts, k, hw, top, ph, bottom, time);
+  ctx.restore();
+}
+
+/**
+ * 選択肢文字。5 文字以上は 2 行に折り返し、文字の後ろに暗い半透明の角丸帯を敷く。
+ * 奥の 2 問目ゲート（far）は石門のシルエットだけで文字は描かない。
+ */
+function drawChoiceText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  cx: number,
+  cy: number,
+  maxW: number,
+  maxSize: number,
+  k: number,
+  opts: GateDrawOpts,
+  baseAlpha: number,
+): void {
+  if (opts.far) return;
+  const fade = clamp(opts.textAlpha ?? 1, 0, 1);
+  if (fade <= 0.01) return;
+  const lines = wrapChoice(text);
+  const two = lines.length > 1;
+  const longest = lines.reduce((a, b) => (b.length > a.length ? b : a), '');
+  // 2 行でも大きく：1 行ぶんの高さを少しだけ絞って 2 行ぶん確保
+  const size = fitSize(ctx, longest, maxW, maxSize * (two ? 0.78 : 1));
+  const lh = size * 1.08;
+  const totalH = lh * lines.length;
+  ctx.font = `900 ${size}px ${FONT}`;
+  let tw = 0;
+  for (const l of lines) tw = Math.max(tw, ctx.measureText(l).width);
+  const padX = size * 0.4;
+  const padY = size * 0.18;
+  ctx.save();
+  ctx.globalAlpha = baseAlpha * fade;
+  ctx.fillStyle = 'rgba(8,15,35,0.42)';
+  roundRect(ctx, cx - tw / 2 - padX, cy - totalH / 2 - padY, tw + padX * 2, totalH + padY * 2, Math.max(4 * k, size * 0.3));
+  ctx.fill();
+  lines.forEach((l, i) => {
+    outlinedText(ctx, l, cx, cy - totalH / 2 + lh * (i + 0.5), size, '#FFFFFF', 'rgba(8,15,35,0.92)');
+  });
   ctx.restore();
 }
 
@@ -322,8 +365,7 @@ function drawSpriteGate(
       ctx.globalAlpha = baseAlpha;
     }
     // 選択肢（ポータル内側に大きく・高コントラスト）
-    const size = fitSize(ctx, p.text, pw * 1.5, Math.min(ph * 0.55, 96 * v.u * s));
-    outlinedText(ctx, p.text, pcx, pcy, size, '#FFFFFF', 'rgba(8,15,35,0.92)');
+    drawChoiceText(ctx, p.text, pcx, pcy, pw * 1.5, Math.min(ph * 0.55, 96 * v.u * s), v.u * s, opts, baseAlpha);
   }
   drawReward(ctx, v, opts, k, hw, top, dh, bottom, 0);
 }

@@ -1,0 +1,235 @@
+// ボス戦の「迫りくる固有攻撃」演出（Canvas 2D ベクター・軽量）。
+// 進行度 p（0→1）に応じて、ボス側（奥）から群衆側（手前）へジワジワ迫る。ボス描画の手前に重ねて描く。
+import type { BossVisualKind } from '../../core/types';
+import type { View } from '../view';
+import { clamp, lerp, star5 } from '../view';
+
+export interface AttackGeom {
+  x: number;
+  groundY: number;
+  scale: number;
+  /** 迫る先（群衆の頭上あたり）の y */
+  targetY: number;
+}
+
+/** 攻撃の進行度 p(0..1) に応じた描画。p<=0 なら何もしない */
+export function drawBossAttack(ctx: CanvasRenderingContext2D, v: View, kind: BossVisualKind, p: number, g: AttackGeom, time: number): void {
+  if (p <= 0.01) return;
+  const u = v.u;
+  const s = g.scale;
+  const e = Math.pow(clamp(p, 0, 1), 1.5);
+  const sx = g.x;
+  const sy = g.groundY - 170 * u * s;
+  const ey = g.targetY - 30 * u;
+  const y = lerp(sy, ey, e);
+  const k = (0.3 + 1.5 * e) * u; // 手前ほど大きく
+  ctx.save();
+  ctx.globalAlpha = clamp(0.35 + p * 1.2, 0, 1);
+  switch (kind) {
+    case 'student':
+      drawBook(ctx, v, g, sx, y, k, e, time);
+      break;
+    case 'baron':
+      drawStomp(ctx, v, g, e, time);
+      break;
+    case 'duchess':
+      drawWindBlades(ctx, sx, sy, y, k, e, time);
+      break;
+    case 'prince':
+      drawSlashWaves(ctx, v, sx, sy, y, k, e, time);
+      break;
+    case 'king':
+      drawThunder(ctx, v, g, sx, y, k, e, time);
+      break;
+  }
+  ctx.restore();
+}
+
+/** student: 集中オーラ＋回転しながら迫る分厚い本 */
+function drawBook(ctx: CanvasRenderingContext2D, v: View, g: AttackGeom, x: number, y: number, k: number, e: number, t: number): void {
+  const u = v.u;
+  const hx = g.x;
+  const hy = g.groundY - 250 * u * g.scale;
+  // 集中線オーラ（ボス頭まわり）
+  ctx.strokeStyle = 'rgba(250,204,21,0.8)';
+  ctx.lineWidth = Math.max(2, 3 * u);
+  ctx.lineCap = 'round';
+  const n = 14;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + t * 1.2;
+    const r0 = (70 + 18 * Math.sin(t * 9 + i)) * u * g.scale;
+    const r1 = r0 + (50 + 90 * e) * u * g.scale;
+    ctx.beginPath();
+    ctx.moveTo(hx + Math.cos(a) * r0, hy + Math.sin(a) * r0);
+    ctx.lineTo(hx + Math.cos(a) * r1, hy + Math.sin(a) * r1);
+    ctx.stroke();
+  }
+  // 本
+  const w = 110 * k;
+  const h = 78 * k;
+  ctx.save();
+  ctx.translate(x + Math.sin(t * 3) * 6 * u * e, y);
+  ctx.rotate(t * 7 + e * 6);
+  ctx.fillStyle = '#7C2D12';
+  ctx.strokeStyle = '#1E293B';
+  ctx.lineWidth = Math.max(2, 4 * k);
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.rect(-w / 2, -h / 2, w, h);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#FEF3C7';
+  ctx.fillRect(-w / 2 + w * 0.08, -h / 2 + h * 0.12, w * 0.84, h * 0.76);
+  ctx.fillStyle = '#B45309';
+  ctx.fillRect(-w / 2, -h / 2, w * 0.1, h);
+  ctx.strokeStyle = '#B45309';
+  ctx.lineWidth = Math.max(1, 2 * k);
+  for (let i = 0; i < 3; i++) {
+    const ly = -h * 0.25 + i * h * 0.25;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.28, ly);
+    ctx.lineTo(w * 0.34, ly);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** baron: ズンズン近づく土煙＋体当たりオーラ（前傾はボス側の lunge で表現） */
+function drawStomp(ctx: CanvasRenderingContext2D, v: View, g: AttackGeom, e: number, t: number): void {
+  const u = v.u;
+  const gy = g.groundY;
+  const reach = lerp(0, Math.max(0, g.targetY - gy) * 0.9, e);
+  // 足元から手前へ広がる土煙
+  for (let i = 0; i < 7; i++) {
+    const f = (t * 1.6 + i / 7) % 1;
+    const side = i % 2 ? 1 : -1;
+    const px = g.x + side * (30 + f * 110 + i * 8) * u * g.scale;
+    const py = gy + reach * (0.2 + 0.8 * f) * 0.6 + (Math.sin(t * 10 + i) * 3 * u);
+    const r = (18 + 40 * f) * u * (0.6 + 0.8 * e);
+    ctx.fillStyle = `rgba(214,200,170,${0.6 * (1 - f)})`;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // 体当たりの赤いオーラ（足元の楕円＋中央の衝撃アーク）
+  ctx.strokeStyle = 'rgba(239,68,68,0.85)';
+  ctx.lineWidth = Math.max(3, 8 * u * (0.5 + e));
+  for (let i = 0; i < 3; i++) {
+    const f = (e * 1.4 + i * 0.22) % 1;
+    const r = (60 + 240 * f) * u * (0.5 + e);
+    ctx.globalAlpha *= 0.5 + 0.5 * (1 - f);
+    ctx.beginPath();
+    ctx.ellipse(g.x, gy - 10 * u + reach * f * 0.5, r, r * 0.25, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
+/** duchess: 金扇子から膨らむ風の刃 */
+function drawWindBlades(ctx: CanvasRenderingContext2D, x0: number, y0: number, y: number, k: number, e: number, t: number): void {
+  // 扇子（ボス側に小さく）
+  ctx.save();
+  ctx.translate(x0 + 70 * k * 0.4, y0 - 20 * k * 0.4);
+  ctx.rotate(-0.4 + Math.sin(t * 8) * 0.15);
+  ctx.fillStyle = '#FBBF24';
+  ctx.strokeStyle = '#92400E';
+  ctx.lineWidth = Math.max(1.5, 3 * k * 0.5);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.arc(0, 0, 50 * k * 0.6, -Math.PI * 0.95, -Math.PI * 0.05);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  // 風の刃（三日月）を複数、時間差で
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const f = clamp(e * 1.15 - i * 0.12, 0, 1);
+    if (f <= 0) continue;
+    const by = lerp(y0, y, f);
+    const R = (40 + 190 * f) * (k / (0.3 + 1.5 * e || 1)) * 0.9;
+    ctx.strokeStyle = i % 2 ? 'rgba(167,243,208,0.9)' : 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = Math.max(2, 14 * k * (1 - f * 0.4));
+    ctx.beginPath();
+    ctx.ellipse(x0 + Math.sin(t * 6 + i) * 6, by, R, R * 0.28, 0, Math.PI * 1.08, Math.PI * 1.92);
+    ctx.stroke();
+  }
+}
+
+/** prince: 銀剣から伸びる斬撃波 */
+function drawSlashWaves(ctx: CanvasRenderingContext2D, v: View, x0: number, y0: number, y: number, k: number, e: number, t: number): void {
+  const u = v.u;
+  // 銀剣（ボス前で斜めに光る）
+  ctx.save();
+  ctx.translate(x0 - 60 * u * 0.6, y0 - 10 * u);
+  ctx.rotate(-0.9 + Math.sin(t * 10) * 0.08);
+  ctx.fillStyle = '#E2E8F0';
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = Math.max(1.5, 2.5 * u);
+  ctx.beginPath();
+  ctx.moveTo(-4 * u, 0);
+  ctx.lineTo(0, -90 * u);
+  ctx.lineTo(4 * u, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  // 斜めの斬撃波
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 2; i++) {
+    const f = clamp(e * 1.2 - i * 0.2, 0, 1);
+    if (f <= 0) continue;
+    const by = lerp(y0, y, f);
+    const w = (60 + 230 * f) * u;
+    const sgn = i ? -1 : 1;
+    ctx.strokeStyle = 'rgba(186,230,253,0.95)';
+    ctx.lineWidth = Math.max(3, 16 * k * (1 - f * 0.5));
+    ctx.beginPath();
+    ctx.moveTo(x0 - w * sgn, by - w * 0.35);
+    ctx.quadraticCurveTo(x0, by + w * 0.12, x0 + w * sgn, by + w * 0.45);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+    ctx.lineWidth = Math.max(1.5, 5 * k);
+    ctx.stroke();
+  }
+}
+
+/** king: 頭上〜前方から迫る黄金の雷撃オーラ */
+function drawThunder(ctx: CanvasRenderingContext2D, v: View, g: AttackGeom, x: number, y: number, k: number, e: number, t: number): void {
+  const u = v.u;
+  const topY = g.groundY - 380 * u * g.scale;
+  // 黄金のオーラ（頭上から広がる光）
+  const rg = ctx.createRadialGradient(x, topY, 10 * u, x, topY, (120 + 260 * e) * u);
+  rg.addColorStop(0, 'rgba(253,224,71,0.85)');
+  rg.addColorStop(1, 'rgba(253,224,71,0)');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.arc(x, topY, (120 + 260 * e) * u, 0, Math.PI * 2);
+  ctx.fill();
+  // ジグザグ稲妻（毎フレーム少し揺らす）
+  const seg = 9;
+  const bolts = e > 0.6 ? 3 : 2;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  for (let b = 0; b < bolts; b++) {
+    const bx = x + (b - (bolts - 1) / 2) * 60 * u * (0.4 + e);
+    const endY = lerp(topY, y + 40 * u, 0.4 + 0.6 * e);
+    ctx.beginPath();
+    ctx.moveTo(bx, topY);
+    for (let i = 1; i <= seg; i++) {
+      const f = i / seg;
+      const jx = Math.sin(t * 40 + i * 2.3 + b * 5) * 26 * u * (0.5 + e);
+      ctx.lineTo(bx + jx * (i < seg ? 1 : 0.4), lerp(topY, endY, f));
+    }
+    ctx.strokeStyle = 'rgba(250,204,21,0.9)';
+    ctx.lineWidth = Math.max(3, 14 * k);
+    ctx.stroke();
+    ctx.strokeStyle = '#FFFBEB';
+    ctx.lineWidth = Math.max(1.5, 5 * k);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#FFFBEB';
+  for (let i = 0; i < 4; i++) {
+    const a = t * 3 + i * 1.6;
+    star5(ctx, x + Math.cos(a) * 110 * u * (0.5 + e), topY + Math.sin(a * 1.3) * 50 * u, (6 + 8 * e) * u);
+  }
+}

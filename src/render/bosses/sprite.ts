@@ -3,6 +3,7 @@
 import type { View } from '../view';
 import { clamp, sparkle, star5 } from '../view';
 import type { BossDraw } from './common';
+import { getBossAttackImage } from '../assets';
 
 let scratch: HTMLCanvasElement | null = null;
 
@@ -27,13 +28,17 @@ function drawTinted(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: num
   ctx.globalAlpha /= alpha;
 }
 
-export function drawBossSprite(ctx: CanvasRenderingContext2D, v: View, b: BossDraw, img: HTMLImageElement): void {
+export function drawBossSprite(ctx: CanvasRenderingContext2D, v: View, b: BossDraw, baseImg: HTMLImageElement): void {
+  let img = baseImg;
   if (b.appear <= 0) return;
   const t = b.time;
   const H = 330 * v.u * b.scale * (b.kind === 'king' ? 1.06 : 1);
   const S = H * 1.1; // 立ち絵 1 枚の描画サイズ（キャラは画像の高さの約 9 割）
   const running = b.flee > 0;
   const hurting = b.expr === 'hurt' || b.recoil > 0.05;
+  // 攻撃モーション絵（未読込なら通常立ち絵のまま）
+  const atkImg = b.attack > 0 ? getBossAttackImage(b.kind) : null;
+  if (atkImg) img = atkImg;
   const appearE = 1 - Math.pow(1 - clamp(b.appear, 0, 1), 3);
   const fleeX = running ? b.fleeDir * Math.pow(b.flee, 1.7) * (v.w * 0.95 + H * 0.6) : 0;
   const hop = running ? Math.abs(Math.sin(t * 20)) * 0.06 * H : 0;

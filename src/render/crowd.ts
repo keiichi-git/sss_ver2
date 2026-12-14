@@ -4,7 +4,9 @@ import { getMobImage, getLeaderImage } from './assets';
 import { View, roundRect, outlinedText, FONT, sparkle } from './view';
 
 export const MAX_DRAWN = 110;
-const LEADER_SCALE = 1.28; // リーダーは通常の群衆より大きい
+const LEADER_SCALE = 1.35; // リーダー（勇者）は通常の群衆より大きい（少人数でも主役に見える）
+const LEADER_FRONT = 0.55; // 群衆の中心より前（画面下側）へ出す量（sz 比）
+const LEADER_FOOT = 0.96; // 勇者スプライト（320px）の足元 y 比率
 const GOLDEN = 2.39996323;
 
 interface Slot {
@@ -68,6 +70,8 @@ export interface CrowdOpts {
   glow?: number;
   /** 色味を落とす（全滅演出用）0〜1 */
   fade?: number;
+  /** ダッシュ中（前傾＋小刻みバウンス） */
+  dash?: boolean;
 }
 
 const OUTLINE = '#1E293B';
@@ -139,26 +143,30 @@ function drawLeader(
   sz: number,
   time: number,
   runSpeed: number,
+  dash = false,
 ): void {
   const act = Math.min(1, runSpeed + 0.15);
-  const ph = time * 12 * runSpeed + 0.9;
+  const ph = time * (dash ? 22 : 13) * runSpeed + 0.9;
   const sn = Math.sin(ph);
-  const hop = Math.abs(sn) * 0.22 * act;
-  const tilt = sn * 0.07 * Math.min(1, runSpeed + 0.2);
+  const hop = Math.abs(sn) * (dash ? 0.2 : 0.26) * act;
+  const tilt = sn * 0.07 * Math.min(1, runSpeed + 0.2) + (dash ? 0.16 : 0);
   const step = sn * 0.16;
   const L = sz * LEADER_SCALE;
   const img = getLeaderImage();
   // 落ち影
-  ctx.fillStyle = 'rgba(15,23,42,0.3)';
+  const shK = 1 - Math.min(0.3, hop * 0.6); // 跳ねている間は影が小さく薄く
+  ctx.fillStyle = `rgba(15,23,42,${0.34 * shK})`;
   ctx.beginPath();
-  ctx.ellipse(x + L * 0.5, y + L * 0.06, L * 0.7, L * 0.24, 0, 0, Math.PI * 2);
+  ctx.ellipse(x + L * 0.35, y + L * 0.05, L * 0.75 * shK, L * 0.24 * shK, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.save();
   if (img) {
     const h = L * SPR_H;
     ctx.translate(x, y - hop * L);
     ctx.rotate(tilt);
-    ctx.drawImage(img, -h / 2, -h * SPR_FOOT, h, h);
+    const sq = 1 + (hop * 0.12 - 0.015);
+    ctx.scale(1 / sq, sq); // 空中でスッと伸び、着地でむぎゅっと縮む
+    ctx.drawImage(img, -h / 2, -h * LEADER_FOOT, h, h);
     ctx.restore();
     return;
   }
@@ -403,15 +411,15 @@ export function drawCrowd(
     ctx.globalAlpha = 1;
   }
 
-  // 先頭リーダー: 通常の群衆の最も奥（中央）に 1 人。最奥なので群衆より先に描く
-  let topOy = 0;
-  for (const s of SLOTS) {
-    if (s.idx < m) {
-      topOy = s.oy;
-      break;
-    }
+  const dash = !!opts.dash && runSpeed > 0.2;
+  // ダッシュ中は群衆全体を前傾・小刻みバウンスさせる
+  const crowdBob = dash ? Math.abs(Math.sin(time * 26)) * sz * 0.16 : 0;
+  if (dash) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(0.07);
+    ctx.translate(-x, -y - crowdBob);
   }
-  drawLeader(ctx, x, y + topOy * sp - (m > 0 ? sz * 0.55 : 0), sz, time, runSpeed);
 
   const sprite = getMobImage(lv);
   if (sprite) {
@@ -544,6 +552,9 @@ export function drawCrowd(
     ctx.restore();
   }
   }
+  if (dash) ctx.restore();
+  // 先頭リーダー（勇者）: 群衆より手前（最後に描く）・中心より少し前に出して主役にする
+  drawLeader(ctx, x, y + sz * LEADER_FRONT, sz, time, runSpeed, dash);
   if ((opts.fade ?? 0) > 0) {
     ctx.fillStyle = `rgba(15,23,42,${0.4 * (opts.fade ?? 0)})`;
     ctx.beginPath();

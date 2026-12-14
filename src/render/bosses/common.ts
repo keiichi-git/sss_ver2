@@ -18,6 +18,7 @@ export interface BossDraw {
   reform: number; // 0〜1 改心（王冠ポロリ・白旗）
   appear: number; // 0〜1 登場（1 で完全表示）
   brace: number; // 0〜1 踏ん張り（グッと身構える）
+  attack: number; // 0〜1 攻撃モーション絵（boss-*-atk.webp）の表示度。>0 で差し替え
 }
 
 export const DEFAULT_BOSS_DRAW: Omit<BossDraw, 'kind' | 'x' | 'groundY' | 'scale' | 'time'> = {
@@ -30,6 +31,7 @@ export const DEFAULT_BOSS_DRAW: Omit<BossDraw, 'kind' | 'x' | 'groundY' | 'scale
   reform: 0,
   appear: 1,
   brace: 0,
+  attack: 0,
 };
 
 export const OUT = '#1E293B';
