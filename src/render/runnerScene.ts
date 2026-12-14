@@ -7,6 +7,8 @@ import {
   type StageDef,
   type WisdomLevel,
 } from '../core/types';
+import { followAxis } from '../core/dragControl';
+import { FOLLOW_RATE, FOLLOW_MAX_SPEED } from '../data/controls';
 import { answerGate, gateRewardLabel, multiplierText, DASH_SPEED } from '../core/game';
 import { genreLabel } from '../data/genres';
 import { hasSelection } from '../core/genreSel';
@@ -424,7 +426,7 @@ export class RunnerScene implements BattleHost {
 
     if (this.phase === 'run' || this.phase === 'approach') {
       const target = clamp(this.input.axis, -1, 1);
-      this.crowdX += (target - this.crowdX) * (1 - Math.exp(-12 * dt));
+      this.crowdX = followAxis(this.crowdX, target, dt, FOLLOW_RATE, FOLLOW_MAX_SPEED);
     } else {
       this.crowdX += (0 - this.crowdX) * (1 - Math.exp(-5 * dt));
     }
