@@ -7,7 +7,7 @@ import {
   type StageDef,
   type WisdomLevel,
 } from '../core/types';
-import { answerGate, gateRewardLabel, multiplierText } from '../core/game';
+import { answerGate, gateRewardLabel, multiplierText, DASH_SPEED } from '../core/game';
 import { genreLabel } from '../data/genres';
 import { hasSelection } from '../core/genreSel';
 import type { InputSource } from '../input/input';
@@ -41,6 +41,8 @@ export class RunnerScene implements BattleHost {
   stageT = 0;
   time = 0;
   private travel = 0;
+  private dashMix = 0; // ダッシュ演出の強さ 0〜1（スムージング）
+  private activeFade = 1; // 今のゲートの選択肢文字のフェードイン 0〜1
   private crowdX = 0;
   private countDisp = 0;
   pop = 0;
@@ -108,6 +110,9 @@ export class RunnerScene implements BattleHost {
     this.stageT = 0;
     this.time = 0;
     this.travel = 0;
+    this.dashMix = 0;
+    this.activeFade = 1;
+    this.input.consumeDashLatch();
     this.crowdX = 0;
     this.countDisp = state.crowd;
     this.pop = 0;
@@ -145,6 +150,11 @@ export class RunnerScene implements BattleHost {
     this.time = 0;
     this.crowdX = 0;
     this.emitHud();
+  }
+
+  /** ⏩ボタンを出してよいか（道中の走行中のみ） */
+  canDash(): boolean {
+    return this.phase === 'run';
   }
 
   /** HUD の 2 択ボタン／キーボードからのボス戦の選択 */
@@ -241,6 +251,7 @@ export class RunnerScene implements BattleHost {
       boss,
       bossChoiceEnabled: this.phase === 'ask',
       bossLine: this.hudLine,
+      bossTimer: this.hudPhase === 'bossBattle' ? this.battle.bossTimer() : null,
     };
     const sig = JSON.stringify(info);
     if (sig === this.hudSig) return;
@@ -255,8 +266,11 @@ export class RunnerScene implements BattleHost {
     if (!s) return;
     const idx = s.gateIndex;
     const side: Side = this.crowdX < 0 ? 'left' : 'right';
-    const res = answerGate(s, side);
+    const dashed = this.phase === 'run' && this.input.dash;
+    this.input.consumeDashLatch(); // 上フリックのダッシュは「次のゲートを通過するまで」
+    const res = answerGate(s, side, { dashed });
     this.state = res.state;
+    this.activeFade = 0;
     this.passes.set(idx, { side, correct: res.isCorrect, t: 0 });
     const v = this.v;
     const cp = this.crowdPos();
@@ -280,6 +294,10 @@ export class RunnerScene implements BattleHost {
           this.fx.popup(`+${Math.abs(res.delta)}!`, cp.x, cp.y - 170 * v.u, 52 * v.u, '#34D399', '#065F46');
           this.fx.confetti(cp.x, cp.y - 60 * v.u, 22, v.u);
         }
+        if (res.dashed && res.dashBonus > 0) {
+          this.fx.popup(`⚡ダッシュ +${res.dashBonus}!`, cp.x, cp.y - 118 * v.u, 40 * v.u, '#FDE047', '#B45309', 1.3);
+          this.fx.twinkles(cp.x, cp.y - 60 * v.u, 8, 160 * v.u, v.u);
+        }
       } else {
         this.fx.flash('#EF4444', 0.6);
         this.kickBadge('down');
@@ -288,6 +306,11 @@ export class RunnerScene implements BattleHost {
           this.fx.popup(res.bonusLabel, cp.x, cp.y - 170 * v.u, 70 * v.u, '#F87171', '#7F1D1D', 1.5);
           this.fx.burstMen(cp.x, cp.y - 20 * v.u, 20, v.u, levelColor(s.wisdomLevel));
           this.fx.addShake(30 * v.u);
+          if (res.dashed) this.fx.popup('💥早とちり!', cp.x, cp.y - 118 * v.u, 38 * v.u, '#FCA5A5', '#7F1D1D', 1.3);
+        } else if (res.dashed) {
+          this.fx.popup(`💥早とちり -${Math.abs(res.delta)}!`, cp.x, cp.y - 170 * v.u, 52 * v.u, '#F87171', '#7F1D1D', 1.4);
+          this.fx.burstMen(cp.x, cp.y - 20 * v.u, clamp(Math.abs(res.delta) + 2, 5, 16), v.u, levelColor(s.wisdomLevel));
+          this.fx.addShake(26 * v.u);
         } else {
           this.fx.popup(`-${Math.abs(res.delta)}`, cp.x, cp.y - 170 * v.u, 56 * v.u, '#F87171', '#7F1D1D');
           this.fx.burstMen(cp.x, cp.y - 20 * v.u, clamp(Math.abs(res.delta) + 2, 5, 14), v.u, levelColor(s.wisdomLevel));
@@ -380,6 +403,11 @@ export class RunnerScene implements BattleHost {
       this.crowdX += (0 - this.crowdX) * (1 - Math.exp(-5 * dt));
     }
     const ramp = clamp(this.time / 0.8, 0.3, 1);
+    // ダッシュ（道中の走行中だけ有効。ボス戦移行以降は無効）
+    const dashing = this.phase === 'run' && this.input.dash;
+    if (this.phase !== 'run') this.input.consumeDashLatch();
+    this.dashMix = clamp(this.dashMix + (dashing ? 1 : -1) * dt * 8, 0, 1);
+    this.activeFade = Math.min(1, this.activeFade + dt * 2.5);
 
     this.battle.update(dt);
     switch (this.phase) {
@@ -396,8 +424,8 @@ export class RunnerScene implements BattleHost {
         );
         break;
       case 'run':
-        this.travel += SPEED * ramp * dt;
-        this.dustAcc += dt * 9;
+        this.travel += SPEED * ramp * (1 + (DASH_SPEED - 1) * this.dashMix) * dt;
+        this.dustAcc += dt * (9 + 12 * this.dashMix);
         while (this.dustAcc >= 1) {
           this.dustAcc -= 1;
           const cp = this.crowdPos();
@@ -493,6 +521,30 @@ export class RunnerScene implements BattleHost {
     ctx.restore();
   }
 
+  /** 画面の両端に流れるスピード線 */
+  private drawSpeedLines(ctx: CanvasRenderingContext2D, v: View): void {
+    const a = this.dashMix;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#FFFFFF';
+    const n = 14;
+    for (let i = 0; i < n; i++) {
+      const side = i % 2 ? 1 : -1;
+      const f = (this.time * 2.6 + i * 0.37) % 1; // 奥→手前へ流れる
+      const lane = 0.02 + ((i * 53) % 17) / 17 * 0.14; // 端からの距離（幅比）
+      const x = side < 0 ? v.w * lane : v.w * (1 - lane);
+      const y0 = v.h * (0.12 + f * 0.9);
+      const len = v.h * (0.05 + 0.12 * f);
+      ctx.globalAlpha = a * 0.5 * Math.sin(f * Math.PI);
+      ctx.lineWidth = (2 + 3 * f) * v.u;
+      ctx.beginPath();
+      ctx.moveTo(x - side * f * 10 * v.u, y0);
+      ctx.lineTo(x - side * f * 10 * v.u, y0 + len);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   private renderWorld(ctx: CanvasRenderingContext2D, v: View, s: GameState): void {
     const bd = this.bossZ() - this.travel;
     // ボス城門
@@ -512,6 +564,7 @@ export class RunnerScene implements BattleHost {
         reward: gateRewardLabel(q, j, s.weakness),
         bonus: q.difficulty === 'hard',
         far: j > s.gateIndex,
+        textAlpha: j === s.gateIndex ? this.activeFade : 1,
       });
     }
     // 群衆
@@ -524,6 +577,7 @@ export class RunnerScene implements BattleHost {
       drawCrowd(ctx, v, cp.x, cp.y, cp.scale, shown, this.time, speed, level, {
         glow: this.levelGlow,
         fade: this.phase === 'ending' && !this.battle.winning ? 1 : 0,
+        dash: this.dashMix > 0.5,
       });
       if (this.countDisp > 0.5) {
         this.drawBadgeFx(ctx, cp, shown, level);
@@ -532,6 +586,7 @@ export class RunnerScene implements BattleHost {
     if (this.phase === 'opening') {
       this.opening.draw(ctx, v, this.time, Math.round(this.countDisp), s.wisdomLevel);
     }
+    if (this.dashMix > 0.02) this.drawSpeedLines(ctx, v);
     this.fx.drawParticles(ctx);
     this.fx.drawPopups(ctx);
   }

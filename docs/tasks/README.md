@@ -17,7 +17,7 @@ Claude Code に次のように伝えるだけで、順番に実装を進めら�
 - [x] **ステップ 1.9**：[step01.9-visual-assets.md](step01.9-visual-assets.md) — 専用イラスト素材（背景＆ボス5体 WebP）組み込み ＆ 構図（壁縞模様解消・文字収まり）・群衆存在感仕上げ
 - [x] **ステップ 1.10**：[step01.10-crowd-gate-assets.md](step01.10-crowd-gate-assets.md) — 群衆（Lv1〜4）＆ 石造りアーチ門（青・オレンジ・金）専用スプライト組み込み
 - [x] **ステップ 1.11**：[step01.11-slots-leader-fun.md](step01.11-slots-leader-fun.md) — 5枠セーブ・先頭リーダー＆名前呼び・集中モード・お遊び分野（ネットミーム／雑学＋解説リンク）・人数バッジ足元配置
-- [ ] **ステップ 1.12**：[step01.12-hero-boss-action.md](step01.12-hero-boss-action.md) — 勇者リーダー＆ボス攻撃モーション5種・ボス戦5秒制限＆スピード倍率（1.2〜0.8倍）・道中ダッシュ・選択肢2行折り返し
+- [x] **ステップ 1.12**：[step01.12-hero-boss-action.md](step01.12-hero-boss-action.md) — 勇者リーダー＆ボス攻撃モーション5種・ボス戦5秒制限＆スピード倍率（1.2〜0.8倍）・道中ダッシュ・選択肢2行折り返し
 
 ---
 

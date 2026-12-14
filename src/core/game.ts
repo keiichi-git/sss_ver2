@@ -26,6 +26,24 @@ const BOSS_LOSS_RATE = 0.3;
 export const BOSS_SINGLE_HIT_CAP_RATIO = 0.5;
 const CLASH_MIN_LOSS = 3;
 
+/** ボス戦 1 問あたりの制限時間（秒）。通常ゲート間隔と同じ約 5 秒テンポ */
+export const BOSS_TIME_LIMIT = 5.0;
+/** 回答スピード倍率の範囲（残り時間が多いほど速答＝高倍率） */
+export const BOSS_SPEED_MAX = 1.2;
+export const BOSS_SPEED_MIN = 0.8;
+/** 道中ダッシュ（早送り）の速度倍率と報酬／ペナルティ */
+export const DASH_SPEED = 2.8;
+export const DASH_BONUS = 5;
+export const DASH_BONUS_WEAK = 10;
+const DASH_MISS_LOSS = 12;
+
+/** 残り時間 → 回答スピード倍率（0.80〜1.20・0.05 刻み）。残り満タンで 1.20、半分で 1.00、0 で 0.80 */
+export function bossSpeedMultiplier(remainingSec: number, limitSec: number = BOSS_TIME_LIMIT): number {
+  const r = Math.min(1, Math.max(0, limitSec > 0 ? remainingSec / limitSec : 0));
+  const m = BOSS_SPEED_MIN + (BOSS_SPEED_MAX - BOSS_SPEED_MIN) * r;
+  return Math.round(m * 20) / 20;
+}
+
 export function createGame(
   course: CourseId,
   questions: GateQuestion[],
@@ -121,7 +139,8 @@ function makeRecord(q: GateQuestion, side: Side): GateRecord {
   };
 }
 
-export function answerGate(state: GameState, side: Side): GateResult {
+export function answerGate(state: GameState, side: Side, opts: { dashed?: boolean } = {}): GateResult {
+  const dashed = !!opts.dashed;
   const q = state.questions[state.gateIndex];
   if (state.phase !== 'running' || !q) {
     return {
@@ -133,6 +152,8 @@ export function answerGate(state: GameState, side: Side): GateResult {
       leveledUp: false,
       multiplier: null,
       bonusLabel: null,
+      dashed,
+      dashBonus: 0,
     };
   }
   const isCorrect = side === q.correctSide;
@@ -144,6 +165,7 @@ export function answerGate(state: GameState, side: Side): GateResult {
   const mult = bonus ? bonusMultiplier(state.weakness) : null;
   const mText = multiplierText(state.weakness);
   let bonusLabel: string | null = null;
+  let dashBonus = 0;
 
   if (isCorrect) {
     combo += 1;
@@ -151,15 +173,28 @@ export function answerGate(state: GameState, side: Side): GateResult {
       crowd = Math.min(CROWD_CAP, mult === 2 ? crowd * 2 : Math.round(crowd * (mult as number)));
       multiplied = true;
       bonusLabel = `×${mText}!!`;
+      if (dashed) {
+        const before = crowd;
+        crowd = Math.min(CROWD_CAP, crowd + DASH_BONUS_WEAK);
+        dashBonus = crowd - before;
+      }
     } else {
       comboBonus = calcComboBonus(combo);
       crowd = Math.min(CROWD_CAP, crowd + GATE_BASE_GAIN + comboBonus);
+      if (dashed) {
+        const before = crowd;
+        crowd = Math.min(CROWD_CAP, crowd + DASH_BONUS);
+        dashBonus = crowd - before;
+      }
     }
   } else {
     combo = 0;
     if (bonus) {
       crowd = Math.floor(crowd / (mult as number));
       bonusLabel = `÷${mText}...`;
+    } else if (dashed) {
+      crowd -= DASH_MISS_LOSS; // 早とちりペナルティ
+      dashBonus = -(DASH_MISS_LOSS - GATE_MISS_LOSS);
     } else {
       crowd -= GATE_MISS_LOSS;
     }
@@ -199,16 +234,32 @@ export function answerGate(state: GameState, side: Side): GateResult {
     leveledUp: wisdomLevel > state.wisdomLevel,
     multiplier: mult,
     bonusLabel,
+    dashed,
+    dashBonus,
   };
 }
 
 /** ボス知恵比べ 1 問。phase==='bossBattle' のときのみ作用する。 */
-export function answerBossQuestion(state: GameState, side: Side): BossAnswerResult {
+export function answerBossQuestion(state: GameState, side: Side | 'timeout', remainingSec?: number): BossAnswerResult {
   const q = state.questions[state.gateIndex];
   if (state.phase !== 'bossBattle' || !q) {
-    return { state, isCorrect: false, damage: 0, crowdLost: 0, capped: false, leveledUp: false, outcome: null };
+    return {
+      state,
+      isCorrect: false,
+      damage: 0,
+      crowdLost: 0,
+      capped: false,
+      leveledUp: false,
+      outcome: null,
+      speedMult: 1,
+      rawDamage: 0,
+      timedOut: false,
+    };
   }
-  const isCorrect = side === q.correctSide;
+  const timedOut = side === 'timeout';
+  const isCorrect = !timedOut && side === q.correctSide;
+  const speedMult = isCorrect && remainingSec !== undefined ? bossSpeedMultiplier(remainingSec) : 1;
+  let rawDamage = 0;
   const gateIndex = state.gateIndex + 1;
   let { crowd, combo, bossHp, correctCount, rank } = state;
   let phase: GamePhase = state.phase;
@@ -225,7 +276,7 @@ export function answerBossQuestion(state: GameState, side: Side): BossAnswerResu
 
   if (isCorrect) {
     // 人数＝攻撃力。ただし 1 撃はボス最大 HP の 50% まで（踏ん張り）
-    const rawDamage = crowd;
+    rawDamage = Math.round(crowd * speedMult);
     const cap = bossHitCap(state.bossMaxHp);
     damage = Math.min(rawDamage, cap);
     capped = rawDamage > cap && state.bossHp > cap;
@@ -269,7 +320,7 @@ export function answerBossQuestion(state: GameState, side: Side): BossAnswerResu
       bossHp,
       phase,
       rank,
-      records: [...state.records, makeRecord(q, side)],
+      records: [...state.records, makeRecord(q, timedOut ? (q.correctSide === 'left' ? 'right' : 'left') : side)],
     },
     isCorrect,
     damage,
@@ -277,5 +328,8 @@ export function answerBossQuestion(state: GameState, side: Side): BossAnswerResu
     capped,
     leveledUp: wisdomLevel > state.wisdomLevel,
     outcome,
+    speedMult,
+    rawDamage,
+    timedOut,
   };
 }

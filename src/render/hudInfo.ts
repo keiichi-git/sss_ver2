@@ -26,6 +26,8 @@ export interface HudInfo {
   bossChoiceEnabled: boolean;
   /** ボス戦中の大きなセリフ（登場煽り・決着セリフ）。通常は null */
   bossLine: string | null;
+  /** ボス戦 ask 中の残り時間（0.1 秒刻み）。それ以外は null / 省略 */
+  bossTimer?: { remaining: number; limit: number } | null;
 }
 
 export interface RunnerCallbacks {

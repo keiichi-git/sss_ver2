@@ -1,6 +1,7 @@
 import type { HudInfo } from '../render/hudInfo';
 import { bossIconDataUrl } from '../render/bossIcon';
 import type { Side, StageDef } from '../core/types';
+import { wrapChoice } from '../core/textWrap';
 
 export interface Hud {
   show(stage: StageDef): void;
@@ -22,6 +23,9 @@ export function createHud(onBossChoice: (side: Side) => void): Hud {
   const bossRound = $('boss-round');
   const bossHpText = $('boss-hp-text');
   const bossHpFill = $('boss-hp-fill');
+  const timerBox = $('boss-timer');
+  const timerFill = $('boss-timer-fill');
+  const timerText = $('boss-timer-text');
   const tauntRow = $('taunt-row');
   const tauntFace = $<HTMLImageElement>('taunt-face');
   const bubble = $('taunt-bubble');
@@ -36,6 +40,18 @@ export function createHud(onBossChoice: (side: Side) => void): Hud {
   const rightText = $('choice-right-text');
 
   let lastKey = '';
+  let lastTimer = '';
+
+  /** 選択肢を最大 2 行で表示（2 行のときは class で少し小さく） */
+  const setChoice = (btn: HTMLElement, el: HTMLElement, text: string): void => {
+    const lines = wrapChoice(text);
+    el.replaceChildren();
+    lines.forEach((l, i) => {
+      if (i > 0) el.appendChild(document.createElement('br'));
+      el.appendChild(document.createTextNode(l));
+    });
+    btn.classList.toggle('two-line', lines.length > 1);
+  };
   let lastCombo = 0;
   let lastLevel = 1;
   let lastLine: string | null = null;
@@ -56,6 +72,8 @@ export function createHud(onBossChoice: (side: Side) => void): Hud {
   return {
     show(stage) {
       lastKey = '';
+      lastTimer = '';
+      timerBox.classList.add('idle');
       lastCombo = 0;
       lastLevel = 1;
       lastLine = null;
@@ -118,6 +136,21 @@ export function createHud(onBossChoice: (side: Side) => void): Hud {
         right.disabled = !info.bossChoiceEnabled;
       }
 
+      // 制限時間ゲージ（ask 中のみ。残り 2 秒以下で赤く点滅）
+      const bt = boss ? info.bossTimer : null;
+      const tkey = bt ? `${bt.remaining}/${bt.limit}` : '';
+      if (tkey !== lastTimer) {
+        lastTimer = tkey;
+        timerBox.classList.toggle('idle', !bt);
+        if (bt) {
+          timerFill.style.width = `${Math.max(0, Math.min(1, bt.remaining / Math.max(0.1, bt.limit))) * 100}%`;
+          timerText.textContent = bt.remaining.toFixed(1);
+          timerBox.classList.toggle('urgent', bt.remaining <= 2);
+        } else {
+          timerBox.classList.remove('urgent');
+        }
+      }
+
       // ボスの大きなセリフ
       if (info.bossLine !== lastLine) {
         lastLine = info.bossLine;
@@ -142,11 +175,14 @@ export function createHud(onBossChoice: (side: Side) => void): Hud {
         lastKey = key;
         taunt.textContent = q.taunt;
         prompt.textContent = q.prompt;
+        const plen = Array.from(q.prompt).length;
+        prompt.classList.toggle('long', plen > 12 && plen <= 20);
+        prompt.classList.toggle('xlong', plen > 20);
         ribbon.textContent = q.ribbon;
         ribbon.classList.toggle('hidden', !q.bonus);
         bubble.classList.toggle('bonus', q.bonus);
-        leftText.textContent = q.left;
-        rightText.textContent = q.right;
+        setChoice(left, leftText, q.left);
+        setChoice(right, rightText, q.right);
       }
       // ボス登場セリフ中は大きなセリフを優先して吹き出しを隠す
       tauntRow.classList.toggle('hidden', !!info.bossLine && !!boss);

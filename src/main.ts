@@ -1,4 +1,5 @@
 import './style.css';
+import './dash.css';
 import { QUESTION_BANK } from './data';
 import { ALL_STAGES, getStage, nextStage } from './data/worlds';
 import { buildQuestionSet } from './core/questions';
@@ -14,6 +15,7 @@ import { loadSave, writeSave } from './storage/saveStore';
 import { createTitleScreen } from './ui/title';
 import { createHud } from './ui/hud';
 import { createResultScreen } from './ui/result';
+import { createDashButton } from './ui/dashButton';
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const stageEl = document.getElementById('stage') as HTMLElement;
@@ -25,6 +27,8 @@ let lastTime = 0;
 
 const hud = createHud((side) => scene.answerBoss(side));
 const input = createInput(stageEl);
+
+const dashButton = createDashButton(stageEl, (held) => input.setDashHeld(held));
 
 const scene = new RunnerScene(canvas, input, {
   onHud: (info) => hud.update(info),
@@ -105,7 +109,9 @@ function loop(now: number): void {
   if (running) {
     scene.update(dt);
     if (running) scene.render();
+    dashButton.setVisible(running && scene.canDash());
   } else {
+    dashButton.setVisible(false);
     backdrop.update(dt);
     backdrop.render();
   }
