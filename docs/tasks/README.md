@@ -15,7 +15,7 @@ Claude Code に次のように伝えるだけで、順番に実装を進めら�
 - [x] **ステップ 1.7**：[step01.7-weakness-and-opening.md](step01.7-weakness-and-opening.md) — 弱点突きボーナス（特定弱点 `×2 / ÷2`・ぜんぶ弱点 `×1.5 / ÷1.5`）＆ 開幕の反撃カットイン演出
 - [x] **ステップ 1.8**：[step01.8-visual-and-boss-rebalance.md](step01.8-visual-and-boss-rebalance.md) — グラフィック大刷新（案C：デフォルメ駒×2D-HD風ライティング）＆ ボス戦白熱リバランス（相打ち・1撃上限踏ん張り・人数ベースダメージ・増減タメ演出）
 - [x] **ステップ 1.9**：[step01.9-visual-assets.md](step01.9-visual-assets.md) — 専用イラスト素材（背景＆ボス5体 WebP）組み込み ＆ 構図（壁縞模様解消・文字収まり）・群衆存在感仕上げ
-- [ ] **ステップ 1.10**：[step01.10-crowd-gate-assets.md](step01.10-crowd-gate-assets.md) — 群衆（Lv1〜4）＆ 石造りアーチ門（青・オレンジ・金）専用スプライト組み込み
+- [-] **ステップ 1.10**：[step01.10-crowd-gate-assets.md](step01.10-crowd-gate-assets.md) — 群衆（Lv1〜4）＆ 石造りアーチ門（青・オレンジ・金）専用スプライト組み込み
 
 ---
 
