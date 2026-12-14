@@ -54,6 +54,10 @@ export interface BossDef {
   visualKind: BossVisualKind; // Canvas 描画の描き分け用
   taunts: string[]; // 道中・出題時の短い煽り（5 個以上・1 行 16 文字前後以内）
   introLine: string; // ボス登場時のセリフ
+  openingLine: string; // 開幕カットインでボスが群衆をバカにするひとこと
+  rallyLine: string; // 開幕カットインで群衆が奮起して叫ぶ決め台詞
+  weaknessLine: string; // ⚡弱点突きゲート接近時の狙い撃ちセリフ。{w}＝弱点の表示名
+  allWeaknessLine: string; // ぜんぶ弱点のときの⚡ゲート接近セリフ
   winType: BossWinType; // プレイヤー勝利時のリアクション
   winLine: string; // プレイヤー勝利時のボスのセリフ
   loseLine: string; // プレイヤー敗北時の挑発

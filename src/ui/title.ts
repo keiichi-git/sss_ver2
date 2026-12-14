@@ -95,7 +95,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   }
 
   function renderSummary(): void {
-    settingsSummary.textContent = `${COURSES[course].label}・${genreLabel(course, genre).label}`;
+    settingsSummary.textContent = `${COURSES[course].label}・弱点:${genreLabel(course, genre).label}`;
   }
 
   function renderCourses(): void {
@@ -133,7 +133,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
       b.type = 'button';
       b.className = 'chip' + (g === genre ? ' selected' : '');
       b.setAttribute('aria-pressed', String(g === genre));
-      b.appendChild(document.createTextNode(def.label));
+      b.appendChild(document.createTextNode(g === MIX_GENRE ? 'ぜんぶ弱点' : def.label));
       if (def.hint) {
         const s = document.createElement('small');
         s.textContent = def.hint;

@@ -54,7 +54,7 @@ function startGame(course: CourseId, genre: string, stageId: string): void {
   save = setLastSelection(save, course, genre, stage.id);
   writeSave(save);
   const questions = buildQuestionSet(course, genre, QUESTION_BANK, Math.random);
-  const state = createGame(course, questions, stage);
+  const state = createGame(course, questions, stage, genre);
   title.hide();
   result.hide();
   hud.show(stage);

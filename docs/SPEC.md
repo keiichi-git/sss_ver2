@@ -40,6 +40,12 @@
 - 報酬ラベル `gateRewardLabel(q, roadIndex?, weakness = MIX_GENRE)`：通常 `+15〜`、特定弱点のボーナス `⚡弱点 ×2 / ÷2！`、ぜんぶ弱点のボーナス `⚡弱点 ×1.5 / ÷1.5！`（左右共通。正誤情報を含めない）。
 - **ゲートの見た目ルール（重要）**：通過前は左右ゲートを中立色にして、色で正誤が分からないようにする。⚡ゲートは左右ともゴールド枠で区別する（答えは判別不可）。正誤は通過した瞬間のエフェクトで伝える（正解＝緑フラッシュ＋`+N!`／`×2!!`、不正解＝赤フラッシュ＋弾け飛び）。
 
+### 2.2.1 開幕カットインと弱点 UI（ステップ 1.7）
+- ステージ開始直後（`RunnerScene.start`）に約 2.3 秒の開幕カットイン（`render/opening.ts` の `OpeningCutin`、phase `opening`）。前半 1.1 秒：ボスが大きく登場し `BossDef.openingLine` で見下す。後半：群衆が拳を突き上げ `BossDef.rallyLine`（例「俺たちの知恵を舐めるな！！」）を叫ぶ。終了後そのままランナー開始。
+- スキップ：画面タップ／クリック／`Space`／`Enter`（`InputSource.onTap`）で即スキップ。右下に「タップでスキップ ▶」を控えめに表示。
+- ⚡弱点突きゲート接近時の吹き出し上段は `BossDef.weaknessLine`（`{w}`＝弱点の表示名 例「かず」）／ぜんぶ弱点は `allWeaknessLine`。リボンは `⚡弱点突き ×2 / ÷2！`（ぜんぶ弱点は `×1.5 / ÷1.5`）。通過演出：正解 `×2!!` / `×1.5!!`（紙吹雪）、不正解 `÷2...` / `÷1.5...`（赤フラッシュ＋大シェイク＋弾け飛び）。
+- 設定モーダル：ラベル `にがて（弱点）`、チップ `ぜんぶ弱点`＋各教科、倍率ガイド 1 行。タイトルのサマリーは `みならい・弱点:かず` 形式。弱点は保存データの `lastSelection.genre` をそのまま使う（スキーマ変更なし）。
+
 ### 2.3 ボス知恵比べ（`answerBossQuestion(state, side): BossAnswerResult`）
 - `phase==='bossBattle'` のときのみ作用。`questions[gateIndex]`（7,8,9）を解決し `gateIndex+1`。
 - 正解：combo+1・correctCount+1・知恵レベル更新後、`damage = Math.round(crowd * wisdomMultiplier(新レベル))`（人数は減らない）。`bossHp = max(0, bossHp-damage)`。`bossHp<=0` で即 `phase='cleared'`・`outcome='win'`・rank＝`calcRank(crowd)`。

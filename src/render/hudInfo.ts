@@ -4,8 +4,9 @@ import type { Side, WisdomLevel } from '../core/types';
 export interface HudQuestion {
   taunt: string; // ボスの煽り（短い 1 行）
   prompt: string; // 問題本体
-  bonus: boolean; // ⚡ボーナスゲート（道中の hard）か
-  rewardLabel: string; // 例: '+15〜' / '⚡×2！'（左右共通）
+  bonus: boolean; // ⚡弱点突きゲート（道中の hard）か
+  ribbon: string; // ⚡ゲートの吹き出しリボン 例: '⚡弱点突き ×2 / ÷2！'（通常は空）
+  rewardLabel: string; // 例: '+15〜' / '⚡弱点 ×2 / ÷2！'（左右共通）
   left: string;
   right: string;
 }

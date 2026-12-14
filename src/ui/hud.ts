@@ -137,11 +137,12 @@ export function createHud(onBossChoice: (side: Side) => void): Hud {
         lastKey = '';
         return;
       }
-      const key = `${q.taunt}|${q.prompt}|${q.bonus}|${q.left}|${q.right}`;
+      const key = `${q.taunt}|${q.prompt}|${q.bonus}|${q.ribbon}|${q.left}|${q.right}`;
       if (key !== lastKey) {
         lastKey = key;
         taunt.textContent = q.taunt;
         prompt.textContent = q.prompt;
+        ribbon.textContent = q.ribbon;
         ribbon.classList.toggle('hidden', !q.bonus);
         bubble.classList.toggle('bonus', q.bonus);
         leftText.textContent = q.left;

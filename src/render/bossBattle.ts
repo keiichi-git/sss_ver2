@@ -7,7 +7,7 @@ import { levelColor } from './crowd';
 import { drawBoss, DEFAULT_BOSS_DRAW, type BossDraw, type BossExpr } from './boss';
 import type { Effects } from './effects';
 
-export type Phase = 'idle' | 'run' | 'approach' | 'intro' | 'ask' | 'act' | 'ending' | 'dead';
+export type Phase = 'idle' | 'opening' | 'run' | 'approach' | 'intro' | 'ask' | 'act' | 'ending' | 'dead';
 
 const INTRO_T = 1.5;
 const ACT_T = 1.5;
