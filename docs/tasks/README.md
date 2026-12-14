@@ -19,7 +19,7 @@ Claude Code に次のように伝えるだけで、順番に実装を進めら�
 - [x] **ステップ 1.11**：[step01.11-slots-leader-fun.md](step01.11-slots-leader-fun.md) — 5枠セーブ・先頭リーダー＆名前呼び・集中モード・お遊び分野（ネットミーム／雑学＋解説リンク）・人数バッジ足元配置
 - [x] **ステップ 1.12**：[step01.12-hero-boss-action.md](step01.12-hero-boss-action.md) — 勇者リーダー＆ボス攻撃モーション5種・ボス戦5秒制限＆スピード倍率（1.2〜0.8倍）・道中ダッシュ・選択肢2行折り返し
 - [x] **ステップ 1.13**：[step01.13-cleanup-polish.md](step01.13-cleanup-polish.md) — Phase 1 総仕上げ（旧ベクター描画の大幅ダイエット・時代切り替えテーマ構造・突撃＆ラッパボタン・UI ポリッシュ）
-- [-] **ステップ 1.14**：[step01.14-bugle-and-boss-timing.md](step01.14-bugle-and-boss-timing.md) — 専用進軍ラッパイラスト差し替え ＆ ボス突入・1問目表示タイミング修正
+- [x] **ステップ 1.14**：[step01.14-bugle-and-boss-timing.md](step01.14-bugle-and-boss-timing.md) — 専用進軍ラッパイラスト差し替え ＆ ボス突入・1問目表示タイミング修正
 
 ---
 

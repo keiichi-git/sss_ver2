@@ -122,7 +122,7 @@ export function createHud(onBossChoice: (side: Side) => void): Hud {
       // ボス戦パネル
       const boss = info.phase === 'bossBattle' ? info.boss : null;
       bossPanel.classList.toggle('hidden', !boss);
-      choices.classList.toggle('hidden', !boss);
+      choices.classList.toggle('hidden', !boss || !info.question);
       if (boss) {
         bossRound.textContent = `知恵比べ ${Math.min(boss.round, boss.totalRounds)} / ${boss.totalRounds}`;
         bossHpText.textContent = `ボスのプライド ${Math.max(0, Math.ceil(boss.hp))}`;

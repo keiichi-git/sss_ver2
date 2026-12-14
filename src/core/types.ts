@@ -80,13 +80,11 @@ export interface WorldAtmosphere {
   sunbeamColor: string; // 斜め光（rgb の "r,g,b" 文字列）
 }
 
-export type DashIconKind = 'bugle' | 'bolt' | 'rocket';
-
 /** 時代ごとの UI 文言・アイコン・アセット置き場（ロジック側に worldId 分岐を書かずデータだけで切り替える） */
 export interface WorldUiTheme {
   startLabel: string; // 出陣ボタン文言
   dashLabel: string; // 加速ボタン文言
-  dashIcon: DashIconKind; // 加速ボタンのアイコン
+  dashIconSrc: string; // 加速ボタンのアイコン画像（assetDir からの相対ファイル名）
   dashBonusLabel: string; // 加速通過ボーナス表示の接頭辞
   assetDir: string; // public/assets/<assetDir>/
   atmosphere: WorldAtmosphere;

@@ -8,7 +8,7 @@ export const MEDIEVAL: WorldDef = {
   ui: {
     startLabel: 'いざ出陣！',
     dashLabel: '突撃',
-    dashIcon: 'bugle',
+    dashIconSrc: 'icon-bugle.webp',
     dashBonusLabel: '🎺突撃',
     assetDir: 'medieval',
     atmosphere: {
