@@ -32,10 +32,10 @@ describe('buildGeminiQuery', () => {
 
 import { buildAiAnswerUrl } from '../../src/core/lines';
 describe('buildAiAnswerUrl', () => {
-  it('質問を URL エンコードして AI モードの URL にする', () => {
+  it('質問を URL エンコードして 通常検索の URL にする', () => {
     const u = new URL(buildAiAnswerUrl('「A」の答えは？ & B'));
     expect(u.origin + u.pathname).toBe('https://www.google.com/search');
-    expect(u.searchParams.get('udm')).toBe('50');
+    expect(u.searchParams.has('udm')).toBe(false);
     expect(u.searchParams.get('q')).toBe('「A」の答えは？ & B');
   });
 });
