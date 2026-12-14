@@ -17,6 +17,7 @@ const BOSS_FILES: Record<BossVisualKind, string> = {
 
 const MOB_FILES = ['mob-lv1', 'mob-lv2', 'mob-lv3', 'mob-lv4'] as const;
 const GATE_FILES = { blue: 'gate-blue', orange: 'gate-orange', gold: 'gate-gold' } as const;
+const LEADER_FILE = 'leader'; // 先頭リーダー（納品予定。未配置なら Canvas 仮ビジュアル）
 export type GateSpriteKind = keyof typeof GATE_FILES;
 
 const images = new Map<string, HTMLImageElement | 'loading' | 'failed'>();
@@ -62,11 +63,15 @@ export const getMobImage = (level: number, world = DEFAULT_WORLD): HTMLImageElem
 export const getGateImage = (kind: GateSpriteKind, world = DEFAULT_WORLD): HTMLImageElement | null =>
   getImage(world, GATE_FILES[kind]);
 
+/** 先頭リーダースプライト（未読込・未配置は null → Canvas 仮描画） */
+export const getLeaderImage = (world = DEFAULT_WORLD): HTMLImageElement | null => getImage(world, LEADER_FILE);
+
 /** ワールドの全素材を読み込む（全部終わる or timeoutMs 経過で解決。失敗してもエラーにしない） */
 export function preloadAssets(world = DEFAULT_WORLD, timeoutMs = 4000): Promise<void> {
   const all = Promise.all([
     load(world, 'bg-road'),
     ...Object.values(BOSS_FILES).map((n) => load(world, n)),
+    load(world, LEADER_FILE),
     ...MOB_FILES.map((n) => load(world, n)),
     ...Object.values(GATE_FILES).map((n) => load(world, n)),
   ]).then(() => undefined);

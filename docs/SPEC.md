@@ -76,8 +76,8 @@
 
 ## 4. 保存と「前回からの変化点」
 
-- 保存はプレイ完了時（クリア・ゲームオーバー問わず）。キー `manashoo.save`（互換のため継続）、`schemaVersion: 2`。
-- `SaveData = { schemaVersion: 2, lastSelection: {course, genre, stageId}|null, clearedStages: Record<CourseId,string[]>, history }`。コース別に latest / previous を保持。
+- 保存はプレイ完了時（クリア・ゲームオーバー問わず）。キー `manashoo.save`（互換のため継続）、`schemaVersion: 3`（5 枠セーブ）。
+- `SaveData = { schemaVersion: 3, activeSlot, slots: (SaveSlot|null)[5] }`、`SaveSlot = { name, lastSelection: {course, genre, stageId, focusMode}|null, clearedStages: Record<CourseId,string[]>, history }`。コース別に latest / previous を保持。v1/v2 は枠 0（名前 `リーダー`）へ自動移行。壊れた JSON・範囲外 activeSlot は最初の有効枠へフォールバック（全枠 null なら枠 0 を生成）。名前は最大 10 文字・空はデフォルト名。`recordPlay` `setLastSelection` `markStageCleared` などはアクティブ枠にだけ作用する。
 - `parseSave` は v1 を **クラッシュせず v2 へ移行**（stageId＝`medieval-1`、clearedStages＝空、history 引き継ぎ）。壊れたデータは `emptySave()`。
 - `markStageCleared` / `isStageCleared` / `nextUnclearedStage` / `setLastSelection` は `core/save.ts`。`summarizeGame` は `stageId`・`wisdomLevel` を PlayResult に入れる。
 - 前回比較（純粋ロジック `src/core/history.ts`）：同コースの前回と分野（`subject`/`topic`）別正答率を比べ、`↗ +XX%` / `↘ -XX%` / `→ ±0%` / `NEW` をリザルトに表示。全体正答率・残存人数の前回比も出す。
@@ -120,3 +120,10 @@
 - **顔アイコン**：`bossIcon.ts` が立ち絵の顔〜上半身を丸アイコンに切り出す（未読み込み時はベクター版。フォールバック版はキャッシュしない）。
 - **ゲート**：画面に出すのは「今のゲート」と「次のゲート（半透明・報酬リボンなし）」の 2 つのみ。画面端まで伸びる城壁は廃止し、2 連アーチ門のみ。選択肢文字はパネル幅の 78% に収める。
 - **群衆**：基準サイズを約 1.37 倍（`20.5*u`）、大人数時の縮小下限 0.62、頭にスペキュラ、落ち影を強めに。
+
+## ステップ 1.11 追加仕様
+- **5 枠セーブ UI**：タイトル上部の `👤 名前` チップ → 「プレイヤーをえらぶ」モーダル（5 枠一覧＋👑 数、空き枠は `＋ あたらしく作る`、名前変更、削除［確認あり］）。切替でステージ進捗・設定も切り替わる。
+- **リーダー＆名前呼び**：群衆の先頭に 1.28 倍のリーダー（未配置時は Canvas の茶髪＋赤×金マント＋旗。`getLeaderImage()` が将来の `leader.webp` 枠）。ボスのセリフ・煽りの `{name}` を `formatBossLine`（`src/core/lines.ts`）でプレイヤー名へ置換。
+- **人数バッジ**は群衆の足元側（下端のすぐ下、画面下端でクランプ）。
+- **集中モード**：設定のトグル（枠ごとに保存）。ON ＋特定分野なら 10 問すべてその分野のみ。`ぜんぶ弱点`なら全ミックスのまま。`buildQuestionSet(course, genre, bank, rng, focusMode)`。
+- **お遊び分野**：`ネットミーム`・`雑学`（`src/data/fun/`、難易度共通、各 20 問以上）。ぜんぶ弱点には混ざらず、弱点／集中モードで選ぶ。リザルトの「今回出たお遊びネタ」に `✨ Geminiで詳しく`（`buildGeminiQuery` の質問文をコピー＋ `https://gemini.google.com/app` を新規タブで開く）。

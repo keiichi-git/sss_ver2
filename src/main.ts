@@ -4,8 +4,8 @@ import { ALL_STAGES, getStage, nextStage } from './data/worlds';
 import { buildQuestionSet } from './core/questions';
 import { createGame } from './core/game';
 import { compareResults, summarizeGame } from './core/history';
-import { getPrevious, markStageCleared, recordPlay, setLastSelection } from './core/save';
-import type { CourseId, GameState, StageDef } from './core/types';
+import { getPlayerName, getPrevious, markStageCleared, recordPlay, setLastSelection, getActiveSlot } from './core/save';
+import type { CourseId, GameState, SaveData, StageDef } from './core/types';
 import { createInput } from './input/input';
 import { preloadAssets } from './render/assets';
 import { RunnerScene } from './render/runnerScene';
@@ -19,7 +19,7 @@ const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const stageEl = document.getElementById('stage') as HTMLElement;
 
 let save = loadSave();
-let current: { course: CourseId; genre: string; stageId: string } | null = null;
+let current: { course: CourseId; genre: string; stageId: string; focusMode: boolean } | null = null;
 let running = false;
 let lastTime = 0;
 
@@ -34,14 +34,18 @@ const backdrop = new TitleBackdrop(canvas);
 
 const title = createTitleScreen({
   getSave: () => save,
-  onStart: (course, genre, stageId) => startGame(course, genre, stageId),
+  onSaveChange: (s: SaveData) => {
+    save = s;
+    writeSave(save);
+  },
+  onStart: (course, genre, stageId, focusMode) => startGame(course, genre, stageId, focusMode),
 });
 const result = createResultScreen(
   () => {
     const n = current ? nextStage(current.stageId) : null;
-    if (current && n) startGame(current.course, current.genre, n.id);
+    if (current && n) startGame(current.course, current.genre, n.id, current.focusMode);
   },
-  () => current && startGame(current.course, current.genre, current.stageId),
+  () => current && startGame(current.course, current.genre, current.stageId, current.focusMode),
   () => backToTitle(),
 );
 
@@ -49,18 +53,18 @@ function stageOf(id: string): StageDef {
   return getStage(id) ?? ALL_STAGES[0];
 }
 
-function startGame(course: CourseId, genre: string, stageId: string): void {
+function startGame(course: CourseId, genre: string, stageId: string, focusMode: boolean): void {
   const stage = stageOf(stageId);
-  current = { course, genre, stageId: stage.id };
-  save = setLastSelection(save, course, genre, stage.id);
+  current = { course, genre, stageId: stage.id, focusMode };
+  save = setLastSelection(save, course, genre, stage.id, focusMode);
   writeSave(save);
-  const questions = buildQuestionSet(course, genre, QUESTION_BANK, Math.random);
+  const questions = buildQuestionSet(course, genre, QUESTION_BANK, Math.random, focusMode);
   const state = createGame(course, questions, stage, genre);
   title.hide();
   result.hide();
   hud.show(stage);
   scene.resize();
-  scene.start(state, stage);
+  scene.start(state, stage, getPlayerName(save));
   running = true;
   lastTime = performance.now();
 }
@@ -79,7 +83,7 @@ function finish(state: GameState, outcome: 'win' | 'lose'): void {
   if (outcome === 'win') save = markStageCleared(save, state.course, stage.id);
   writeSave(save);
   backdrop.resize();
-  result.show({ state, result: playResult, comparison, stage, outcome, next: nextStage(stage.id) });
+  result.show({ state, result: playResult, comparison, stage, outcome, next: nextStage(stage.id), playerName: getPlayerName(save) });
 }
 
 function backToTitle(): void {
@@ -92,7 +96,7 @@ function backToTitle(): void {
 
 function isCleared(): boolean {
   if (!current) return false;
-  return (save.clearedStages[current.course] ?? []).includes(current.stageId);
+  return (getActiveSlot(save).clearedStages[current.course] ?? []).includes(current.stageId);
 }
 
 function loop(now: number): void {
@@ -114,6 +118,8 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if ((e.target as HTMLElement | null)?.tagName === 'BUTTON') return; // ボタン自身の標準動作に任せる
   if (!document.getElementById('settings-modal')?.classList.contains('hidden')) return;
+  if (!document.getElementById('players-modal')?.classList.contains('hidden')) return;
+  if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
   if (title.isVisible()) {
     e.preventDefault();
     title.start();

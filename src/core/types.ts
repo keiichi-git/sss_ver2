@@ -189,11 +189,25 @@ export interface ComparisonResult {
   remainingDiff: number | null;
 }
 
-/** localStorage に保存する全体構造 */
-export interface SaveData {
-  schemaVersion: 2;
-  lastSelection: { course: CourseId; genre: string; stageId: string } | null;
+export interface LastSelection {
+  course: CourseId;
+  genre: string;
+  stageId: string;
+  focusMode: boolean;
+}
+
+/** 1 人分のセーブ枠 */
+export interface SaveSlot {
+  name: string;
+  lastSelection: LastSelection | null;
   /** クリア済みステージ ID（コース別。同じステージでもコースごとに別管理） */
   clearedStages: Record<CourseId, string[]>;
   history: Partial<Record<CourseId, { latest: PlayResult | null; previous: PlayResult | null }>>;
+}
+
+/** localStorage に保存する全体構造（5 枠セーブ） */
+export interface SaveData {
+  schemaVersion: 3;
+  activeSlot: number;
+  slots: (SaveSlot | null)[];
 }
