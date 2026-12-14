@@ -1,4 +1,4 @@
-/* 右下の ⏩ ダッシュボタン（道中ランナー中のみ表示。親指を邪魔しない丸型） */
+/* 右下の 加速ボタン（道中ランナー中のみ表示。親指を邪魔しない丸型） */
 .dash-btn {
   position: absolute;
   right: max(14px, env(safe-area-inset-right));
@@ -9,7 +9,7 @@
   border-radius: 50%;
   border: 3px solid #fff;
   background: radial-gradient(circle at 35% 30%, #fde047, #f59e0b 70%, #b45309);
-  color: #7c2d12;
+  color: #fff;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -26,8 +26,8 @@
   cursor: pointer;
 }
 .dash-btn.hidden { display: none; }
-.dash-btn .dash-ico { font-size: 28px; line-height: 1; }
-.dash-btn .dash-cap { font-size: 10px; font-weight: 900; line-height: 1; margin-top: 2px; }
+.dash-btn .dash-ico { display: block; line-height: 0; filter: drop-shadow(0 1px 1px rgba(60,25,5,.7)); }
+.dash-btn .dash-cap { font-size: 13px; font-weight: 900; line-height: 1; margin-top: 2px; color: #fff; letter-spacing: .04em; text-shadow: 0 0 3px #3b1d08, 0 0 3px #3b1d08, 0 1px 0 #3b1d08, 1px 0 0 #3b1d08, -1px 0 0 #3b1d08; }
 .dash-btn.on {
   opacity: 1;
   transform: scale(1.12);

@@ -1,7 +1,7 @@
 import './style.css';
 import './dash.css';
 import { QUESTION_BANK } from './data';
-import { ALL_STAGES, getStage, nextStage } from './data/worlds';
+import { ALL_STAGES, DEFAULT_WORLD, getStage, nextStage } from './data/worlds';
 import { buildQuestionSet } from './core/questions';
 import { createGame } from './core/game';
 import { compareResults, summarizeGame } from './core/history';
@@ -9,6 +9,7 @@ import { getPlayerName, getPrevious, markStageCleared, recordPlay, setLastSelect
 import type { CourseId, GameState, SaveData, StageDef } from './core/types';
 import { createInput } from './input/input';
 import { preloadAssets } from './render/assets';
+import { setRenderTheme } from './render/theme';
 import { RunnerScene } from './render/runnerScene';
 import { TitleBackdrop } from './render/titleScene';
 import { loadSave, writeSave } from './storage/saveStore';
@@ -28,7 +29,14 @@ let lastTime = 0;
 const hud = createHud((side) => scene.answerBoss(side));
 const input = createInput(stageEl);
 
-const dashButton = createDashButton(stageEl, (held) => input.setDashHeld(held));
+// 時代テーマ（WorldDef.ui）を描画・UI に反映（ワールド追加はデータ定義だけで切り替わる）
+const worldUi = DEFAULT_WORLD.ui;
+setRenderTheme(worldUi);
+(document.getElementById('start-btn') as HTMLElement).textContent = worldUi.startLabel;
+(document.getElementById('hud-mob-ico') as HTMLImageElement).src = `./assets/${worldUi.assetDir}/mob-lv2.webp`;
+(document.getElementById('player-ico') as HTMLImageElement).src = `./assets/${worldUi.assetDir}/leader-hero.webp`;
+
+const dashButton = createDashButton(stageEl, worldUi, (held) => input.setDashHeld(held));
 
 const scene = new RunnerScene(canvas, input, {
   onHud: (info) => hud.update(info),

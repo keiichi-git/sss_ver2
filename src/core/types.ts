@@ -71,11 +71,33 @@ export interface StageDef {
   boss: BossDef;
 }
 
+/** 時代ごとの空気感（読み込み前のフォールバック色・道中の光の粒・土埃・斜め光） */
+export interface WorldAtmosphere {
+  fallbackSkyTop: string;
+  fallbackSkyBottom: string;
+  dustColor: string; // 足元の土埃／スピードラインの色（CSS カラー）
+  moteColor: string; // 漂う光の粒
+  sunbeamColor: string; // 斜め光（rgb の "r,g,b" 文字列）
+}
+
+export type DashIconKind = 'bugle' | 'bolt' | 'rocket';
+
+/** 時代ごとの UI 文言・アイコン・アセット置き場（ロジック側に worldId 分岐を書かずデータだけで切り替える） */
+export interface WorldUiTheme {
+  startLabel: string; // 出陣ボタン文言
+  dashLabel: string; // 加速ボタン文言
+  dashIcon: DashIconKind; // 加速ボタンのアイコン
+  dashBonusLabel: string; // 加速通過ボーナス表示の接頭辞
+  assetDir: string; // public/assets/<assetDir>/
+  atmosphere: WorldAtmosphere;
+}
+
 export interface WorldDef {
   id: string; // 例: 'medieval'
   name: string; // 例: '中世'
   subtitle: string; // 例: '王都への逆襲'
   stages: StageDef[];
+  ui: WorldUiTheme;
 }
 
 /** 知識系問題バンク。 bank[courseId][subjectId] = Question[] */

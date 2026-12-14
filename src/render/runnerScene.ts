@@ -15,6 +15,7 @@ import { hasSelection } from '../core/genreSel';
 import type { InputSource } from '../input/input';
 import type { HudInfo, HudQuestion, RunnerCallbacks } from './hudInfo';
 import { View, makeView, yAt, clamp, lerp } from './view';
+import { getRenderTheme } from './theme';
 import { drawBackground, drawCastleGate } from './background';
 import { getBackground } from './assets';
 import { drawGate, GatePass, PASS_FADE } from './gates';
@@ -297,7 +298,7 @@ export class RunnerScene implements BattleHost {
           this.fx.confetti(cp.x, cp.y - 60 * v.u, 22, v.u);
         }
         if (res.dashed && res.dashBonus > 0) {
-          this.fx.popup(`⚡ダッシュ +${res.dashBonus}!`, cp.x, cp.y - 118 * v.u, 40 * v.u, '#FDE047', '#B45309', 1.3);
+          this.fx.popup(`${getRenderTheme().dashBonusLabel} +${res.dashBonus}!`, cp.x, cp.y - 118 * v.u, 40 * v.u, '#FDE047', '#B45309', 1.3);
           this.fx.twinkles(cp.x, cp.y - 60 * v.u, 8, 160 * v.u, v.u);
         }
       } else {
