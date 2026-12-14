@@ -10,6 +10,7 @@ export const MEDIEVAL: WorldDef = {
     dashLabel: '突撃',
     dashIconSrc: 'icon-bugle.webp',
     dashBonusLabel: '🎺突撃',
+    gimmickLabels: { guard: '王宮衛兵', barricade: '木柵', barrel: '大樽', villager: 'はぐれ村人', shield: 'まもりの盾' },
     assetDir: 'medieval',
     atmosphere: {
       fallbackSkyTop: '#8EC9F0',

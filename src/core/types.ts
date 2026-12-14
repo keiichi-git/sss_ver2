@@ -86,6 +86,8 @@ export interface WorldUiTheme {
   dashLabel: string; // 加速ボタン文言
   dashIconSrc: string; // 加速ボタンのアイコン画像（assetDir からの相対ファイル名）
   dashBonusLabel: string; // 加速通過ボーナス表示の接頭辞
+  /** 道中ギミックの表示名（時代ごとに差し替え。未指定なら既定名） */
+  gimmickLabels?: Record<GimmickKind, string>;
   assetDir: string; // public/assets/<assetDir>/
   atmosphere: WorldAtmosphere;
 }
@@ -100,6 +102,23 @@ export interface WorldDef {
 
 /** 知識系問題バンク。 bank[courseId][subjectId] = Question[] */
 export type QuestionBank = Record<CourseId, Record<string, Question[]>>;
+
+// ---- 道中アクションギミック（src/core/gimmicks.ts） ----
+export type GimmickKind = 'guard' | 'barricade' | 'barrel' | 'villager' | 'shield';
+/** 横位置のレーン。-1＝左 / 0＝中央 / 1＝右（描画・当たり判定の axis と対応） */
+export type GimmickLane = -1 | 0 | 1;
+
+export interface RoadGimmick {
+  id: string;
+  /** どのゲートを通過した直後のアクション区間に出るか（0〜5。最終ゲート 6 の直後はボス戦なので出さない） */
+  afterGateIndex: number;
+  kind: GimmickKind;
+  lane: GimmickLane;
+  /** guard＝衛兵人数 / barricade・barrel＝ダメージ / villager＝合流人数 / shield＝盾重複時のボーナス人数 */
+  power: number;
+  /** barrel のみ true：奥から転がってくる演出用 */
+  rolling?: boolean;
+}
 
 /** 1 プレイの総問題数（道中ゲート ROAD_GATE_COUNT ＋ ボス知恵比べ BOSS_QUESTION_COUNT） */
 export const ROAD_GATE_COUNT = 7;
@@ -142,6 +161,8 @@ export interface GameState {
   bossHp: number; // ボスの現在プライド
   bossMaxHp: number;
   rank: Rank | null; // 決着後に確定
+  /** まもりの盾を装備中か（次の 1 回のダメージを完全ガードして割れる） */
+  shieldActive: boolean;
 }
 
 export interface GateResult {
@@ -159,6 +180,8 @@ export interface GateResult {
   dashed: boolean;
   /** ダッシュによる人数の上乗せ（正解＝+5／⚡+10・不正解＝早とちりの追加減少は負数）。ダッシュ無しは 0 */
   dashBonus: number;
+  /** まもりの盾が誤答のダメージを完全ガードしたか */
+  shieldBlocked: boolean;
 }
 
 export interface BossAnswerResult {
@@ -176,6 +199,8 @@ export interface BossAnswerResult {
   rawDamage: number;
   /** 制限時間切れの不正解だったか */
   timedOut: boolean;
+  /** まもりの盾が反撃を完全ガードしたか（不正解・時間切れのみ） */
+  shieldBlocked: boolean;
 }
 
 /** 分野別の集計 */

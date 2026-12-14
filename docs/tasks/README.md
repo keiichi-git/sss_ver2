@@ -20,7 +20,7 @@ Claude Code に次のように伝えるだけで、順番に実装を進めら�
 - [x] **ステップ 1.12**：[step01.12-hero-boss-action.md](step01.12-hero-boss-action.md) — 勇者リーダー＆ボス攻撃モーション5種・ボス戦5秒制限＆スピード倍率（1.2〜0.8倍）・道中ダッシュ・選択肢2行折り返し
 - [x] **ステップ 1.13**：[step01.13-cleanup-polish.md](step01.13-cleanup-polish.md) — Phase 1 総仕上げ（旧ベクター描画の大幅ダイエット・時代切り替えテーマ構造・突撃＆ラッパボタン・UI ポリッシュ）
 - [x] **ステップ 1.14**：[step01.14-bugle-and-boss-timing.md](step01.14-bugle-and-boss-timing.md) — 専用進軍ラッパイラスト差し替え ＆ ボス突入・1問目表示タイミング修正
-- [ ] **ステップ 2.1**：[step02.1-road-gimmicks.md](step02.1-road-gimmicks.md) — Phase 2 開幕：道中アクションギミック（王宮衛兵隊・木柵／転がる大樽・はぐれ村人／まもりの盾）＆ 時代別ギミック土台
+- [x] **ステップ 2.1**：[step02.1-road-gimmicks.md](step02.1-road-gimmicks.md) — Phase 2 開幕：道中アクションギミック（王宮衛兵隊・木柵／転がる大樽・はぐれ村人／まもりの盾）＆ 時代別ギミック土台
 
 ---
 

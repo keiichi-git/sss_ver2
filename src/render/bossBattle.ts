@@ -266,16 +266,27 @@ export class BossBattle {
         const cp = h.crowdPos();
         h.state = a.res.state;
         const lost = a.res.crowdLost;
-        fx.flash('#EF4444', 0.75);
-        fx.pain(1);
+        if (a.res.shieldBlocked) {
+          // まもりの盾が反撃を完全ガード
+          fx.flash('#38BDF8', 0.5);
+          fx.burstMen(cp.x, cp.y - 40 * v.u, 14, v.u, '#7DD3FC');
+          fx.popup('🛡️ガード！', cp.x, cp.y - 170 * v.u, 60 * v.u, '#7DD3FC', '#0C4A6E', 1.4);
+        } else {
+          fx.flash('#EF4444', 0.75);
+          fx.pain(1);
+        }
         if (a.res.timedOut) fx.popup('タイムアップ！', v.cx, h.lane(0.03), 44 * v.u, '#FCA5A5', '#7F1D1D', 1.1);
         h.emitHud();
-        h.startTame('loss', 0.2, () => {
-          fx.addShake(40 * v.u);
-          fx.burstMen(cp.x, cp.y - 20 * v.u, clamp(lost, 6, 24), v.u, levelColor(s.wisdomLevel));
-          fx.popup(`-${lost}`, cp.x, cp.y - 170 * v.u, 66 * v.u, '#F87171', '#7F1D1D', 1.3);
-          h.kickBadge('down');
-        });
+        if (a.res.shieldBlocked) {
+          h.kickBadge('up');
+        } else {
+          h.startTame('loss', 0.2, () => {
+            fx.addShake(40 * v.u);
+            fx.burstMen(cp.x, cp.y - 20 * v.u, clamp(lost, 6, 24), v.u, levelColor(s.wisdomLevel));
+            fx.popup(`-${lost}`, cp.x, cp.y - 170 * v.u, 66 * v.u, '#F87171', '#7F1D1D', 1.3);
+            h.kickBadge('down');
+          });
+        }
       }
       if (a.t > 1.2 && !a.res.outcome) boss.expr = 'taunt';
     }

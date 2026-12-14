@@ -10,6 +10,8 @@ import {
 import { followAxis } from '../core/dragControl';
 import { FOLLOW_RATE, FOLLOW_MAX_SPEED } from '../data/controls';
 import { answerGate, gateRewardLabel, multiplierText, DASH_SPEED } from '../core/game';
+import { buildRoadGimmicks, resolveGimmickHit, gimmickHit } from '../core/gimmicks';
+import type { RoadGimmick } from '../core/types';
 import { genreLabel } from '../data/genres';
 import { hasSelection } from '../core/genreSel';
 import type { InputSource } from '../input/input';
@@ -19,7 +21,8 @@ import { getRenderTheme } from './theme';
 import { drawBackground, drawCastleGate } from './background';
 import { getBackground } from './assets';
 import { drawGate, GatePass, PASS_FADE } from './gates';
-import { drawCrowd, drawBadge, badgeCenterY, crowdRadiusX, levelColor, MAX_DRAWN } from './crowd';
+import { drawGimmick, drawSmashedGuard } from './gimmicks';
+import { drawCrowd, drawShieldBarrier, drawBadge, badgeCenterY, crowdRadiusX, levelColor, MAX_DRAWN } from './crowd';
 import { BossBattle, type BattleHost, type Phase } from './bossBattle';
 import { Effects } from './effects';
 import { OpeningCutin } from './opening';
@@ -32,6 +35,19 @@ const SPEED = 2.5;
 const BOSS_GAP = 16;
 const BOSS_STOP_D = 6;
 const DEAD_T = 1.8;
+/** アクション区間：ゲート通過 → ギミックが手前に迫る距離 → 通過後の余韻（world 単位） */
+const GIMMICK_LEAD = 4.4;
+const ZONE_TAIL = 0.9;
+const dashedLabel = (dashed: boolean): string => (dashed ? '💥突破！' : '💪押し勝ち！');
+
+interface ActiveZone {
+  startTravel: number;
+  items: RoadGimmick[];
+  done: Set<string>;
+  hit: Set<string>;
+  smashed: { g: RoadGimmick; t: number }[];
+  t: number;
+}
 
 /** 道中ランナーの進行オーケストレーター。ボス戦の演出は BossBattle に委譲する。 */
 export class RunnerScene implements BattleHost {
@@ -63,6 +79,8 @@ export class RunnerScene implements BattleHost {
   private finished = false;
   private hudSig = '';
   private taunts = new Map<number, string>();
+  private gimmicks: RoadGimmick[] = [];
+  private zone: ActiveZone | null = null;
   qIndex = 0; // HUD に出している問題の index
   hudLine: string | null = null;
   private hudPhase: 'running' | 'bossBattle' = 'running';
@@ -130,6 +148,8 @@ export class RunnerScene implements BattleHost {
     this.finished = false;
     this.hudSig = '';
     this.taunts.clear();
+    this.gimmicks = buildRoadGimmicks(stage.index, Math.random);
+    this.zone = null;
     this.qIndex = state.gateIndex;
     this.hudLine = null;
     this.hudPhase = 'running';
@@ -215,6 +235,7 @@ export class RunnerScene implements BattleHost {
     const s = this.state;
     if (!s) return null;
     // approach / intro（ボス接近・登場演出）中は問題も選択肢も出さない。ask に入った瞬間に出す
+    if (this.zone) return null; // アクション区間は問題を出さず視界を空ける
     const showQ = this.phase === 'run' || this.phase === 'ask' || this.phase === 'act';
     if (!showQ) return null;
     const q = s.questions[this.qIndex];
@@ -273,6 +294,7 @@ export class RunnerScene implements BattleHost {
     this.input.consumeDashLatch(); // 上フリックのダッシュは「次のゲートを通過するまで」
     const res = answerGate(s, side, { dashed });
     this.state = res.state;
+    if (res.state.phase === 'running') this.beginZone(idx);
     this.activeFade = 0;
     this.passes.set(idx, { side, correct: res.isCorrect, t: 0 });
     const v = this.v;
@@ -301,6 +323,8 @@ export class RunnerScene implements BattleHost {
           this.fx.popup(`${getRenderTheme().dashBonusLabel} +${res.dashBonus}!`, cp.x, cp.y - 118 * v.u, 40 * v.u, '#FDE047', '#B45309', 1.3);
           this.fx.twinkles(cp.x, cp.y - 60 * v.u, 8, 160 * v.u, v.u);
         }
+      } else if (res.shieldBlocked) {
+        this.guardFx(cp.x, cp.y);
       } else {
         this.fx.flash('#EF4444', 0.6);
         this.kickBadge('down');
@@ -327,6 +351,8 @@ export class RunnerScene implements BattleHost {
     } else if (res.isCorrect) {
       this.fx.gather(cp.x, cp.y - 40 * v.u, res.multiplied ? 22 : 12, 110 * v.u, res.multiplied ? 0.16 : 0.09, v.u, res.multiplied ? '#FDE047' : '#86EFAC');
       this.startTame('gain', res.multiplied ? 0.16 : 0.09, release);
+    } else if (res.shieldBlocked) {
+      release();
     } else {
       this.fx.pain(res.bonusLabel ? 1 : 0.8);
       this.startTame('loss', res.bonusLabel ? 0.16 : 0.1, release);
@@ -346,6 +372,131 @@ export class RunnerScene implements BattleHost {
       this.qIndex = res.state.gateIndex;
     }
     this.emitHud();
+  }
+
+  /** まもりの盾が割れてガードした演出（SE フック: shieldGuard） */
+  private guardFx(x: number, y: number): void {
+    const v = this.v;
+    this.fx.flash('#38BDF8', 0.5);
+    this.fx.burstMen(x, y - 40 * v.u, 14, v.u, '#7DD3FC');
+    this.fx.twinkles(x, y - 60 * v.u, 12, 160 * v.u, v.u, '#7DD3FC');
+    this.fx.popup('🛡️ガード！', x, y - 170 * v.u, 60 * v.u, '#7DD3FC', '#0C4A6E', 1.4);
+    this.kickBadge('up');
+  }
+
+  // ------------------------------------------------------------ 道中ギミック
+
+  private beginZone(gateIdx: number): void {
+    const items = this.gimmicks.filter((g) => g.afterGateIndex === gateIdx);
+    if (!items.length) return;
+    this.zone = { startTravel: this.gz(gateIdx), items, done: new Set(), hit: new Set(), smashed: [], t: 0 };
+    const v = this.v;
+    this.fx.popup('突破せよ！', v.cx, v.h * 0.2, 50 * v.u, '#FDE047', '#92400E', 1.3);
+    this.emitHud();
+  }
+
+  private gimmickD(z: ActiveZone): number {
+    return z.startTravel + GIMMICK_LEAD - this.travel;
+  }
+
+  private updateZone(dt: number): void {
+    const z = this.zone;
+    const s = this.state;
+    if (!z || !s) return;
+    z.t += dt;
+    for (const m of z.smashed) m.t += dt;
+    const d = this.gimmickD(z);
+    if (d <= 0) {
+      for (const g of z.items) {
+        if (z.done.has(g.id)) continue;
+        z.done.add(g.id);
+        if (this.state?.phase !== 'running' || !gimmickHit(this.crowdX, g)) continue;
+        z.hit.add(g.id);
+        this.hitGimmick(z, g);
+        if (this.phase === 'dead') return;
+      }
+    }
+    if (d < -ZONE_TAIL) {
+      this.zone = null;
+      this.activeFade = 0;
+      this.emitHud();
+    }
+  }
+
+  /** ギミックに接触（SE フック: guardSmash / hitObstacle / villagerJoin / shieldGet） */
+  private hitGimmick(z: ActiveZone, g: RoadGimmick): void {
+    const s = this.state;
+    if (!s) return;
+    const dashed = this.phase === 'run' && this.input.dash;
+    const res = resolveGimmickHit(s, g, { dashed });
+    this.state = res.state;
+    const v = this.v;
+    const cp = this.crowdPos();
+    const lvCol = levelColor(s.wisdomLevel);
+    const top = cp.y - 170 * v.u;
+    if (res.kind === 'villager') {
+      this.fx.joinAllies(cp.x + (g.lane || 1) * 40 * v.u, cp.y - 80 * v.u, cp.x, cp.y - 30 * v.u, clamp(g.power, 6, 14), v.u, lvCol);
+      this.fx.popup(`+${res.delta}!`, cp.x, top, 52 * v.u, '#34D399', '#065F46');
+      this.fx.pulseRing(cp.x, cp.y - 30 * v.u, v.u, '#34D399');
+      this.kickBadge('up');
+    } else if (res.kind === 'shield') {
+      if (res.shieldGained) {
+        this.fx.popup('🛡️まもりの盾！', cp.x, top, 46 * v.u, '#7DD3FC', '#0C4A6E', 1.3);
+        this.fx.twinkles(cp.x, cp.y - 60 * v.u, 14, 170 * v.u, v.u, '#7DD3FC');
+      } else {
+        this.fx.popup(`🛡️+${res.delta}!`, cp.x, top, 46 * v.u, '#34D399', '#065F46', 1.2);
+        this.fx.joinAllies(cp.x, cp.y - 90 * v.u, cp.x, cp.y - 30 * v.u, 8, v.u, lvCol);
+      }
+      this.fx.pulseRing(cp.x, cp.y - 30 * v.u, v.u, '#38BDF8');
+      this.kickBadge('up');
+    } else if (res.shieldBlocked) {
+      this.guardFx(cp.x, cp.y);
+      if (res.smashed) z.smashed.push({ g, t: 0 });
+    } else if (res.smashed) {
+      z.smashed.push({ g, t: 0 });
+      this.fx.popup(dashedLabel(dashed), cp.x, top - 50 * v.u, 56 * v.u, '#FDE047', '#B45309', 1.3);
+      if (res.delta < 0) this.fx.popup(`${res.delta}`, cp.x, top, 44 * v.u, '#F87171', '#7F1D1D');
+      this.fx.confetti(cp.x, cp.y - 60 * v.u, dashed ? 30 : 14, v.u);
+      this.fx.addShake((dashed ? 22 : 14) * v.u);
+      if (dashed) this.freeze = 0.12; // 軽いヒットストップ
+      this.fx.burstMen(cp.x, cp.y - 20 * v.u, clamp(-res.delta + 2, 4, 12), v.u, lvCol);
+      this.kickBadge('down');
+    } else {
+      // 障害物ヒット／衛兵に押し負け
+      this.fx.flash('#EF4444', 0.55);
+      this.fx.pain(0.8);
+      this.fx.addShake(24 * v.u);
+      this.fx.popup(`${res.delta}`, cp.x, top, 56 * v.u, '#F87171', '#7F1D1D');
+      this.fx.burstMen(cp.x, cp.y - 20 * v.u, clamp(-res.delta + 2, 5, 16), v.u, lvCol);
+      this.kickBadge('down');
+      this.startTame('loss', 0.1, () => undefined);
+    }
+    if (res.state.phase === 'gameover') {
+      this.phase = 'dead';
+      this.stageT = 0;
+      this.zone = null;
+      this.fx.setDim(0.5);
+      this.fx.popup('力つきた…', v.cx, v.h * 0.36, 56 * v.u, '#F87171', '#7F1D1D', 1.6);
+      this.fx.burstMen(cp.x, cp.y - 20 * v.u, 16, v.u, '#64748B');
+    }
+    this.emitHud();
+  }
+
+  private renderGimmicks(ctx: CanvasRenderingContext2D, v: View): void {
+    const z = this.zone;
+    if (!z) return;
+    const d = this.gimmickD(z);
+    const fadeIn = clamp(z.t / 0.25, 0, 1);
+    for (const g of z.items) {
+      const smash = z.smashed.find((m) => m.g.id === g.id);
+      if (smash) {
+        drawSmashedGuard(ctx, v, g, 0.2, smash.t, fadeIn);
+        continue;
+      }
+      if (z.hit.has(g.id)) continue; // 当たって消えた
+      const alpha = fadeIn * clamp(1 + d / 2, 0, 1);
+      drawGimmick(ctx, v, g, d, { time: this.time, alpha, roll: this.time * 7 });
+    }
   }
 
   /** 人数増減のタメ。gain=光が集まる軽いスロー／loss=ヒットストップ。終了時に release（湧き出し・吹き飛び）を実行 */
@@ -460,7 +611,8 @@ export class RunnerScene implements BattleHost {
           const cp = this.crowdPos();
           this.fx.dust(cp.x, cp.y + 4 * this.v.u, 1, this.v.u);
         }
-        if (this.gz(s.gateIndex) - this.travel <= 0) this.passGate();
+        this.updateZone(dt);
+        if (this.phase === 'run' && this.gz(s.gateIndex) - this.travel <= 0) this.passGate();
         break;
       case 'approach': {
         const d = this.bossZ() - this.travel;
@@ -593,9 +745,10 @@ export class RunnerScene implements BattleHost {
         reward: gateRewardLabel(q, j, s.weakness),
         bonus: q.difficulty === 'hard',
         far: j > s.gateIndex,
-        textAlpha: j === s.gateIndex ? this.activeFade : 1,
+        textAlpha: j === s.gateIndex ? (this.zone ? 0 : this.activeFade) : 1,
       });
     }
+    this.renderGimmicks(ctx, v);
     // 群衆
     if (this.phase !== 'dead' && this.phase !== 'opening') {
       const cp = this.crowdPos();
@@ -603,6 +756,7 @@ export class RunnerScene implements BattleHost {
       const level: WisdomLevel = s.wisdomLevel;
       const moving = this.phase === 'run' || this.phase === 'approach' || (this.phase === 'act' && this.battle.chargeP() > 0);
       const speed = moving ? 1 : this.phase === 'ending' && this.battle.winning ? 1.8 : 0.7;
+      if (s.shieldActive) drawShieldBarrier(ctx, v, cp.x, cp.y, cp.scale, this.time, 1, shown);
       drawCrowd(ctx, v, cp.x, cp.y, cp.scale, shown, this.time, speed, level, {
         glow: this.levelGlow,
         fade: this.phase === 'ending' && !this.battle.winning ? 1 : 0,
