@@ -30,6 +30,15 @@ function drawFace(ctx: CanvasRenderingContext2D, kind: BossVisualKind, expr: Bos
   ctx.beginPath();
   ctx.arc(0, 0, R, 0, Math.PI * 2);
   ctx.fill();
+  // 2 トーン陰影（右下の三日月）
+  ctx.beginPath();
+  ctx.arc(0, 0, R, -0.5, 1.6);
+  ctx.arc(-0.045, -0.04, R * 0.93, 1.5, -0.4, true);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(190,110,60,0.22)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 0, R, 0, Math.PI * 2);
   ctx.stroke();
   // 髪・ヒゲ（顔の下地）
   era.faceUnder(ctx, kind, R);
@@ -170,9 +179,9 @@ export function drawBoss(ctx: CanvasRenderingContext2D, v: View, b: BossDraw): v
   ctx.globalAlpha = clamp(b.appear * 2, 0, 1);
   ctx.translate(b.x + fleeX, b.groundY - (1 - appearE) * H * 0.5);
   // 影
-  ctx.fillStyle = 'rgba(15,23,42,0.22)';
+  ctx.fillStyle = 'rgba(15,23,42,0.24)';
   ctx.beginPath();
-  ctx.ellipse(0, 0, H * 0.34, H * 0.05, 0, 0, Math.PI * 2);
+  ctx.ellipse(H * 0.2, H * 0.015, H * 0.4, H * 0.06, 0.06, 0, Math.PI * 2);
   ctx.fill();
 
   // 姿勢変換（足元を支点に）
@@ -219,6 +228,21 @@ export function drawBoss(ctx: CanvasRenderingContext2D, v: View, b: BossDraw): v
   ctx.fillStyle = grad(ctx, -0.5, -0.1, l.robe[0], l.robe[1]);
   ctx.fill();
   ctx.stroke();
+  // 2 トーン陰影（右側を暗く・左上をほんのり明るく）
+  ctx.save();
+  torsoPath(ctx, l, kind === 'duchess' ? flutter : 0);
+  ctx.clip();
+  ctx.fillStyle = 'rgba(15,23,42,0.24)';
+  ctx.beginPath();
+  ctx.moveTo(0.05, -0.52);
+  ctx.quadraticCurveTo(0.12, -0.3, 0.02, -0.08);
+  ctx.lineTo(0.6, -0.08);
+  ctx.lineTo(0.6, -0.52);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  ctx.fillRect(-0.6, -0.52, 0.2, 0.44);
+  ctx.restore();
   era.torsoDeco(ctx, kind, l);
 
   // 腕

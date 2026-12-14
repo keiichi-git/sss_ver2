@@ -11,7 +11,7 @@ interface Popup {
   fill: string;
   stroke: string;
 }
-type Kind = 'man' | 'conf' | 'spark' | 'join' | 'ring' | 'star' | 'wave';
+type Kind = 'man' | 'conf' | 'spark' | 'join' | 'ring' | 'star' | 'wave' | 'mote' | 'dust';
 interface Particle {
   kind: Kind;
   x: number;
@@ -63,6 +63,7 @@ export class Effects {
   private flashA = 0;
   private shake = 0;
   private dim = 0;
+  private painA = 0;
 
   reset(): void {
     this.popups = [];
@@ -71,6 +72,7 @@ export class Effects {
     this.shake = 0;
     this.dim = 0;
     this.dimTarget = 0;
+    this.painA = 0;
   }
 
   flash(color: string, a = 0.5): void {
@@ -79,6 +81,10 @@ export class Effects {
   }
   addShake(px: number): void {
     this.shake = Math.max(this.shake, px);
+  }
+  /** 画面端の赤い痛みビネット（減少時）。0〜1 */
+  pain(a = 1): void {
+    this.painA = Math.max(this.painA, a);
   }
   /** 暗転の目標（0〜1）。update で徐々に近づく */
   setDim(target: number): void {
@@ -173,7 +179,36 @@ export class Effects {
     }
   }
 
+  /** 増加のタメ：光の粒が一点（群衆の頭上）へ吸い込まれる */
+  gather(x: number, y: number, n: number, radius: number, dur: number, u: number, color = '#FDE047'): void {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = radius * (0.6 + Math.random() * 0.5);
+      this.push({
+        kind: 'mote', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r * 0.7,
+        vx: (-Math.cos(a) * r) / dur, vy: (-Math.sin(a) * r * 0.7) / dur, rot: 0, vr: 0, life: 0,
+        max: dur, size: (3 + Math.random() * 4) * u, color,
+      });
+    }
+  }
+  /** 土埃（ふわっと広がって消える） */
+  dust(x: number, y: number, n: number, u: number, color = '#D6C7A1'): void {
+    for (let i = 0; i < n; i++) {
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      this.push({
+        kind: 'dust', x: x + (Math.random() - 0.5) * 50 * u, y, vx: dir * (30 + Math.random() * 90) * u,
+        vy: -(10 + Math.random() * 40) * u, rot: 0, vr: 0, life: 0, max: 0.5 + Math.random() * 0.3,
+        size: (8 + Math.random() * 10) * u, color,
+      });
+    }
+  }
+  /** 解放の光の輪（色指定可） */
+  pulseRing(x: number, y: number, u: number, color = '#FDE047', size = 130): void {
+    this.push({ kind: 'ring', x, y, vx: 0, vy: 0, rot: 0, vr: 0, life: 0, max: 0.5, size: size * u, color });
+  }
+
   update(dt: number): void {
+    this.painA = Math.max(0, this.painA - dt * 2.4);
     this.flashA = Math.max(0, this.flashA - dt * 1.8);
     this.shake = Math.max(0, this.shake - dt * 40);
     const dd = this.dimTarget - this.dim;
@@ -214,6 +249,26 @@ export class Effects {
         continue;
       }
       if (p.life < 0) continue;
+      if (p.kind === 'mote' || p.kind === 'dust') {
+        const t = p.life / p.max;
+        ctx.save();
+        if (p.kind === 'mote') {
+          ctx.globalAlpha = Math.min(1, 0.3 + t);
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = p.size * 3;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * (1.2 - 0.5 * t), 0, Math.PI * 2);
+        } else {
+          ctx.globalAlpha = 0.45 * (1 - t);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * (0.6 + t), 0, Math.PI * 2);
+        }
+        ctx.fill();
+        ctx.restore();
+        continue;
+      }
       const a = Math.min(1, (p.max - p.life) / (p.max * 0.4));
       ctx.globalAlpha = Math.max(0, a);
       ctx.save();
@@ -263,6 +318,15 @@ export class Effects {
   }
 
   drawFlash(ctx: CanvasRenderingContext2D, v: View): void {
+    if (this.painA > 0.01) {
+      const g = ctx.createRadialGradient(v.w / 2, v.h / 2, Math.min(v.w, v.h) * 0.3, v.w / 2, v.h / 2, Math.max(v.w, v.h) * 0.72);
+      g.addColorStop(0, 'rgba(220,38,38,0)');
+      g.addColorStop(1, 'rgba(185,28,28,0.9)');
+      ctx.globalAlpha = Math.min(1, this.painA);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, v.w, v.h);
+      ctx.globalAlpha = 1;
+    }
     if (this.dim > 0.01) {
       ctx.globalAlpha = this.dim * 0.55;
       ctx.fillStyle = '#0F172A';

@@ -30,9 +30,9 @@ export const DEFAULT_BOSS_DRAW: Omit<BossDraw, 'kind' | 'x' | 'groundY' | 'scale
   appear: 1,
 };
 
-export const OUT = '#2A1B3D';
+export const OUT = '#1E293B';
 export const SKIN = '#FDE2C4';
-export const LW = 0.014;
+export const LW = 0.02;
 
 export function circ(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fill: string, stroke = true): void {
   ctx.beginPath();

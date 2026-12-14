@@ -2,7 +2,7 @@
 // 道中ランナーの進行（RunnerScene）とは分離し、Phase 2 の SE フック等を差し込みやすくする。
 import type { BossAnswerResult, GameState, Side, StageDef } from '../core/types';
 import { answerBossQuestion } from '../core/game';
-import { View, scaleAt, yAt, clamp, easeIn, easeOut } from './view';
+import { View, scaleAt, yAt, clamp, easeIn, easeOut, roundRect, outlinedText, fitSize, FONT } from './view';
 import { levelColor } from './crowd';
 import { drawBoss, DEFAULT_BOSS_DRAW, type BossDraw, type BossExpr } from './boss';
 import type { Effects } from './effects';
@@ -40,6 +40,8 @@ export interface BattleHost {
   bossDistance(): number;
   crowdPos(): { x: number; y: number };
   levelUpFx(x: number, y: number): void;
+  startTame(kind: 'gain' | 'loss', dur: number, release: () => void): void;
+  kickBadge(kind: 'up' | 'down'): void;
   emitHud(): void;
   finish(outcome: 'win' | 'lose'): void;
 }
@@ -50,6 +52,7 @@ export class BossBattle {
   private pose: BossPose = { ...DEFAULT_BOSS_DRAW };
   private shown = false;
   private twinkleAcc = 0;
+  private bubbleT = 0;
 
   constructor(private h: BattleHost) {}
 
@@ -57,6 +60,7 @@ export class BossBattle {
     this.act = null;
     this.pose = { ...DEFAULT_BOSS_DRAW };
     this.shown = false;
+    this.bubbleT = 0;
   }
 
   get winning(): boolean {
@@ -66,6 +70,7 @@ export class BossBattle {
   /** 毎フレーム：被弾フラッシュの減衰（全フェーズ共通） */
   tick(dt: number): void {
     this.pose.hit = Math.max(0, this.pose.hit - dt * 5);
+    this.bubbleT = Math.max(0, this.bubbleT - dt);
   }
 
   geom(): { x: number; groundY: number; scale: number; head: number } {
@@ -154,20 +159,38 @@ export class BossBattle {
       if (!a.impacted && a.t >= 0.45) {
         a.impacted = true;
         h.state = a.res.state;
-        h.freeze = 0.09;
-        fx.addShake(18 * v.u);
-        fx.flash('#FBBF24', 0.4);
-        fx.sparks(bg.x, bg.groundY - 150 * v.u * bg.scale, 22, v.u);
-        fx.popup(`-${a.res.damage}`, bg.x, bg.head - 20 * v.u, 80 * v.u, '#FDE047', '#B45309', 1.4);
+        const res = a.res;
         boss.hit = 1;
-        boss.recoil = 1;
+        boss.recoil = res.capped ? 0.3 : 1;
         boss.expr = 'hurt';
-        h.pop = 1;
-        if (a.res.leveledUp) {
-          const cp = h.crowdPos();
-          h.levelUpFx(cp.x, cp.y);
-        }
+        fx.flash('#FBBF24', 0.4);
+        fx.pain(0.6);
+        fx.sparks(bg.x, bg.groundY - 150 * v.u * bg.scale, 22, v.u);
         h.emitHud();
+        // ガツン！とヒットストップ → 解放で相打ちの吹き飛び
+        h.startTame('loss', res.capped ? 0.14 : 0.1, () => {
+          const g = this.geom();
+          const p = h.crowdPos();
+          fx.addShake(res.capped ? 26 * v.u : 22 * v.u);
+          fx.dust(g.x, g.groundY, 8, v.u);
+          fx.popup(`-${res.damage}`, g.x, g.head - 20 * v.u, 80 * v.u, '#FDE047', '#B45309', 1.4);
+          if (res.crowdLost > 0) {
+            fx.burstMen(p.x, p.y - 20 * v.u, clamp(res.crowdLost, 5, 22), v.u, levelColor(s.wisdomLevel));
+            fx.popup(`-${res.crowdLost}`, p.x, p.y - 170 * v.u, 62 * v.u, '#F87171', '#7F1D1D', 1.3);
+            h.kickBadge('down');
+          }
+          h.pop = 1;
+          if (res.capped) {
+            // 踏ん張り：ボスがこらえて衝撃波
+            boss.expr = 'smug';
+            boss.recoil = 0.25;
+            boss.lunge = 0.5;
+            this.bubbleT = 1.1;
+            fx.shockwave(g.x, g.groundY - 20 * v.u, p.y - 30 * v.u, v.u);
+            fx.pulseRing(g.x, g.groundY - 120 * v.u * g.scale, v.u, '#F87171', 200);
+          }
+          if (res.leveledUp) h.levelUpFx(p.x, p.y);
+        });
       }
       if (a.impacted && a.t > 1.1 && !a.res.outcome) boss.expr = 'taunt';
     } else {
@@ -182,12 +205,16 @@ export class BossBattle {
         a.impacted = true;
         const cp = h.crowdPos();
         h.state = a.res.state;
+        const lost = a.res.crowdLost;
         fx.flash('#EF4444', 0.6);
-        fx.addShake(16 * v.u);
-        fx.burstMen(cp.x, cp.y - 20 * v.u, clamp(a.res.crowdLost, 5, 18), v.u, levelColor(s.wisdomLevel));
-        fx.popup(`-${a.res.crowdLost}`, cp.x, cp.y - 170 * v.u, 60 * v.u, '#F87171', '#7F1D1D');
-        h.freeze = 0.05;
+        fx.pain(1);
         h.emitHud();
+        h.startTame('loss', 0.16, () => {
+          fx.addShake(30 * v.u);
+          fx.burstMen(cp.x, cp.y - 20 * v.u, clamp(lost, 6, 24), v.u, levelColor(s.wisdomLevel));
+          fx.popup(`-${lost}`, cp.x, cp.y - 170 * v.u, 66 * v.u, '#F87171', '#7F1D1D', 1.3);
+          h.kickBadge('down');
+        });
       }
       if (a.t > 1.2 && !a.res.outcome) boss.expr = 'taunt';
     }
@@ -269,5 +296,40 @@ export class BossBattle {
       ...this.pose,
       expr: this.pose.expr as BossExpr,
     });
+    if (this.bubbleT > 0) this.drawBubble(ctx, bg.x, bg.head - 10 * h.v.u);
+  }
+
+  /** 踏ん張りの吹き出し */
+  private drawBubble(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+    const v = this.h.v;
+    const text = 'ぐぬぬっ…まだ倒れんぞ！';
+    const t = this.bubbleT;
+    const size = fitSize(ctx, text, v.w * 0.86, 30 * v.u);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, t * 4);
+    const k = 1 + 0.15 * Math.max(0, t - 0.9) * 10;
+    ctx.font = `900 ${size}px ${FONT}`;
+    const bw = ctx.measureText(text).width + size * 1.2;
+    const bh = size * 1.7;
+    const bx = clamp(x, bw / 2 + 6, v.w - bw / 2 - 6);
+    const by = Math.max(bh + 6, y - size * 1.2);
+    ctx.translate(bx, by);
+    ctx.scale(k, k);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#B91C1C';
+    ctx.lineWidth = Math.max(3, size * 0.12);
+    roundRect(ctx, -bw / 2, -bh, bw, bh, size * 0.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-size * 0.4, -2);
+    ctx.lineTo(0, size * 0.7);
+    ctx.lineTo(size * 0.3, -2);
+    ctx.closePath();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.stroke();
+    outlinedText(ctx, text, 0, -bh / 2, size, '#B91C1C', '#FFFFFF');
+    ctx.restore();
   }
 }

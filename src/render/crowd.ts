@@ -1,6 +1,6 @@
-// 味方群衆（棒人間）と人数バッジの描画。知恵レベル Lv1〜4 で見た目が変わる。
+// 味方群衆（デフォルメ駒）と人数バッジの描画。知恵レベル Lv1〜4 で見た目が変わる。
 import type { WisdomLevel } from '../core/types';
-import { View, roundRect, outlinedText, FONT, sparkle, star5 } from './view';
+import { View, roundRect, outlinedText, FONT, sparkle } from './view';
 
 export const MAX_DRAWN = 110;
 const GOLDEN = 2.39996323;
@@ -36,7 +36,7 @@ export function levelColor(level: WisdomLevel): string {
 export const STICK_COLOR = '#2563EB';
 
 interface Layout {
-  sz: number; // 棒人間 1 体の基準サイズ
+  sz: number; // 1 体の基準サイズ
   sp: number; // 配置間隔
 }
 function layout(v: View, scale: number, n: number): Layout {
@@ -68,6 +68,25 @@ export interface CrowdOpts {
   fade?: number;
 }
 
+const OUTLINE = '#1E293B';
+const SKIN_HI = '#FFE9C2';
+
+interface Palette {
+  base: string;
+  shade: string;
+  trim: string | null;
+  trimW: number;
+  skin: string;
+  skinShade: string;
+}
+const PAL: Palette[] = [
+  { base: '#C9A271', shade: '#9C7442', trim: null, trimW: 0, skin: '#F4D6A6', skinShade: '#DDB57F' }, // Lv1 サンドのポンチョ
+  { base: '#2F6FE6', shade: '#1D4ED8', trim: '#E2E8F0', trimW: 0.1, skin: '#F9DDB0', skinShade: '#E3BC88' }, // Lv2 ロイヤルブルー＋白銀縁
+  { base: '#1E3A8A', shade: '#142A66', trim: '#FBBF24', trimW: 0.13, skin: '#F9DDB0', skinShade: '#E3BC88' }, // Lv3 深青＋金
+  { base: '#2B6BFF', shade: '#1E40AF', trim: '#FCD34D', trimW: 0.2, skin: '#FBE3B8', skinShade: '#E8C48E' }, // Lv4 豪華
+];
+const PAL1_ALT: Palette = { base: '#B07A4A', shade: '#855A32', trim: null, trimW: 0, skin: '#F4D6A6', skinShade: '#DDB57F' };
+
 export function drawCrowd(
   ctx: CanvasRenderingContext2D,
   v: View,
@@ -84,14 +103,11 @@ export function drawCrowd(
   if (n <= 0) return;
   const { sz, sp } = layout(v, scale, n);
   const rx = Math.sqrt(n) * sp;
-  // 影
-  ctx.fillStyle = 'rgba(15,23,42,0.18)';
-  ctx.beginPath();
-  ctx.ellipse(x, y + sz * 0.1, rx * 1.1 + sz, rx * 0.5 + sz * 0.4, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // Lv4: 金のオーラ / レベルアップの輝き
-  if (level >= 4 || (opts.glow ?? 0) > 0) {
-    const a = level >= 4 ? 0.55 + 0.15 * Math.sin(time * 5) : 0;
+  const lv = Math.min(4, Math.max(1, level));
+
+  // Lv4: 足元の黄金オーラ / レベルアップの輝き
+  if (lv >= 4 || (opts.glow ?? 0) > 0) {
+    const a = lv >= 4 ? 0.55 + 0.15 * Math.sin(time * 5) : 0;
     const g = Math.max(a, (opts.glow ?? 0) * 0.8);
     const rr = rx * 1.3 + sz * 2;
     const grad = ctx.createRadialGradient(x, y - sz * 0.8, rr * 0.1, x, y - sz * 0.8, rr);
@@ -101,110 +117,162 @@ export function drawCrowd(
     ctx.beginPath();
     ctx.ellipse(x, y - sz * 0.8, rr, rr * 0.7, 0, 0, Math.PI * 2);
     ctx.fill();
+    if (lv >= 4) {
+      ctx.fillStyle = `rgba(250,204,21,${0.22 + 0.08 * Math.sin(time * 5)})`;
+      ctx.beginPath();
+      ctx.ellipse(x, y + sz * 0.05, rx * 1.05 + sz, rx * 0.5 + sz * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // 柔らかい落ち影（光源と逆の右下へ。全員ぶんを 1 パスにまとめる）
+  ctx.fillStyle = 'rgba(15,23,42,0.22)';
+  ctx.beginPath();
+  for (const s of SLOTS) {
+    if (s.idx >= n) continue;
+    const px = x + s.ox * sp + sz * 0.38;
+    const py = y + s.oy * sp + sz * 0.06;
+    ctx.moveTo(px + sz * 0.62, py);
+    ctx.ellipse(px, py, sz * 0.62, sz * 0.22, 0, 0, Math.PI * 2);
+  }
+  ctx.fill();
+
+  // 足元の土埃（time から決定的に。3 体に 1 体だけ）
+  if (runSpeed > 0.2) {
+    ctx.fillStyle = '#D9B98A';
+    for (const s of SLOTS) {
+      if (s.idx >= n || s.idx % 3 !== 0) continue;
+      const t = (time * 1.7 * runSpeed + s.idx * 0.37) % 1;
+      const px = x + s.ox * sp + (((s.idx * 7) % 5) - 2) * sz * 0.14;
+      const py = y + s.oy * sp + t * sz * 0.7;
+      ctx.globalAlpha = 0.42 * (1 - t);
+      ctx.beginPath();
+      ctx.arc(px, py - sz * 0.1, sz * (0.1 + 0.26 * t), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
 
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.lineWidth = sz * 0.26;
-  const skin = level === 1 ? '#D6B88A' : '#FDE2C4';
+  const lw = Math.max(0.13, 1.7 / Math.max(1, sz));
   for (const s of SLOTS) {
     if (s.idx >= n) continue;
-    const px = x + s.ox * sp;
-    const py = y + s.oy * sp;
+    const pal = lv === 1 && s.idx % 2 ? PAL1_ALT : PAL[lv - 1];
     const ph = time * 12 * runSpeed + s.idx * 1.7;
-    const sw = Math.sin(ph) * 0.45 * sz;
-    const bob = Math.abs(Math.sin(ph)) * 0.12 * sz * runSpeed;
-    const hipY = py - 0.85 * sz - bob;
-    const neckY = py - 1.6 * sz - bob;
-    const headY = neckY - 0.38 * sz;
-    const body =
-      level === 1 ? (s.idx % 2 ? '#78716C' : '#A16207') : level === 2 ? '#2563EB' : level === 3 ? '#1D4ED8' : '#2548D8';
+    const hop = Math.abs(Math.sin(ph)) * 0.22 * Math.min(1, runSpeed + 0.15);
+    const tilt = Math.sin(ph) * 0.13 * Math.min(1, runSpeed + 0.2);
+    const step = Math.sin(ph) * 0.16;
 
-    // マント（Lv3〜）
-    if (level >= 3) {
-      ctx.fillStyle = level === 4 ? '#FBBF24' : '#EAB308';
-      ctx.beginPath();
-      ctx.moveTo(px - 0.3 * sz, neckY + 0.1 * sz);
-      ctx.lineTo(px + 0.3 * sz, neckY + 0.1 * sz);
-      ctx.lineTo(px + 0.6 * sz + sw * 0.2, hipY + 0.3 * sz);
-      ctx.lineTo(px - 0.6 * sz + sw * 0.2, hipY + 0.3 * sz);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.strokeStyle = body;
+    ctx.save();
+    ctx.translate(x + s.ox * sp, y + s.oy * sp);
+    ctx.scale(sz, sz);
+    ctx.rotate(tilt);
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = OUTLINE;
+
+    // 足（小さな丸足）
+    ctx.fillStyle = OUTLINE;
     ctx.beginPath();
-    ctx.moveTo(px, neckY);
-    ctx.lineTo(px, hipY);
-    ctx.moveTo(px, hipY);
-    ctx.lineTo(px + sw, py);
-    ctx.moveTo(px, hipY);
-    ctx.lineTo(px - sw, py);
-    ctx.moveTo(px, neckY + 0.2 * sz);
-    ctx.lineTo(px - sw * 0.9 - 0.2 * sz, neckY + 0.75 * sz);
-    ctx.moveTo(px, neckY + 0.2 * sz);
-    ctx.lineTo(px + sw * 0.9 + 0.2 * sz, neckY + 0.75 * sz);
-    ctx.stroke();
-    // 頭
-    ctx.fillStyle = level === 1 ? skin : body;
-    ctx.beginPath();
-    ctx.arc(px, headY, 0.42 * sz, 0, Math.PI * 2);
+    ctx.ellipse(-0.24 + step * 0.5, -0.1 - Math.max(0, step) * 0.5, 0.17, 0.11, 0, 0, Math.PI * 2);
+    ctx.ellipse(0.24 - step * 0.5, -0.1 - Math.max(0, -step) * 0.5, 0.17, 0.11, 0, 0, Math.PI * 2);
     ctx.fill();
-    if (level >= 2) {
-      ctx.fillStyle = skin;
+
+    ctx.translate(0, -hop);
+    // マント体（丸みのある逆三角）
+    ctx.beginPath();
+    ctx.moveTo(-0.3, -1.08);
+    ctx.quadraticCurveTo(-0.42, -0.6, -0.66, -0.22);
+    ctx.quadraticCurveTo(0, -0.02, 0.66, -0.22);
+    ctx.quadraticCurveTo(0.42, -0.6, 0.3, -1.08);
+    ctx.closePath();
+    ctx.fillStyle = pal.base;
+    ctx.fill();
+    // 影側（右）の 2 トーン目
+    ctx.beginPath();
+    ctx.moveTo(0.06, -1.08);
+    ctx.lineTo(0.3, -1.08);
+    ctx.quadraticCurveTo(0.42, -0.6, 0.66, -0.22);
+    ctx.quadraticCurveTo(0.34, -0.1, 0.08, -0.12);
+    ctx.quadraticCurveTo(0.14, -0.6, 0.06, -1.08);
+    ctx.fillStyle = pal.shade;
+    ctx.fill();
+    // 輪郭
+    ctx.beginPath();
+    ctx.moveTo(-0.3, -1.08);
+    ctx.quadraticCurveTo(-0.42, -0.6, -0.66, -0.22);
+    ctx.quadraticCurveTo(0, -0.02, 0.66, -0.22);
+    ctx.quadraticCurveTo(0.42, -0.6, 0.3, -1.08);
+    ctx.closePath();
+    ctx.stroke();
+    // 裾ライン / 襟
+    if (pal.trim) {
+      ctx.strokeStyle = pal.trim;
+      ctx.lineWidth = pal.trimW;
       ctx.beginPath();
-      ctx.arc(px, headY + 0.04 * sz, 0.3 * sz, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(-0.6, -0.3);
+      ctx.quadraticCurveTo(0, -0.12, 0.6, -0.3);
+      ctx.moveTo(-0.3, -1.04);
+      ctx.quadraticCurveTo(0, -0.9, 0.3, -1.04);
+      ctx.stroke();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = lw;
     }
 
-    // 装備
-    const hx = px + sw * 0.9 + 0.2 * sz;
-    const hy = neckY + 0.75 * sz;
-    if (level === 2) {
-      const kind = s.idx % 3;
-      if (kind === 0) {
-        // ハチマキ
-        ctx.fillStyle = '#EF4444';
-        ctx.fillRect(px - 0.44 * sz, headY - 0.2 * sz, 0.88 * sz, 0.18 * sz);
-        ctx.fillRect(px - 0.62 * sz, headY - 0.14 * sz + Math.sin(ph) * 0.05 * sz, 0.26 * sz, 0.1 * sz);
-      } else if (kind === 1) {
-        // 本
-        ctx.fillStyle = '#FDE68A';
-        ctx.fillRect(hx - 0.28 * sz, hy - 0.45 * sz, 0.56 * sz, 0.46 * sz);
-        ctx.fillStyle = '#B45309';
-        ctx.fillRect(hx - 0.28 * sz, hy - 0.45 * sz, 0.12 * sz, 0.46 * sz);
-      } else {
-        // たいまつ
-        ctx.fillStyle = '#92400E';
-        ctx.fillRect(hx - 0.05 * sz, hy - 0.7 * sz, 0.1 * sz, 0.75 * sz);
-        ctx.fillStyle = Math.sin(time * 18 + s.idx) > 0 ? '#FB923C' : '#FDE047';
-        ctx.beginPath();
-        ctx.arc(hx, hy - 0.8 * sz, 0.2 * sz, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    } else if (level >= 3) {
-      // 賢者帽
-      ctx.fillStyle = level === 4 ? '#FBBF24' : '#1E3A8A';
+    // 頭
+    ctx.beginPath();
+    ctx.arc(0, -1.5, 0.5, 0, Math.PI * 2);
+    ctx.fillStyle = pal.skin;
+    ctx.fill();
+    // 頭の影側（右下の三日月）
+    ctx.beginPath();
+    ctx.arc(0, -1.5, 0.5, -0.5, 1.6);
+    ctx.arc(-0.1, -1.56, 0.46, 1.5, -0.4, true);
+    ctx.closePath();
+    ctx.fillStyle = pal.skinShade;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, -1.5, 0.5, 0, Math.PI * 2);
+    ctx.stroke();
+    // ハイライト弧
+    ctx.strokeStyle = SKIN_HI;
+    ctx.lineWidth = lw * 0.8;
+    ctx.beginPath();
+    ctx.arc(0, -1.5, 0.34, Math.PI * 1.12, Math.PI * 1.55);
+    ctx.stroke();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = lw;
+
+    // 頭上の飾り
+    if (lv === 3) {
+      // 小さな羽根
       ctx.beginPath();
-      ctx.moveTo(px - 0.5 * sz, headY - 0.18 * sz);
-      ctx.lineTo(px, headY - 1.05 * sz);
-      ctx.lineTo(px + 0.5 * sz, headY - 0.18 * sz);
-      ctx.closePath();
+      ctx.moveTo(0.12, -1.95);
+      ctx.quadraticCurveTo(0.5, -2.3, 0.78, -2.1);
+      ctx.quadraticCurveTo(0.55, -1.95, 0.12, -1.95);
+      ctx.fillStyle = '#F8FAFC';
       ctx.fill();
-      ctx.fillStyle = '#FDE047';
-      ctx.fillRect(px - 0.52 * sz, headY - 0.26 * sz, 1.04 * sz, 0.12 * sz);
-      if (level === 4) {
-        // 王冠のきらめき
+      ctx.stroke();
+    } else if (lv === 4) {
+      // 小さな王冠
+      ctx.beginPath();
+      ctx.moveTo(-0.3, -1.95);
+      ctx.lineTo(-0.34, -2.35);
+      ctx.lineTo(-0.15, -2.15);
+      ctx.lineTo(0, -2.42);
+      ctx.lineTo(0.15, -2.15);
+      ctx.lineTo(0.34, -2.35);
+      ctx.lineTo(0.3, -1.95);
+      ctx.closePath();
+      ctx.fillStyle = '#FCD34D';
+      ctx.fill();
+      ctx.stroke();
+      if (s.idx % 5 === 0) {
         ctx.fillStyle = '#FFFFFF';
-        sparkle(ctx, px, headY - 1.05 * sz, 0.32 * sz * (0.6 + 0.4 * Math.sin(time * 8 + s.idx)));
-        if (s.idx % 6 === 0) {
-          ctx.fillStyle = '#FDE047';
-          star5(ctx, px, headY - 1.5 * sz, 0.3 * sz);
-        }
-      } else if (s.idx % 4 === 0) {
-        ctx.fillStyle = '#FDE047';
-        star5(ctx, px, headY - 1.05 * sz, 0.2 * sz);
+        sparkle(ctx, 0.5, -2.4, 0.4 * (0.6 + 0.4 * Math.sin(time * 8 + s.idx)));
       }
     }
+    ctx.restore();
   }
   if ((opts.fade ?? 0) > 0) {
     ctx.fillStyle = `rgba(15,23,42,${0.4 * (opts.fade ?? 0)})`;

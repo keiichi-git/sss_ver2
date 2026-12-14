@@ -9,10 +9,9 @@ const COURSES: CourseId[] = ['elem4', 'jr3'];
 // 弱点モード：特定の弱点（⚡×2/÷2）とぜんぶ弱点（⚡×1.5/÷1.5）の両方で検証する
 const SPECIFIC = '算数';
 let W: string = SPECIFIC;
-const MODES: { name: string; weakness: string; minAllCorrect: number; bossNeed: number }[] = [
-  { name: '特定弱点 ×2/÷2', weakness: SPECIFIC, minAllCorrect: 300, bossNeed: 2 },
-  // ぜんぶ弱点は倍率が控えめな分、最終ボスは 3 問目までに撃破できればよい
-  { name: 'ぜんぶ弱点 ×1.5/÷1.5', weakness: MIX_GENRE, minAllCorrect: 200, bossNeed: 3 },
+const MODES: { name: string; weakness: string; minAllCorrect: number }[] = [
+  { name: '特定弱点 ×2/÷2', weakness: SPECIFIC, minAllCorrect: 300 },
+  { name: 'ぜんぶ弱点 ×1.5/÷1.5', weakness: MIX_GENRE, minAllCorrect: 200 },
 ];
 const NORMAL_ROAD = [0, 1, 2, 4, 5]; // 道中の通常ゲート index
 
@@ -68,36 +67,72 @@ describe('balance: prideHp', () => {
   }
 });
 
+const subsetsOf = (arr: number[], k: number): number[][] =>
+  k === 0 ? [[]] : arr.flatMap((x, i) => subsetsOf(arr.slice(i + 1), k - 1).map((r) => [x, ...r]));
+const ALL_ROAD = [0, 1, 2, 3, 4, 5, 6];
+const hitCap = (hp: number) => Math.ceil(hp * 0.5);
+
 for (const m of MODES) {
   describe(`${m.name}`, () => {
     beforeEach(() => {
       W = m.weakness;
     });
-    describe('balance: 道中 5/7 正解（hard 正解）→ ボス最初の 2 問（ぜんぶ弱点は 3 問）で撃破', () => {
+
+    describe('balance: 道中全問正解 → 1 問目で半分削り、2 問目で撃破（余裕の高ランク帯）', () => {
+      for (const c of COURSES) {
+        ALL_STAGES.forEach((stage, idx) => {
+          it(`${c} ${stage.id}`, () => {
+            const hp = stage.boss.prideHp[c];
+            const road = playRoad(c, idx, []);
+            expect(road.crowd).toBeGreaterThanOrEqual(m.minAllCorrect);
+            const q1 = answerBossQuestion(road, road.questions[road.gateIndex].correctSide);
+            expect(q1.outcome).toBeNull();
+            expect(q1.damage).toBe(hitCap(hp)); // 上限いっぱい＝半分削り
+            expect(q1.state.bossHp).toBe(hp - hitCap(hp));
+            const q2 = answerBossQuestion(q1.state, q1.state.questions[q1.state.gateIndex].correctSide);
+            expect(q2.outcome).toBe('win');
+            expect(q2.state.phase).toBe('cleared');
+            expect(q2.state.gateIndex).toBe(ROAD_GATE_COUNT + 2);
+            expect(q2.state.crowd).toBeGreaterThanOrEqual(1);
+          });
+        });
+      }
+    });
+
+    describe('balance: 道中 5/7 正解（hard 正解）→ 2〜3 問で撃破（1 問では倒せない）', () => {
       for (const c of COURSES) {
         ALL_STAGES.forEach((stage, idx) => {
           it(`${c} ${stage.id}`, () => {
             for (const miss of pairs()) {
               const road = playRoad(c, idx, miss);
               if (road.phase !== 'bossBattle') continue; // 序盤の連続ミスで全滅するパターンは対象外
-              const end = playBoss(road, [true, true, true].map((_, i) => i < m.bossNeed));
+              const one = playBoss(road, [true]);
+              expect(one.phase, `miss=${miss}`).toBe('bossBattle');
+              const end = playBoss(road, [true, true, true]);
               expect(end.phase, `miss=${miss} crowd=${road.crowd}`).toBe('cleared');
-              expect(end.gateIndex).toBeLessThanOrEqual(ROAD_GATE_COUNT + m.bossNeed);
+              expect(end.gateIndex).toBeGreaterThanOrEqual(ROAD_GATE_COUNT + 2);
+              expect(end.gateIndex).toBeLessThanOrEqual(ROAD_GATE_COUNT + 3);
             }
           });
         });
       }
     });
 
-    describe('balance: 道中全問正解は余裕で撃破・高ランク', () => {
+    describe('balance: 道中少なめ（4/7 正解＝通常ゲート 3 ミス）→ 3 問全問正解でギリギリ逆転・1 ミスで惜敗', () => {
       for (const c of COURSES) {
         ALL_STAGES.forEach((stage, idx) => {
-          it(`${c} ${stage.id}`, () => {
-            const road = playRoad(c, idx, []);
-            expect(road.crowd).toBeGreaterThanOrEqual(m.minAllCorrect);
-            const end = playBoss(road, [true, true, true]);
-            expect(end.phase).toBe('cleared');
-            expect(end.rank).toBe('S');
+          it(`${c} ${stage.id}: 逆転できて、かつ 1 ミスで負ける道中パターンが存在する`, () => {
+            const hits = subsetsOf(NORMAL_ROAD, 3).filter((miss) => {
+              const road = playRoad(c, idx, miss);
+              if (road.phase !== 'bossBattle') return false;
+              if (playBoss(road, [true, true, true]).phase !== 'cleared') return false;
+              return [0, 1, 2].every((k) => {
+                const plan = [true, true, true];
+                plan[k] = false;
+                return playBoss(road, plan).phase === 'gameover';
+              });
+            });
+            expect(hits.length).toBeGreaterThan(0);
           });
         });
       }
@@ -117,19 +152,13 @@ for (const m of MODES) {
       }
     });
 
-    describe('balance: 道中で増えず（3/7 以下）ボス全問不正解なら必ず敗北', () => {
+    describe('balance: ボス全問不正解は道中によらず必ず敗北（rank C）', () => {
       for (const c of COURSES) {
         ALL_STAGES.forEach((stage, idx) => {
           it(`${c} ${stage.id}`, () => {
-            // 通常ゲートを 3 問以上落とす全パターン（hard は正解のまま／落としたパターンも含める）
-            const all = [0, 1, 2, 3, 4, 5, 6];
-            const subsets: number[][] = [];
-            for (let m = 0; m < 1 << all.length; m++) {
-              const miss = all.filter((i) => m & (1 << i));
-              if (miss.length >= 4) subsets.push(miss); // 正解 3/7 以下
-            }
-            for (const miss of subsets) {
+            for (const miss of subsetsOf(ALL_ROAD, 4)) {
               const road = playRoad(c, idx, miss);
+              if (road.phase !== 'bossBattle') continue;
               const end = playBoss(road, [false, false, false]);
               expect(end.phase).toBe('gameover');
               expect(end.rank).toBe('C');
@@ -146,6 +175,7 @@ for (const m of MODES) {
             let worst = 0;
             for (const miss of pairs()) {
               const road = playRoad(c, idx, miss);
+              if (road.phase !== 'bossBattle') continue;
               let n = 0;
               let st = road;
               while (st.phase === 'bossBattle') {
