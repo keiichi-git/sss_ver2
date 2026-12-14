@@ -30,8 +30,7 @@ export function toGateQuestion(q: Question, rng: Rng): GateQuestion {
 /**
  * コース＋弱点（genre。MIX_GENRE＝ぜんぶ弱点）から GATE_COUNT 問のゲート問題を組み立てる。
  * HARD_GATE_INDEXES の位置は hard、それ以外は normal。足りない場合は難度・教科を緩めて 10 問埋める。
- * 弱点（複数可）が未選択なら全教科を選択扱い。お遊び（ネットミーム／雑学。複数可）は未選択なら出さない。
- * 「選択分野」＝弱点（未選択なら全教科）＋選んだお遊び。
+ * 「選択分野」＝選んだ弱点（複数可）＋選んだお遊び（ネットミーム／雑学。複数可）。何も選んでいないときだけ全教科。
  * - ⚡弱点突きゲート（3・6）とボス戦（7〜9）：常に選択分野から。
  * - 通常の道中ゲート（0,1,2,4,5）：集中モード OFF＝全教科＋選んだお遊び／ON＝選択分野だけ。
  */
@@ -48,7 +47,9 @@ export function buildQuestionSet(
   const ids = splitGenre(genre);
   const weakSel = allSubjects.filter((s) => ids.includes(s.id));
   const funSel: SubjectDef[] = FUN_GENRES.filter((g) => ids.includes(g)).map((id) => ({ id, generated: false }));
-  const selectedPool = shuffle([...(weakSel.length > 0 ? weakSel : allSubjects), ...funSel], rng);
+  // 選んだもの（弱点＋お遊び）から出す。何も選んでいないときだけ全教科
+  const picked = [...weakSel, ...funSel];
+  const selectedPool = shuffle(picked.length > 0 ? picked : allSubjects, rng);
   let specialCount = 0;
   const subjects = focusMode ? selectedPool : [...allSubjects, ...funSel];
   const generatedSubject = allSubjects.find((s) => s.generated);

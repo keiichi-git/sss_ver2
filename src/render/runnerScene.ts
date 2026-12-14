@@ -9,7 +9,7 @@ import {
 } from '../core/types';
 import { answerGate, gateRewardLabel, multiplierText } from '../core/game';
 import { genreLabel } from '../data/genres';
-import { hasWeakSubject, joinGenre, weakSubjectIds } from '../core/genreSel';
+import { hasSelection } from '../core/genreSel';
 import type { InputSource } from '../input/input';
 import type { HudInfo, HudQuestion, RunnerCallbacks } from './hudInfo';
 import { View, makeView, yAt, clamp, lerp } from './view';
@@ -188,7 +188,7 @@ export class RunnerScene implements BattleHost {
     if (boss && q && this.state && idx < ROAD_GATE_COUNT && q.difficulty === 'hard') {
       // ⚡弱点突きゲート：弱点を狙い撃ちするセリフ
       const w = this.state.weakness;
-      t = !hasWeakSubject(w) ? boss.allWeaknessLine : boss.weaknessLine.replace('{w}', genreLabel(this.state.course, joinGenre(weakSubjectIds(w))));
+      t = !hasSelection(w) ? boss.allWeaknessLine : boss.weaknessLine.replace('{w}', genreLabel(this.state.course, w));
     } else {
       const list = boss?.taunts ?? [];
       t = list.length ? list[Math.floor(Math.random() * list.length)] : '';
