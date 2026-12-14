@@ -14,7 +14,7 @@ Claude Code に次のように伝えるだけで、順番に実装を進めら�
 - [x] **ステップ 1.6**：[step01.6-polish-and-refactor.md](step01.6-polish-and-refactor.md) — 土台整理（`boss.ts`/`runnerScene.ts` 分割・`SPEC.md` 統合）＆ 全ジャンル問題文の口調統一
 - [x] **ステップ 1.7**：[step01.7-weakness-and-opening.md](step01.7-weakness-and-opening.md) — 弱点突きボーナス（特定弱点 `×2 / ÷2`・ぜんぶ弱点 `×1.5 / ÷1.5`）＆ 開幕の反撃カットイン演出
 - [x] **ステップ 1.8**：[step01.8-visual-and-boss-rebalance.md](step01.8-visual-and-boss-rebalance.md) — グラフィック大刷新（案C：デフォルメ駒×2D-HD風ライティング）＆ ボス戦白熱リバランス（相打ち・1撃上限踏ん張り・人数ベースダメージ・増減タメ演出）
-- [ ] **ステップ 1.9**：[step01.9-visual-assets.md](step01.9-visual-assets.md) — 専用イラスト素材（背景＆ボス5体 WebP）組み込み ＆ 構図（壁縞模様解消・文字収まり）・群衆存在感仕上げ
+- [-] **ステップ 1.9**：[step01.9-visual-assets.md](step01.9-visual-assets.md) — 専用イラスト素材（背景＆ボス5体 WebP）組み込み ＆ 構図（壁縞模様解消・文字収まり）・群衆存在感仕上げ
 
 ---
 
