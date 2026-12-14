@@ -304,7 +304,7 @@ export class BossBattle {
     const v = this.h.v;
     const text = 'ぐぬぬっ…まだ倒れんぞ！';
     const t = this.bubbleT;
-    const size = fitSize(ctx, text, v.w * 0.86, 30 * v.u);
+    const size = fitSize(ctx, text, v.w * 0.66, 30 * v.u);
     ctx.save();
     ctx.globalAlpha = Math.min(1, t * 4);
     const k = 1 + 0.15 * Math.max(0, t - 0.9) * 10;

@@ -102,3 +102,10 @@
   - `boss.ts`：ボス描画の公開窓口（`drawBoss` / `drawBossHead` / 型）。`bosses/common.ts`（`BossExpr`・`BossDraw`・描画ヘルパー・`BossEra` 型）、`bosses/index.ts`（時代レジストリ `ERAS` と共通の顔・胴体・ディスパッチ）、`bosses/medieval.ts`（中世 5 体の個性）。**新しい時代は `bosses/<era>.ts` を足して `ERAS` に 1 行登録するだけ**。
   - `bossIcon.ts`（DOM 用ミニ顔アイコン、`bossIconDataUrl(kind, size)`）、`titleScene.ts`（`TitleBackdrop`）、`crowd.ts` `gates.ts` `background.ts` `effects.ts` `view.ts` `hudInfo.ts`（HUD 契約 `HudInfo` / `RunnerCallbacks`）。
 - `src/main.ts`：エントリ（ゲームループ・`dt = min(rawDt, 0.05)` クランプ・各モジュール接続）。描画解像度は `min(devicePixelRatio, 2)`。キャンバスは `touch-action: none` / `user-select: none`。
+
+## 補遺：ステップ 1.8 の見た目と演出
+- 群衆は「◯の頭＋逆三角マント＋太い濃い輪郭線(#1E293B)＋2トーン陰影」のデフォルメ駒（`render/crowd.ts`）。知恵 Lv1〜4 で衣装が進化（Lv4 は王冠＋金のオーラ）。足元に右下へ落ち影、走行中は土埃。ボス 5 体も同じ輪郭・陰影・落ち影で統一（`render/bosses/`）。
+- 背景（`render/background.ts`）はオフスクリーンキャッシュ（空・遠景・地面・光の筋）。石畳・石壁・かがり火・光の粒。ゲート（`render/gates.ts`）は石造りアーチ＋発光ポータル（左=シアン／右=オレンジ／⚡=ゴールド、色で正誤は分からない）。
+- 人数増減のタメ（`runnerScene.ts` `startTame`）：増加＝0.09 秒（⚡は 0.16 秒）光が集まる→解放で湧き出し・バッジ弾み。減少＝0.10 秒（⚡÷・ボス反撃は 0.16 秒）のヒットストップ＋シェイク＋赤ビネット＋吹き飛び。
+- ボス戦（`bossBattle.ts`）：突撃で黄色 `-ダメージ`＋赤 `-相打ち損耗`。`capped` のときボスが踏ん張り「ぐぬぬっ…まだ倒れんぞ！」＋衝撃波。
+- `prideHp`：elem4 110/135/160/190/225、jr3 115/140/170/200/229（ぜんぶ弱点で道中 5/7 でも 3 問以内に撃破できる上限 229 以内）。ぜんぶ弱点の後半ステージは道中 4/7 からの逆転は成立しない（テストでは対象外）。
