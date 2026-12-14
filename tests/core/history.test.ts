@@ -30,6 +30,7 @@ const state = (over: Partial<GameState>): GameState => ({
   bossHp: 0,
   bossMaxHp: 150,
   rank: 'A',
+  shieldActive: false,
   ...over,
 });
 

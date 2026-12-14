@@ -154,3 +154,44 @@
 - 突撃ボタンのアイコンは `WorldDef.ui.dashIconSrc`（`public/assets/<assetDir>/` 内のファイル名。中世は `icon-bugle.webp`）。ボタンは濃青背景＋金縁。
 - 7 問目通過後の `approach`、およびボス登場演出 `intro` の間は、問題吹き出し・左右 2 択・制限時間タイマーをすべて非表示。`ask` に入った瞬間に同時に表示し、タイマーもそこからカウント開始（2・3 問目も同様）。
 - リザルトの戻るボタン文言は「タイトルへもどる」。
+
+## ステップ 2.1 追加仕様（道中アクションギミック）
+
+純粋ロジックは `src/core/gimmicks.ts`（型は `types.ts`）。盾ガードは `game.ts`。
+
+### 種類と数値（ステージ s = 1〜5）
+| kind | 意味 | power |
+|---|---|---|
+| `guard` | 王宮衛兵隊 | 6 + (s-1)*2（6/8/10/12/14） |
+| `barricade` | トゲ付き木柵 | 5 + floor((s-1)/2)（5/5/6/6/7） |
+| `barrel` | 転がる大樽（`rolling: true`） | 6 + floor((s-1)/2)（6/6/7/7/8） |
+| `villager` | はぐれ村人（人数合流） | 6 + min(4, s)（7/8/9/10/10） |
+| `shield` | まもりの盾 | 5（すでに盾所持時のボーナス人数） |
+
+`lane`：-1＝左 / 0＝中央 / 1＝右。レーン中心 `laneX = lane * 0.58`（群衆 axis と同座標）。
+
+### 出現（`buildRoadGimmicks(stageIndex, rng)`）
+- 出現区間は「ゲート通過直後」だけ（`afterGateIndex`）。ステージ 1〜2＝[1,3,5]、3〜5＝[1,2,4,5]。最終ゲート（6）直後には出さない。
+- 区間ごとのパターン：①衛兵 vs 村人 ②木柵 vs 盾 ③中央の大樽 ④衛兵単独。最初の区間は①。盾は 1 プレイ最大 2 個。
+- 同じ区間の全レーンをダメージ障害物で塞がない（必ず空きレーンかご褒美レーンがある）。
+- 同じ seed の rng で同じ結果（決定的）。
+
+### 当たり判定（`gimmickHit(axis, g)`）
+`|axis - laneX(lane)| < 幅`。障害物（guard/barricade/barrel）＝0.34、ご褒美（villager/shield）＝0.44。
+
+### 衝突解決（`resolveGimmickHit(state, gimmick, {dashed?, feverActive?})`、非破壊）
+- villager：`crowd = min(500, crowd + power)`。
+- shield：未所持なら `shieldActive=true`（delta 0）。所持済みなら `crowd + power(5)`（`bonusConverted`）。
+- guard：feverActive＝無傷で `smashed`／盾あり＝盾が割れて無傷突破（`shieldBlocked`+`smashed`）／盾なし：`crowd >= power` なら `loss = ceil(power*0.5)`（突撃中は `ceil(power*0.25)`）、最低 1 人生存・`smashed`／`crowd < power` なら `crowd - power`、0 以下で gameover・rank C。
+- barricade / barrel：feverActive＝無傷粉砕／盾あり＝盾が割れて無傷（`shieldBlocked`）／盾なし：`crowd - power`、0 以下で gameover・rank C。
+- phase が running 以外なら何もしない。
+
+### まもりの盾（`GameState.shieldActive`、初期 false）
+- 次の 1 回のダメージを完全ガードして割れる。
+- 道中ゲート誤答（⚡・突撃の早とちり含む）：人数減少なし（delta 0）・`shieldBlocked`・コンボは 0。
+- ボス戦の誤答／時間切れ：`crowdLost = 0`・`shieldBlocked`。正解時の相打ち損耗では消費しない。
+
+### 描画・進行
+- アクション区間（ゲート通過 → ギミック通過直後）は問題吹き出し・選択肢を出さず（HUD の question を null）、画面に「突破せよ！」の 1 行のみ。区間を抜けたら次の問題を出す。
+- 描画は `src/render/gimmicks.ts`、素材は `gimmick-guard/barricade/barrel/shield.webp`（barrel・shield 未配置時は Canvas 描画）。村人は `mob-lv1.webp`。
+- 盾装備中は群衆まわりに青いバリアリング。割れたら破片＋「🛡️ガード！」。突撃で衛兵を押し潰したら「💥突破！」＋ヒットストップ。

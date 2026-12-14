@@ -67,6 +67,7 @@ export function createGame(
     bossHp: hp,
     bossMaxHp: hp,
     rank: null,
+    shieldActive: false,
   };
 }
 
@@ -154,6 +155,7 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
       bonusLabel: null,
       dashed,
       dashBonus: 0,
+      shieldBlocked: false,
     };
   }
   const isCorrect = side === q.correctSide;
@@ -166,6 +168,8 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
   const mText = multiplierText(state.weakness);
   let bonusLabel: string | null = null;
   let dashBonus = 0;
+  let shieldActive = state.shieldActive;
+  let shieldBlocked = false;
 
   if (isCorrect) {
     combo += 1;
@@ -187,6 +191,11 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
         dashBonus = crowd - before;
       }
     }
+  } else if (shieldActive) {
+    // まもりの盾：誤答のダメージを 1 回だけ完全ガード（コンボは途切れる）
+    combo = 0;
+    shieldActive = false;
+    shieldBlocked = true;
   } else {
     combo = 0;
     if (bonus) {
@@ -226,6 +235,7 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
       phase,
       records: [...state.records, makeRecord(q, side)],
       rank,
+      shieldActive,
     },
     isCorrect,
     delta,
@@ -236,6 +246,7 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
     bonusLabel,
     dashed,
     dashBonus,
+    shieldBlocked,
   };
 }
 
@@ -254,6 +265,7 @@ export function answerBossQuestion(state: GameState, side: Side | 'timeout', rem
       speedMult: 1,
       rawDamage: 0,
       timedOut: false,
+      shieldBlocked: false,
     };
   }
   const timedOut = side === 'timeout';
@@ -267,6 +279,8 @@ export function answerBossQuestion(state: GameState, side: Side | 'timeout', rem
   let crowdLost = 0;
   let capped = false;
   let outcome: 'win' | 'lose' | null = null;
+  let shieldActive = state.shieldActive;
+  let shieldBlocked = false;
 
   if (isCorrect) {
     combo += 1;
@@ -290,6 +304,11 @@ export function answerBossQuestion(state: GameState, side: Side | 'timeout', rem
       outcome = 'win';
       rank = calcRank(crowd);
     }
+  } else if (shieldActive) {
+    // まもりの盾：ボスの反撃を 1 回だけ完全ガード（正解時の相打ち損耗では消費しない）
+    combo = 0;
+    shieldActive = false;
+    shieldBlocked = true;
   } else {
     combo = 0;
     crowdLost = Math.min(crowd, Math.max(BOSS_MIN_LOSS, Math.floor(crowd * BOSS_LOSS_RATE)));
@@ -321,6 +340,7 @@ export function answerBossQuestion(state: GameState, side: Side | 'timeout', rem
       phase,
       rank,
       records: [...state.records, makeRecord(q, timedOut ? (q.correctSide === 'left' ? 'right' : 'left') : side)],
+      shieldActive,
     },
     isCorrect,
     damage,
@@ -331,5 +351,6 @@ export function answerBossQuestion(state: GameState, side: Side | 'timeout', rem
     speedMult,
     rawDamage,
     timedOut,
+    shieldBlocked,
   };
 }
