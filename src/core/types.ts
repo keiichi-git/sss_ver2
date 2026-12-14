@@ -141,7 +141,8 @@ export interface BossAnswerResult {
   state: GameState;
   isCorrect: boolean;
   damage: number; // 正解時にボスへ与えたダメージ（不正解は 0）
-  crowdLost: number; // 不正解時に吹き飛んだ人数（正解は 0）
+  crowdLost: number; // 吹き飛んだ人数（正解＝相打ち損耗／不正解＝ボスの反撃）
+  capped: boolean; // 1 撃上限で止まった（ボス踏ん張り）
   leveledUp: boolean;
   /** 決着した場合の結果。続行なら null */
   outcome: 'win' | 'lose' | null;

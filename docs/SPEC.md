@@ -36,7 +36,7 @@
   - `createGame(course, questions, stage, weakness = MIX_GENRE)`。`bonusMultiplier(weakness)` は 2 / 1.5 を返す。
   - `GateResult` は `multiplied`（ボーナスゲートの正解）に加え、ボーナスゲート通過時のみ `multiplier`（2 / 1.5）と `bonusLabel`（正解 `×2!!`・`×1.5!!`／不正解 `÷2...`・`÷1.5...`）を持つ（通常ゲートは `multiplier=null`・`bonusLabel=null`）。
 - 人数 `<= 0` で `phase='gameover'`・rank `C`・crowd `0`。道中 7 問を終えて生存していれば `phase='bossBattle'`。
-- 知恵レベル：`wisdomLevelFor(correctCount)`＝ 0〜1 問 Lv1 ／ 2〜3 問 Lv2 ／ 4〜5 問 Lv3 ／ 6 問以上 Lv4。不正解で下がらない（`correctCount` は道中＋ボス戦の累計）。攻撃倍率 `wisdomMultiplier(level)`＝ 1.0 / 1.15 / 1.3 / 1.5。
+- 知恵レベル：`wisdomLevelFor(correctCount)`＝ 0〜1 問 Lv1 ／ 2〜3 問 Lv2 ／ 4〜5 問 Lv3 ／ 6 問以上 Lv4。不正解で下がらない（`correctCount` は道中＋ボス戦の累計）。知恵レベルの役割は「見た目進化」＋「相打ち損耗の軽減（守り）」。`clashLossRate(level)`＝ Lv1 0.30 / Lv2 0.24 / Lv3 0.18 / Lv4 0.12。
 - 報酬ラベル `gateRewardLabel(q, roadIndex?, weakness = MIX_GENRE)`：通常 `+15〜`、特定弱点のボーナス `⚡弱点 ×2 / ÷2！`、ぜんぶ弱点のボーナス `⚡弱点 ×1.5 / ÷1.5！`（左右共通。正誤情報を含めない）。
 - **ゲートの見た目ルール（重要）**：通過前は左右ゲートを中立色にして、色で正誤が分からないようにする。⚡ゲートは左右ともゴールド枠で区別する（答えは判別不可）。正誤は通過した瞬間のエフェクトで伝える（正解＝緑フラッシュ＋`+N!`／`×2!!`、不正解＝赤フラッシュ＋弾け飛び）。
 
@@ -48,7 +48,9 @@
 
 ### 2.3 ボス知恵比べ（`answerBossQuestion(state, side): BossAnswerResult`）
 - `phase==='bossBattle'` のときのみ作用。`questions[gateIndex]`（7,8,9）を解決し `gateIndex+1`。
-- 正解：combo+1・correctCount+1・知恵レベル更新後、`damage = Math.round(crowd * wisdomMultiplier(新レベル))`（人数は減らない）。`bossHp = max(0, bossHp-damage)`。`bossHp<=0` で即 `phase='cleared'`・`outcome='win'`・rank＝`calcRank(crowd)`。
+- 正解（突撃＝相打ち）：combo+1・correctCount+1・知恵レベル更新後、`rawDamage = crowd`（人数＝攻撃力、裏倍率なし）。1 撃上限 `cap = ceil(bossMaxHp * BOSS_SINGLE_HIT_CAP_RATIO(0.5))`、`damage = min(rawDamage, cap)`。`capped = rawDamage > cap && 撃つ前の bossHp > cap`（ボス踏ん張り演出用）。`bossHp = max(0, bossHp-damage)`。相打ち損耗 `crowdLost = min(crowd-1, max(3, floor(crowd * clashLossRate(新レベル))))`、`crowd = max(1, crowd-crowdLost)`（撃破時も最低 1 人生存）。`bossHp<=0` で即 `phase='cleared'`・`outcome='win'`・rank＝`calcRank(損耗後の crowd)`。
+- 不正解（ボスの反撃）：`crowdLost = min(crowd, max(5, floor(crowd*0.30)))`。`crowd<=0` で gameover。`capped=false`。
+- `BossAnswerResult` は `damage` / `crowdLost` / `capped` を常に返す。
 - 不正解：`crowdLost = Math.max(5, Math.floor(crowd*0.25))`（crowd を超えない）、combo=0。`crowd<=0` で `gameover`（rank C）・`outcome='lose'`。
 - 3 問終えて `bossHp>0` なら `gameover`・`outcome='lose'`（crowd は生存人数のまま、rank `C`）。
 - `calcRank(remaining)`：`>=150` S、`>=70` A、`>=1` B、それ以外 C。
