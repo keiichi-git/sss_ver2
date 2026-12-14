@@ -111,6 +111,9 @@ export function createHud(onBossChoice: (side: Side) => void): Hud {
         bossHpFill.style.width = `${Math.max(0, Math.min(1, boss.hp / Math.max(1, boss.maxHp))) * 100}%`;
         left.classList.toggle('disabled', !info.bossChoiceEnabled);
         right.classList.toggle('disabled', !info.bossChoiceEnabled);
+        // 押せるようになった瞬間にパッと光らせる（左右同じ演出で答えは分からない）
+        left.classList.toggle('ready', info.bossChoiceEnabled);
+        right.classList.toggle('ready', info.bossChoiceEnabled);
         left.disabled = !info.bossChoiceEnabled;
         right.disabled = !info.bossChoiceEnabled;
       }

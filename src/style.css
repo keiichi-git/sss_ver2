@@ -81,6 +81,10 @@ img { -webkit-user-drag: none; user-drag: none; }
 .choice-left { background: linear-gradient(180deg, #38BDF8, #0284C7); box-shadow: 0 6px 0 #075985, 0 10px 14px rgba(0,0,0,.3); }
 .choice-right { background: linear-gradient(180deg, #FB923C, #EA580C); box-shadow: 0 6px 0 #9A3412, 0 10px 14px rgba(0,0,0,.3); }
 .choice:active { transform: translateY(4px); }
+.choice.ready { animation: choice-pop .35s ease-out, choice-glow 1.1s ease-in-out .35s infinite; }
+@keyframes choice-pop { 0% { transform: scale(.92); filter: brightness(1.6); } 60% { transform: scale(1.06); } 100% { transform: scale(1); filter: none; } }
+@keyframes choice-glow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18) drop-shadow(0 0 10px rgba(255,255,255,.9)); } }
+@media (prefers-reduced-motion: reduce) { .choice.ready { animation: none; } }
 .choice.disabled { filter: grayscale(.7) brightness(.8); opacity: .65; pointer-events: none; }
 
 /* ===== タイトル ===== */
