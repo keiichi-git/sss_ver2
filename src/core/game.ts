@@ -20,7 +20,10 @@ export const CROWD_CAP = 500;
 const GATE_BASE_GAIN = 15;
 const GATE_MISS_LOSS = 8;
 const BOSS_MIN_LOSS = 5;
-const BOSS_LOSS_RATE = 0.25;
+const BOSS_LOSS_RATE = 0.3;
+/** ボス 1 撃の上限（ボス最大 HP の割合）。必ず 2 問以上の攻防になる */
+export const BOSS_SINGLE_HIT_CAP_RATIO = 0.5;
+const CLASH_MIN_LOSS = 3;
 
 export function createGame(
   course: CourseId,
@@ -68,8 +71,14 @@ export function wisdomLevelFor(correctCount: number): WisdomLevel {
   return 1;
 }
 
-export function wisdomMultiplier(level: WisdomLevel): number {
-  return [1.0, 1.0, 1.15, 1.3, 1.5][level];
+/** 相打ち（ぶつかり合い）で弾き飛ばされる味方の割合。知恵レベルが高いほど守りが固い */
+export function clashLossRate(level: WisdomLevel): number {
+  return [0.3, 0.3, 0.24, 0.18, 0.12][level];
+}
+
+/** ボス 1 撃の上限ダメージ */
+export function bossHitCap(bossMaxHp: number): number {
+  return Math.ceil(bossMaxHp * BOSS_SINGLE_HIT_CAP_RATIO);
 }
 
 /** 道中ゲート index が ⚡ボーナスゲート（道中の hard）か */
@@ -196,7 +205,7 @@ export function answerGate(state: GameState, side: Side): GateResult {
 export function answerBossQuestion(state: GameState, side: Side): BossAnswerResult {
   const q = state.questions[state.gateIndex];
   if (state.phase !== 'bossBattle' || !q) {
-    return { state, isCorrect: false, damage: 0, crowdLost: 0, leveledUp: false, outcome: null };
+    return { state, isCorrect: false, damage: 0, crowdLost: 0, capped: false, leveledUp: false, outcome: null };
   }
   const isCorrect = side === q.correctSide;
   const gateIndex = state.gateIndex + 1;
@@ -204,6 +213,7 @@ export function answerBossQuestion(state: GameState, side: Side): BossAnswerResu
   let phase: GamePhase = state.phase;
   let damage = 0;
   let crowdLost = 0;
+  let capped = false;
   let outcome: 'win' | 'lose' | null = null;
 
   if (isCorrect) {
@@ -213,8 +223,16 @@ export function answerBossQuestion(state: GameState, side: Side): BossAnswerResu
   const wisdomLevel = wisdomLevelFor(correctCount);
 
   if (isCorrect) {
-    damage = Math.round(crowd * wisdomMultiplier(wisdomLevel));
+    // 人数＝攻撃力。ただし 1 撃はボス最大 HP の 50% まで（踏ん張り）
+    const rawDamage = crowd;
+    const cap = bossHitCap(state.bossMaxHp);
+    damage = Math.min(rawDamage, cap);
+    capped = rawDamage > cap && state.bossHp > cap;
     bossHp = Math.max(0, bossHp - damage);
+    // 相打ち：突撃の反動で味方も弾き飛ぶ（知恵レベルで軽減。最低 1 人は残る）
+    const clash = Math.max(CLASH_MIN_LOSS, Math.floor(crowd * clashLossRate(wisdomLevel)));
+    crowdLost = Math.min(crowd - 1, clash);
+    crowd = Math.max(1, crowd - crowdLost);
     if (bossHp <= 0) {
       phase = 'cleared';
       outcome = 'win';
@@ -255,6 +273,7 @@ export function answerBossQuestion(state: GameState, side: Side): BossAnswerResu
     isCorrect,
     damage,
     crowdLost,
+    capped,
     leveledUp: wisdomLevel > state.wisdomLevel,
     outcome,
   };

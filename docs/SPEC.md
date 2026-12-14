@@ -36,7 +36,7 @@
   - `createGame(course, questions, stage, weakness = MIX_GENRE)`。`bonusMultiplier(weakness)` は 2 / 1.5 を返す。
   - `GateResult` は `multiplied`（ボーナスゲートの正解）に加え、ボーナスゲート通過時のみ `multiplier`（2 / 1.5）と `bonusLabel`（正解 `×2!!`・`×1.5!!`／不正解 `÷2...`・`÷1.5...`）を持つ（通常ゲートは `multiplier=null`・`bonusLabel=null`）。
 - 人数 `<= 0` で `phase='gameover'`・rank `C`・crowd `0`。道中 7 問を終えて生存していれば `phase='bossBattle'`。
-- 知恵レベル：`wisdomLevelFor(correctCount)`＝ 0〜1 問 Lv1 ／ 2〜3 問 Lv2 ／ 4〜5 問 Lv3 ／ 6 問以上 Lv4。不正解で下がらない（`correctCount` は道中＋ボス戦の累計）。攻撃倍率 `wisdomMultiplier(level)`＝ 1.0 / 1.15 / 1.3 / 1.5。
+- 知恵レベル：`wisdomLevelFor(correctCount)`＝ 0〜1 問 Lv1 ／ 2〜3 問 Lv2 ／ 4〜5 問 Lv3 ／ 6 問以上 Lv4。不正解で下がらない（`correctCount` は道中＋ボス戦の累計）。知恵レベルの役割は「見た目進化」＋「相打ち損耗の軽減（守り）」。`clashLossRate(level)`＝ Lv1 0.30 / Lv2 0.24 / Lv3 0.18 / Lv4 0.12。
 - 報酬ラベル `gateRewardLabel(q, roadIndex?, weakness = MIX_GENRE)`：通常 `+15〜`、特定弱点のボーナス `⚡弱点 ×2 / ÷2！`、ぜんぶ弱点のボーナス `⚡弱点 ×1.5 / ÷1.5！`（左右共通。正誤情報を含めない）。
 - **ゲートの見た目ルール（重要）**：通過前は左右ゲートを中立色にして、色で正誤が分からないようにする。⚡ゲートは左右ともゴールド枠で区別する（答えは判別不可）。正誤は通過した瞬間のエフェクトで伝える（正解＝緑フラッシュ＋`+N!`／`×2!!`、不正解＝赤フラッシュ＋弾け飛び）。
 
@@ -48,8 +48,9 @@
 
 ### 2.3 ボス知恵比べ（`answerBossQuestion(state, side): BossAnswerResult`）
 - `phase==='bossBattle'` のときのみ作用。`questions[gateIndex]`（7,8,9）を解決し `gateIndex+1`。
-- 正解：combo+1・correctCount+1・知恵レベル更新後、`damage = Math.round(crowd * wisdomMultiplier(新レベル))`（人数は減らない）。`bossHp = max(0, bossHp-damage)`。`bossHp<=0` で即 `phase='cleared'`・`outcome='win'`・rank＝`calcRank(crowd)`。
-- 不正解：`crowdLost = Math.max(5, Math.floor(crowd*0.25))`（crowd を超えない）、combo=0。`crowd<=0` で `gameover`（rank C）・`outcome='lose'`。
+- 正解（突撃＝相打ち）：combo+1・correctCount+1・知恵レベル更新後、`rawDamage = crowd`（人数＝攻撃力、裏倍率なし）。1 撃上限 `cap = ceil(bossMaxHp * BOSS_SINGLE_HIT_CAP_RATIO(0.5))`、`damage = min(rawDamage, cap)`。`capped = rawDamage > cap && 撃つ前の bossHp > cap`（ボス踏ん張り演出用）。`bossHp = max(0, bossHp-damage)`。相打ち損耗 `crowdLost = min(crowd-1, max(3, floor(crowd * clashLossRate(新レベル))))`、`crowd = max(1, crowd-crowdLost)`（撃破時も最低 1 人生存）。`bossHp<=0` で即 `phase='cleared'`・`outcome='win'`・rank＝`calcRank(損耗後の crowd)`。
+- 不正解（ボスの反撃）：`crowdLost = min(crowd, max(5, floor(crowd*0.30)))`。`crowd<=0` で gameover。`capped=false`。
+- `BossAnswerResult` は `damage` / `crowdLost` / `capped` を常に返す。
 - 3 問終えて `bossHp>0` なら `gameover`・`outcome='lose'`（crowd は生存人数のまま、rank `C`）。
 - `calcRank(remaining)`：`>=150` S、`>=70` A、`>=1` B、それ以外 C。
 - `createGame(course, questions, stage: StageDef)`：`bossHp = bossMaxHp = stage.boss.prideHp[course]`、`stageId = stage.id`、`wisdomLevel=1`、`correctCount=0`。
@@ -101,3 +102,10 @@
   - `boss.ts`：ボス描画の公開窓口（`drawBoss` / `drawBossHead` / 型）。`bosses/common.ts`（`BossExpr`・`BossDraw`・描画ヘルパー・`BossEra` 型）、`bosses/index.ts`（時代レジストリ `ERAS` と共通の顔・胴体・ディスパッチ）、`bosses/medieval.ts`（中世 5 体の個性）。**新しい時代は `bosses/<era>.ts` を足して `ERAS` に 1 行登録するだけ**。
   - `bossIcon.ts`（DOM 用ミニ顔アイコン、`bossIconDataUrl(kind, size)`）、`titleScene.ts`（`TitleBackdrop`）、`crowd.ts` `gates.ts` `background.ts` `effects.ts` `view.ts` `hudInfo.ts`（HUD 契約 `HudInfo` / `RunnerCallbacks`）。
 - `src/main.ts`：エントリ（ゲームループ・`dt = min(rawDt, 0.05)` クランプ・各モジュール接続）。描画解像度は `min(devicePixelRatio, 2)`。キャンバスは `touch-action: none` / `user-select: none`。
+
+## 補遺：ステップ 1.8 の見た目と演出
+- 群衆は「◯の頭＋逆三角マント＋太い濃い輪郭線(#1E293B)＋2トーン陰影」のデフォルメ駒（`render/crowd.ts`）。知恵 Lv1〜4 で衣装が進化（Lv4 は王冠＋金のオーラ）。足元に右下へ落ち影、走行中は土埃。ボス 5 体も同じ輪郭・陰影・落ち影で統一（`render/bosses/`）。
+- 背景（`render/background.ts`）はオフスクリーンキャッシュ（空・遠景・地面・光の筋）。石畳・石壁・かがり火・光の粒。ゲート（`render/gates.ts`）は石造りアーチ＋発光ポータル（左=シアン／右=オレンジ／⚡=ゴールド、色で正誤は分からない）。
+- 人数増減のタメ（`runnerScene.ts` `startTame`）：増加＝0.09 秒（⚡は 0.16 秒）光が集まる→解放で湧き出し・バッジ弾み。減少＝0.10 秒（⚡÷・ボス反撃は 0.16 秒）のヒットストップ＋シェイク＋赤ビネット＋吹き飛び。
+- ボス戦（`bossBattle.ts`）：突撃で黄色 `-ダメージ`＋赤 `-相打ち損耗`。`capped` のときボスが踏ん張り「ぐぬぬっ…まだ倒れんぞ！」＋衝撃波。
+- `prideHp`：elem4 110/135/160/190/225、jr3 115/140/170/200/229（ぜんぶ弱点で道中 5/7 でも 3 問以内に撃破できる上限 229 以内）。ぜんぶ弱点の後半ステージは道中 4/7 からの逆転は成立しない（テストでは対象外）。

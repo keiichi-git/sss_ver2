@@ -1,4 +1,4 @@
-// タイトル背景デモ: 青空・街道・遠くの王城に向かって、民衆がワラワラ走り続ける（軽量）。
+// タイトル背景デモ: 斜めの光が差す中世の王都街道を、遠くの王城に向かって民衆がワラワラ走り続ける（軽量）。
 import type { WisdomLevel } from '../core/types';
 import { View, makeView, scaleAt, yAt, halfWAt } from './view';
 import { drawBackground } from './background';
@@ -26,6 +26,7 @@ export class TitleBackdrop {
   private dpr = 1;
   private time = 0;
   private travel = 0;
+  private vignette: CanvasGradient | null = null;
 
   constructor(private canvas: HTMLCanvasElement) {
     const c = canvas.getContext('2d');
@@ -44,6 +45,11 @@ export class TitleBackdrop {
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
     this.v = makeView(w, h);
+    // 画面下の暖色ビネット（リサイズ時のみ生成して毎フレーム使い回す）
+    const vg = this.ctx.createLinearGradient(0, h * 0.72, 0, h);
+    vg.addColorStop(0, 'rgba(60,35,10,0)');
+    vg.addColorStop(1, 'rgba(60,35,10,0.35)');
+    this.vignette = vg;
   }
 
   update(rawDt: number): void {
@@ -64,6 +70,29 @@ export class TitleBackdrop {
       const s = scaleAt(g.d);
       const x = v.cx + g.lane * halfWAt(v, g.d) * 0.8 + Math.sin(this.time * 0.9 + g.phase) * 6 * v.u * s;
       drawCrowd(ctx, v, x, yAt(v, g.d), s, g.n, this.time + g.phase, 1, g.level);
+    }
+    this.drawBirds(ctx, v);
+    if (this.vignette) {
+      ctx.fillStyle = this.vignette;
+      ctx.fillRect(0, v.h * 0.72, v.w, v.h * 0.28);
+    }
+  }
+
+  /** 空を横切る小さな鳥のシルエット（軽量なパス描画） */
+  private drawBirds(ctx: CanvasRenderingContext2D, v: View): void {
+    ctx.strokeStyle = 'rgba(70,60,90,0.55)';
+    ctx.lineWidth = Math.max(1.2, 1.6 * v.u);
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+      const x = ((this.time * (14 + i * 4) + i * v.w * 0.31) % (v.w + 80)) - 40;
+      const y = v.horizon * (0.3 + 0.14 * i) + Math.sin(this.time * 0.8 + i) * 6 * v.u;
+      const sz = (5 + (i % 2) * 2) * v.u;
+      const flap = Math.sin(this.time * 7 + i * 2) * sz * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(x - sz, y - flap * 0.4);
+      ctx.quadraticCurveTo(x - sz * 0.4, y - sz * 0.5 - flap, x, y);
+      ctx.quadraticCurveTo(x + sz * 0.4, y - sz * 0.5 - flap, x + sz, y - flap * 0.4);
+      ctx.stroke();
     }
   }
 }

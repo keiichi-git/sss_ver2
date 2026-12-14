@@ -46,6 +46,13 @@ export class RunnerScene implements BattleHost {
   private passes = new Map<number, GatePass>();
   fx = new Effects();
   freeze = 0;
+  // 人数増減のタメ／ヒットストップ（dt ベース）
+  private tameT = 0;
+  private tameKind: 'gain' | 'loss' = 'gain';
+  private tameRelease: (() => void) | null = null;
+  private badgeKind: 'up' | 'down' | null = null;
+  private badgeT = 0;
+  private dustAcc = 0;
   private finished = false;
   private hudSig = '';
   private taunts = new Map<number, string>();
@@ -103,6 +110,10 @@ export class RunnerScene implements BattleHost {
     this.passes.clear();
     this.fx.reset();
     this.freeze = 0;
+    this.tameT = 0;
+    this.tameRelease = null;
+    this.badgeKind = null;
+    this.badgeT = 0;
     this.finished = false;
     this.hudSig = '';
     this.taunts.clear();
@@ -245,35 +256,50 @@ export class RunnerScene implements BattleHost {
     const cp = this.crowdPos();
     this.pop = 1;
     const lvCol = levelColor(res.state.wisdomLevel);
-    if (res.isCorrect) {
-      const gx = v.cx + (side === 'left' ? -1 : 1) * v.halfW0 * 0.5;
-      const gy = yAt(v, 0) - 70 * v.u;
-      const n = res.multiplied ? 26 : clamp(Math.round(Math.abs(res.delta) / 1.5), 6, 16);
-      this.fx.joinAllies(gx, gy, cp.x, cp.y - 30 * v.u, n, v.u, lvCol);
-      this.fx.flash(res.multiplied ? '#FBBF24' : '#10B981', 0.5);
-      if (res.multiplied) {
-        this.fx.popup(res.bonusLabel ?? '×2!!', cp.x, cp.y - 170 * v.u, 70 * v.u, '#FDE047', '#B45309', 1.4);
-        this.fx.confetti(cp.x, cp.y - 60 * v.u, 55, v.u);
-        this.fx.twinkles(cp.x, cp.y - 60 * v.u, 14, 200 * v.u, v.u);
+    const fatal = res.state.phase === 'gameover';
+    const release = (): void => {
+      if (res.isCorrect) {
+        const gx = v.cx + (side === 'left' ? -1 : 1) * v.halfW0 * 0.5;
+        const gy = yAt(v, 0) - 70 * v.u;
+        const n = res.multiplied ? 30 : clamp(Math.round(Math.abs(res.delta) / 1.2), 8, 20);
+        this.fx.joinAllies(gx, gy, cp.x, cp.y - 30 * v.u, n, v.u, lvCol);
+        this.fx.pulseRing(cp.x, cp.y - 30 * v.u, v.u, res.multiplied ? '#FDE047' : '#34D399');
+        this.fx.flash(res.multiplied ? '#FBBF24' : '#10B981', 0.5);
+        this.kickBadge('up');
+        if (res.multiplied) {
+          this.fx.popup(res.bonusLabel ?? '×2!!', cp.x, cp.y - 170 * v.u, 70 * v.u, '#FDE047', '#B45309', 1.4);
+          this.fx.confetti(cp.x, cp.y - 60 * v.u, 55, v.u);
+          this.fx.twinkles(cp.x, cp.y - 60 * v.u, 14, 200 * v.u, v.u);
+        } else {
+          this.fx.popup(`+${Math.abs(res.delta)}!`, cp.x, cp.y - 170 * v.u, 52 * v.u, '#34D399', '#065F46');
+          this.fx.confetti(cp.x, cp.y - 60 * v.u, 22, v.u);
+        }
       } else {
-        this.fx.popup(`+${Math.abs(res.delta)}!`, cp.x, cp.y - 170 * v.u, 52 * v.u, '#34D399', '#065F46');
-        this.fx.confetti(cp.x, cp.y - 60 * v.u, 22, v.u);
+        this.fx.flash('#EF4444', 0.6);
+        this.kickBadge('down');
+        if (res.bonusLabel) {
+          // ⚡弱点突きを外した：大ダメージの緊張感（÷2... / ÷1.5...）
+          this.fx.popup(res.bonusLabel, cp.x, cp.y - 170 * v.u, 70 * v.u, '#F87171', '#7F1D1D', 1.5);
+          this.fx.burstMen(cp.x, cp.y - 20 * v.u, 20, v.u, levelColor(s.wisdomLevel));
+          this.fx.addShake(30 * v.u);
+        } else {
+          this.fx.popup(`-${Math.abs(res.delta)}`, cp.x, cp.y - 170 * v.u, 56 * v.u, '#F87171', '#7F1D1D');
+          this.fx.burstMen(cp.x, cp.y - 20 * v.u, clamp(Math.abs(res.delta) + 2, 5, 14), v.u, levelColor(s.wisdomLevel));
+          this.fx.addShake(20 * v.u);
+        }
       }
+      if (res.leveledUp) this.levelUpFx(cp.x, cp.y);
+    };
+    if (fatal) {
+      release();
+    } else if (res.isCorrect) {
+      this.fx.gather(cp.x, cp.y - 40 * v.u, res.multiplied ? 22 : 12, 110 * v.u, res.multiplied ? 0.16 : 0.09, v.u, res.multiplied ? '#FDE047' : '#86EFAC');
+      this.startTame('gain', res.multiplied ? 0.16 : 0.09, release);
     } else {
-      this.fx.flash('#EF4444', 0.6);
-      if (res.bonusLabel) {
-        // ⚡弱点突きを外した：大ダメージの緊張感（÷2... / ÷1.5...）
-        this.fx.popup(res.bonusLabel, cp.x, cp.y - 170 * v.u, 70 * v.u, '#F87171', '#7F1D1D', 1.5);
-        this.fx.burstMen(cp.x, cp.y - 20 * v.u, 16, v.u, levelColor(s.wisdomLevel));
-        this.fx.addShake(20 * v.u);
-      } else {
-        this.fx.popup(`-${Math.abs(res.delta)}`, cp.x, cp.y - 170 * v.u, 56 * v.u, '#F87171', '#7F1D1D');
-        this.fx.burstMen(cp.x, cp.y - 20 * v.u, clamp(Math.abs(res.delta) + 2, 4, 12), v.u, levelColor(s.wisdomLevel));
-        this.fx.addShake(12 * v.u);
-      }
+      this.fx.pain(res.bonusLabel ? 1 : 0.8);
+      this.startTame('loss', res.bonusLabel ? 0.16 : 0.1, release);
     }
-    if (res.leveledUp) this.levelUpFx(cp.x, cp.y);
-    if (res.state.phase === 'gameover') {
+    if (fatal) {
       this.phase = 'dead';
       this.stageT = 0;
       this.fx.setDim(0.5);
@@ -290,6 +316,27 @@ export class RunnerScene implements BattleHost {
     this.emitHud();
   }
 
+  /** 人数増減のタメ。gain=光が集まる軽いスロー／loss=ヒットストップ。終了時に release（湧き出し・吹き飛び）を実行 */
+  startTame(kind: 'gain' | 'loss', dur: number, release: () => void): void {
+    this.flushTame();
+    this.tameKind = kind;
+    this.tameT = dur;
+    this.tameRelease = release;
+  }
+
+  private flushTame(): void {
+    const r = this.tameRelease;
+    this.tameRelease = null;
+    this.tameT = 0;
+    if (r) r();
+  }
+
+  kickBadge(kind: 'up' | 'down'): void {
+    this.badgeKind = kind;
+    this.badgeT = 1;
+    this.pop = 1;
+  }
+
   levelUpFx(x: number, y: number): void {
     const v = this.v;
     this.levelGlow = 1;
@@ -303,10 +350,15 @@ export class RunnerScene implements BattleHost {
     let dt = Math.min(Math.max(rawDt, 0), 0.05);
     const s = this.state;
     if (!s || this.phase === 'idle') return;
-    if (this.freeze > 0) {
+    if (this.tameRelease) {
+      this.tameT -= dt;
+      if (this.tameT <= 0) this.flushTame();
+      else dt *= this.tameKind === 'loss' ? 0.02 : 0.25;
+    } else if (this.freeze > 0) {
       this.freeze -= dt;
       dt *= 0.08;
     }
+    this.badgeT = Math.max(0, this.badgeT - dt * 2.2);
     this.time += dt;
     this.stageT += dt;
     this.fx.update(dt);
@@ -339,6 +391,12 @@ export class RunnerScene implements BattleHost {
         break;
       case 'run':
         this.travel += SPEED * ramp * dt;
+        this.dustAcc += dt * 9;
+        while (this.dustAcc >= 1) {
+          this.dustAcc -= 1;
+          const cp = this.crowdPos();
+          this.fx.dust(cp.x, cp.y + 4 * this.v.u, 1, this.v.u);
+        }
         if (this.gz(s.gateIndex) - this.travel <= 0) this.passGate();
         break;
       case 'approach': {
@@ -353,7 +411,9 @@ export class RunnerScene implements BattleHost {
     }
     // 人数表示のカウントアップ／ダウン（止まった時点で正確な人数）
     const target = this.phase === 'dead' ? 0 : s.crowd;
-    if (this.countDisp < target) this.countDisp = Math.min(target, this.countDisp + Math.max(40, (target - this.countDisp) * 6) * dt);
+    if (this.tameRelease) {
+      // タメ中は表示人数を据え置き（解放と同時にカウント開始）
+    } else if (this.countDisp < target) this.countDisp = Math.min(target, this.countDisp + Math.max(40, (target - this.countDisp) * 6) * dt);
     else if (this.countDisp > target) this.countDisp = Math.max(target, this.countDisp - Math.max(60, (this.countDisp - target) * 8) * dt);
   }
 
@@ -378,6 +438,53 @@ export class RunnerScene implements BattleHost {
     if (s && this.phase !== 'idle') this.renderWorld(ctx, v, s);
     ctx.restore();
     this.fx.drawFlash(ctx, v);
+  }
+
+  /** バッジの弾み（増加：緑〜金で大きく弾む）／震え（減少：赤くブルッ）を ctx 変換で付与 */
+  private drawBadgeFx(
+    ctx: CanvasRenderingContext2D,
+    cp: { x: number; y: number; scale: number },
+    shown: number,
+    level: WisdomLevel,
+  ): void {
+    const v = this.v;
+    const k = this.badgeKind;
+    const t = this.badgeT;
+    const px = cp.x;
+    const py = cp.y - 130 * v.u * cp.scale; // バッジ付近の支点
+    if (!k || t <= 0) {
+      drawBadge(ctx, v, cp.x, cp.y, cp.scale, shown, Math.round(this.countDisp), this.pop, level);
+      return;
+    }
+    ctx.save();
+    if (k === 'up') {
+      const sc = 1 + 0.45 * Math.sin(Math.min(1, (1 - t) * 2.2) * Math.PI) * t + 0.12 * t;
+      ctx.translate(px, py);
+      ctx.scale(sc, sc);
+      ctx.translate(-px, -py);
+      const g = ctx.createRadialGradient(px, py, 4 * v.u, px, py, 70 * v.u * cp.scale);
+      g.addColorStop(0, t > 0.5 ? 'rgba(253,224,71,0.75)' : 'rgba(52,211,153,0.6)');
+      g.addColorStop(1, 'rgba(253,224,71,0)');
+      ctx.globalAlpha = t;
+      ctx.fillStyle = g;
+      ctx.fillRect(px - 90 * v.u, py - 90 * v.u, 180 * v.u, 180 * v.u);
+      ctx.globalAlpha = 1;
+    } else {
+      const sx = Math.sin(this.time * 70) * 9 * v.u * t;
+      const sc = 1 - 0.12 * t;
+      ctx.translate(px + sx, py);
+      ctx.scale(sc, sc);
+      ctx.translate(-px, -py);
+    }
+    drawBadge(ctx, v, cp.x, cp.y, cp.scale, shown, Math.round(this.countDisp), this.pop, level);
+    if (k === 'down') {
+      ctx.globalAlpha = 0.35 * t;
+      ctx.fillStyle = '#EF4444';
+      ctx.beginPath();
+      ctx.ellipse(px, py, 50 * v.u * cp.scale, 28 * v.u * cp.scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   private renderWorld(ctx: CanvasRenderingContext2D, v: View, s: GameState): void {
@@ -412,7 +519,7 @@ export class RunnerScene implements BattleHost {
         fade: this.phase === 'ending' && !this.battle.winning ? 1 : 0,
       });
       if (this.countDisp > 0.5) {
-        drawBadge(ctx, v, cp.x, cp.y, cp.scale, shown, Math.round(this.countDisp), this.pop, level);
+        this.drawBadgeFx(ctx, cp, shown, level);
       }
     }
     if (this.phase === 'opening') {

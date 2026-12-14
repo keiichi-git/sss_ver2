@@ -1,7 +1,8 @@
-// 中世の関所アーチ風・左右 2 連ゲート。左右は固定の中立色（左=スカイブルー／右=コーラル）で、
-// 通過前に正誤が分からない。⚡ボーナスゲートだけは左右ともゴールド。
+// 石造りの重厚な関所・左右 2 連ゲート（胸壁・旗・松明＋内側から発光するポータル）。
+// 左右は固定の左右識別色（左=シアンブルー／右=ウォームオレンジ）で、正解側で変えないため通過前に正誤が分からない。
+// ⚡ボーナスゲートだけは左右ともゴールド発光。
 import type { GateQuestion, Side } from '../core/types';
-import { View, scaleAt, yAt, halfWAt, roundRect, outlinedText, fitSize, clamp, sparkle } from './view';
+import { View, scaleAt, yAt, halfWAt, outlinedText, fitSize, clamp, sparkle } from './view';
 
 export const PASS_FADE = 0.3; // 通過後にゲートが消えるまでの秒数
 
@@ -22,21 +23,82 @@ export const GATE_LEFT = '#0EA5E9';
 export const GATE_RIGHT = '#F97316';
 
 const COLORS = {
-  left: ['#38BDF8', GATE_LEFT, '#0284C7'],
-  right: ['#FB923C', GATE_RIGHT, '#EA580C'],
-  gold: ['#FDE68A', '#FBBF24', '#D97706'],
+  left: { edge: '#0369A1', mid: '#0EA5E9', core: '#BFF3FF', glow: '56,189,248' },
+  right: { edge: '#C2410C', mid: '#F97316', core: '#FFE2B8', glow: '251,146,60' },
+  gold: { edge: '#B45309', mid: '#FBBF24', core: '#FFF7CC', glow: '253,224,71' },
 } as const;
 
 function archPath(ctx: CanvasRenderingContext2D, x0: number, x1: number, top: number, bottom: number): void {
-  const r = Math.min((x1 - x0) * 0.3, (bottom - top) * 0.32);
+  const r = Math.min((x1 - x0) / 2, (bottom - top) * 0.5);
   ctx.beginPath();
   ctx.moveTo(x0, bottom);
   ctx.lineTo(x0, top + r);
-  ctx.quadraticCurveTo(x0, top, x0 + r, top);
-  ctx.lineTo(x1 - r, top);
-  ctx.quadraticCurveTo(x1, top, x1, top + r);
+  ctx.arc((x0 + x1) / 2, top + r, r, Math.PI, 0);
   ctx.lineTo(x1, bottom);
   ctx.closePath();
+}
+
+/** 石積みの面（段ごとの目地つき） */
+function stoneRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, rows: number, k: number, lit: boolean): void {
+  ctx.fillStyle = lit ? '#C3BAA5' : '#B0A690';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = 'rgba(70,58,44,0.32)';
+  const lw = Math.max(1, 1.5 * k);
+  for (let i = 1; i < rows; i++) {
+    const yy = y + (h * i) / rows;
+    ctx.fillRect(x, yy, w, lw);
+    const bw = w / 3.2;
+    for (let xx = x + (i % 2 ? bw * 0.5 : bw); xx < x + w - 1; xx += bw) ctx.fillRect(xx, yy - h / rows, lw, h / rows);
+  }
+}
+
+function crenel(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, k: number): void {
+  const n = Math.max(3, Math.round(w / (20 * k)) | 1);
+  const cw = w / n;
+  ctx.fillStyle = '#B7AD98';
+  for (let i = 0; i < n; i += 2) ctx.fillRect(x + cw * i, y - 10 * k, cw, 10.5 * k);
+  ctx.fillStyle = 'rgba(70,58,44,0.3)';
+  for (let i = 0; i < n; i += 2) ctx.fillRect(x + cw * i, y - 10 * k, cw, Math.max(1, 1.4 * k));
+}
+
+function wallTorch(ctx: CanvasRenderingContext2D, x: number, y: number, k: number, time: number, ph: number): void {
+  const fl = 0.85 + 0.15 * Math.sin(time * 13 + ph);
+  ctx.fillStyle = '#3A2F28';
+  ctx.fillRect(x - 1.8 * k, y, 3.6 * k, 8 * k);
+  ctx.fillStyle = 'rgba(255,170,40,0.25)';
+  ctx.beginPath();
+  ctx.arc(x, y - 4 * k, 13 * k * fl, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FF8A1F';
+  ctx.beginPath();
+  ctx.moveTo(x - 4 * k, y);
+  ctx.quadraticCurveTo(x - 5 * k, y - 7 * k * fl, x, y - 12 * k * fl);
+  ctx.quadraticCurveTo(x + 5 * k, y - 7 * k * fl, x + 4 * k, y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#FFE27A';
+  ctx.beginPath();
+  ctx.ellipse(x, y - 3 * k, 2.2 * k, 4.4 * k * fl, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function banner(ctx: CanvasRenderingContext2D, x: number, y: number, k: number, color: string, time: number, ph: number): void {
+  ctx.fillStyle = '#5A3C22';
+  ctx.fillRect(x - 1.6 * k, y - 44 * k, 3.2 * k, 44 * k);
+  const wv = Math.sin(time * 4 + ph) * 3 * k;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x + 1.6 * k, y - 44 * k);
+  ctx.lineTo(x + 24 * k, y - 40 * k + wv * 0.5);
+  ctx.lineTo(x + 18 * k, y - 34 * k + wv);
+  ctx.lineTo(x + 24 * k, y - 28 * k + wv * 0.5);
+  ctx.lineTo(x + 1.6 * k, y - 24 * k);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#FBBF24';
+  ctx.beginPath();
+  ctx.arc(x, y - 46 * k, 3 * k, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 export function drawGate(
@@ -62,65 +124,98 @@ export function drawGate(
   ctx.save();
   ctx.globalAlpha = baseAlpha;
 
-  // 石の支柱（3 本）
-  const pw = 12 * k;
-  for (const x of [v.cx - hw, v.cx, v.cx + hw]) {
-    ctx.fillStyle = '#B8AF9E';
-    ctx.fillRect(x - pw / 2, top - 8 * k, pw, ph + 14 * k);
-    ctx.fillStyle = 'rgba(80,70,55,0.35)';
-    for (let i = 1; i < 6; i++) ctx.fillRect(x - pw / 2, top - 8 * k + (i * (ph + 14 * k)) / 6, pw, Math.max(1, 1.5 * k));
+  // 左右へ伸びる城壁（画面端まで）
+  const wy = bottom - ph * 0.5;
+  for (const sg of [-1, 1]) {
+    const wx = sg < 0 ? 0 : v.cx + hw;
+    const ww = sg < 0 ? v.cx - hw : v.w - (v.cx + hw);
+    if (ww > 0) {
+      stoneRect(ctx, wx, wy, ww, bottom - wy, 4, k, sg > 0);
+      crenel(ctx, wx, wy, ww, k);
+    }
   }
 
+  const pw = 12 * k;
   const panels: { side: Side; x0: number; x1: number; text: string }[] = [
     { side: 'left', x0: v.cx - hw + pw / 2, x1: v.cx - gap - pw / 2, text: q.left },
     { side: 'right', x0: v.cx + gap + pw / 2, x1: v.cx + hw - pw / 2, text: q.right },
   ];
+  // 石の門塔（左右の塔と中央の支柱）
+  for (const p of panels) {
+    stoneRect(ctx, p.x0 - pw / 2, top, p.x1 - p.x0 + pw, ph + 4 * k, 8, k, p.side === 'right');
+    crenel(ctx, p.x0 - pw / 2, top, p.x1 - p.x0 + pw, k);
+  }
+  const midW = gap * 2 + pw;
+  stoneRect(ctx, v.cx - midW / 2, top - 4 * k, midW, ph + 8 * k, 8, k, false);
+
   for (const p of panels) {
     const pal = bonus ? COLORS.gold : COLORS[p.side];
     const panelW = p.x1 - p.x0;
-    const g = ctx.createLinearGradient(0, top, 0, bottom);
-    g.addColorStop(0, pal[0]);
-    g.addColorStop(0.5, pal[1]);
-    g.addColorStop(1, pal[2]);
-    archPath(ctx, p.x0, p.x1, top, bottom);
+    const fr = panelW * 0.08; // 石枠の太さ
+    const ax0 = p.x0 + fr;
+    const ax1 = p.x1 - fr;
+    const aTop = top + ph * 0.14;
+    const aw = ax1 - ax0;
+    // アーチ外周の光のにじみ
+    ctx.fillStyle = `rgba(${pal.glow},0.16)`;
+    for (let i = 3; i >= 1; i--) {
+      archPath(ctx, ax0 - i * 3.5 * k, ax1 + i * 3.5 * k, aTop - i * 3.5 * k, bottom);
+      ctx.fill();
+    }
+    // 石のアーチ枠
+    archPath(ctx, ax0 - 5 * k, ax1 + 5 * k, aTop - 5 * k, bottom);
+    ctx.fillStyle = '#8C826E';
+    ctx.fill();
+    // ポータル（内側から発光）
+    const g = ctx.createLinearGradient(0, aTop, 0, bottom);
+    g.addColorStop(0, pal.mid);
+    g.addColorStop(0.55, pal.core);
+    g.addColorStop(1, pal.mid);
+    archPath(ctx, ax0, ax1, aTop, bottom);
     ctx.fillStyle = g;
     ctx.fill();
-    ctx.lineWidth = Math.max(1.5, 4 * k);
-    ctx.strokeStyle = bonus ? '#FEF3C7' : '#FFFFFF';
-    ctx.stroke();
-    // 布のハイライト
-    ctx.fillStyle = 'rgba(255,255,255,0.2)';
-    roundRect(ctx, p.x0 + 8 * k, top + 10 * k, panelW - 16 * k, ph * 0.22, 8 * k);
-    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    // 縁へ向かって深い色（中央ほど明るい）
+    ctx.fillStyle = pal.edge;
+    ctx.globalAlpha = baseAlpha * 0.45;
+    ctx.fillRect(ax0, aTop, aw * 0.14, ph);
+    ctx.fillRect(ax1 - aw * 0.14, aTop, aw * 0.14, ph);
+    // 立ちのぼる光の筋
+    ctx.fillStyle = '#FFFFFF';
+    for (let i = 0; i < 4; i++) {
+      const f = (time * 0.35 + i * 0.25 + (p.side === 'left' ? 0 : 0.12)) % 1;
+      ctx.globalAlpha = baseAlpha * 0.22 * Math.sin(f * Math.PI);
+      ctx.fillRect(ax0 + aw * (0.15 + 0.2 * i), bottom - f * ph * 0.95, aw * 0.06, ph * 0.28);
+    }
+    ctx.restore();
+    ctx.globalAlpha = baseAlpha;
     // 通過後フラッシュ（通過した瞬間に正誤を伝える）
     if (pass && pass.side === p.side) {
-      ctx.globalAlpha = baseAlpha * (0.55 + 0.35 * clamp(1 - pass.t / PASS_FADE, 0, 1));
-      archPath(ctx, p.x0, p.x1, top, bottom);
+      ctx.globalAlpha = baseAlpha * (0.6 + 0.35 * clamp(1 - pass.t / PASS_FADE, 0, 1));
+      archPath(ctx, ax0, ax1, aTop, bottom);
       ctx.fillStyle = pass.correct ? '#10B981' : '#EF4444';
       ctx.fill();
       ctx.globalAlpha = baseAlpha;
     }
-    const size = fitSize(ctx, p.text, panelW * 0.86, Math.min(ph * 0.5, 96 * v.u * s));
-    outlinedText(ctx, p.text, (p.x0 + p.x1) / 2, top + ph * 0.58, size, '#FFFFFF', 'rgba(15,23,42,0.88)');
+    // 松明
+    wallTorch(ctx, p.x0 + fr * 0.5, top + ph * 0.5, k, time, p.side === 'left' ? 1 : 2);
+    wallTorch(ctx, p.x1 - fr * 0.5, top + ph * 0.5, k, time, p.side === 'left' ? 3 : 4);
+    // 旗（外側の塔の上）
+    const bx = p.side === 'left' ? p.x0 + fr : p.x1 - fr - 24 * k;
+    banner(ctx, bx, top - 10 * k, k, p.side === 'left' ? '#1D6FD6' : '#C2410C', time, p.side === 'left' ? 0 : 2);
+    // 選択肢（大きく・高コントラスト）
+    const size = fitSize(ctx, p.text, aw * 1.02, Math.min(ph * 0.46, 96 * v.u * s));
+    outlinedText(ctx, p.text, (ax0 + ax1) / 2, top + ph * 0.6, size, '#FFFFFF', 'rgba(8,15,35,0.92)');
   }
-
-  // 関所の梁（胸壁つき）
-  const bx0 = v.cx - hw - pw;
-  const bw = hw * 2 + pw * 2;
-  const bh = 14 * k;
-  ctx.fillStyle = '#A69C88';
-  ctx.fillRect(bx0, top - bh - 4 * k, bw, bh);
-  ctx.fillStyle = '#948A76';
-  const cren = Math.max(4, Math.round(bw / (22 * k)));
-  for (let i = 0; i < cren; i += 2) ctx.fillRect(bx0 + (bw * i) / cren, top - bh - 4 * k - 9 * k, bw / cren, 9 * k);
 
   // 共通の報酬リボン
   const rh = 30 * k;
-  const ry = top - bh - 4 * k - 9 * k - rh * 0.55;
+  const ry = top - 10 * k - rh * 0.6;
   const label = opts.reward;
-  const size = fitSize(ctx, label, hw * 1.3, rh * 0.72);
+  const size = fitSize(ctx, label, hw * 1.1, rh * 0.72);
   ctx.font = `900 ${size}px sans-serif`;
-  const rw = Math.min(hw * 1.7, Math.max(hw * 0.7, ctx.measureText(label).width * 1.25 + 30 * k));
+  const rw = Math.min(hw * 1.3, Math.max(hw * 0.7, ctx.measureText(label).width * 1.25 + 30 * k));
   const rg = ctx.createLinearGradient(0, ry - rh / 2, 0, ry + rh / 2);
   if (bonus) {
     rg.addColorStop(0, '#FDE047');
