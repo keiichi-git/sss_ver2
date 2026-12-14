@@ -44,19 +44,31 @@ for (const course of ['elem4', 'jr3'] as CourseId[]) {
     });
   });
 
-  describe(`${course}: お遊びだけ選択（弱点未選択＝全教科）`, () => {
-    it('集中OFF：通常ゲートは全教科＋お遊び', () => {
-      for (const s of seeds) for (const i of NORMAL) {
-        expect([...subjects, '雑学']).toContain(run(course, '雑学', false, s)[i].subject);
+  describe(`${course}: 弱点だけ選択`, () => {
+    it('集中OFF：⚡とボス戦は選んだ弱点、通常ゲートは全教科（お遊びなし）', () => {
+      for (const s of seeds) {
+        const set = run(course, a, false, s);
+        for (const i of SPECIAL) expect(set[i].subject).toBe(a);
+        for (const i of NORMAL) {
+          expect(subjects).toContain(set[i].subject);
+        }
       }
     });
-    it('集中ON：全問が全教科＋選んだお遊びのみ（選んでいない方は出ない）、お遊びも出る', () => {
-      let sawFun = false;
-      for (const s of seeds) for (const g of run(course, '雑学', true, s)) {
-        expect([...subjects, '雑学']).toContain(g.subject);
-        if (g.subject === '雑学') sawFun = true;
+    it('集中ON：全問が選んだ弱点のみ', () => {
+      for (const s of seeds) for (const g of run(course, a, true, s)) expect(g.subject).toBe(a);
+    });
+  });
+
+  describe(`${course}: お遊びだけ選択`, () => {
+    it('集中OFF：⚡とボス戦は選んだお遊びのみ、通常ゲートは全教科＋選んだお遊び', () => {
+      for (const s of seeds) {
+        const set = run(course, '雑学', false, s);
+        for (const i of SPECIAL) expect(set[i].subject).toBe('雑学');
+        for (const i of NORMAL) expect([...subjects, '雑学']).toContain(set[i].subject);
       }
-      expect(sawFun).toBe(true);
+    });
+    it('集中ON：全問が選んだお遊びのみ', () => {
+      for (const s of seeds) for (const g of run(course, '雑学', true, s)) expect(g.subject).toBe('雑学');
     });
   });
 }

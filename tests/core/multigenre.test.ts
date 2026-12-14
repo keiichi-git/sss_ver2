@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasWeakSubject, joinGenre, splitGenre, weakSubjectIds } from '../../src/core/genreSel';
+import { hasSelection, joinGenre, splitGenre } from '../../src/core/genreSel';
 import { bonusMultiplier } from '../../src/core/game';
 import { buildQuestionSet } from '../../src/core/questions';
 import { mulberry32 } from '../../src/core/rng';
@@ -13,12 +13,11 @@ describe('弱点の複数選択（genre 文字列）', () => {
     expect(joinGenre([])).toBe(MIX_GENRE);
     expect(joinGenre(['漢字', '雑学'])).toBe('漢字+雑学');
   });
-  it('お遊びは弱点に数えない（倍率は弱点を 1 つ以上選んだときだけ ×2）', () => {
-    expect(weakSubjectIds('漢字+雑学')).toEqual(['漢字']);
-    expect(hasWeakSubject('雑学')).toBe(false);
-    expect(hasWeakSubject(MIX_GENRE)).toBe(false);
-    expect(bonusMultiplier('雑学')).toBe(1.5);
+  it('⚡倍率：何か 1 つでも選べば ×2、未選択だけ ×1.5', () => {
+    expect(hasSelection(MIX_GENRE)).toBe(false);
+    expect(hasSelection('雑学')).toBe(true);
     expect(bonusMultiplier(MIX_GENRE)).toBe(1.5);
+    expect(bonusMultiplier('雑学')).toBe(2);
     expect(bonusMultiplier('漢字')).toBe(2);
     expect(bonusMultiplier('漢字+雑学')).toBe(2);
   });

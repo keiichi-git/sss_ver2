@@ -13,7 +13,7 @@ import type {
   WisdomLevel,
 } from './types';
 import { MIX_GENRE, ROAD_GATE_COUNT } from './types';
-import { hasWeakSubject } from './genreSel';
+import { hasSelection } from './genreSel';
 
 export const INITIAL_CROWD = 10;
 export const CROWD_CAP = 500;
@@ -93,7 +93,7 @@ export function isBonusGate(a: number | GameState, q?: GateQuestion): boolean {
 
 /** ⚡弱点突きゲートの倍率：特定の弱点＝2、ぜんぶ弱点＝1.5 */
 export function bonusMultiplier(weakness: string): number {
-  return hasWeakSubject(weakness) ? 2 : 1.5;
+  return hasSelection(weakness) ? 2 : 1.5;
 }
 
 /** 倍率の表示用文字列（2 → '2'、1.5 → '1.5'） */
