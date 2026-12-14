@@ -17,6 +17,8 @@ export interface GateDrawOpts {
   reward: string;
   /** ⚡ボーナスゲートか */
   bonus: boolean;
+  /** 次に来る遠いゲート（小さく薄く表示し、報酬リボンは出さない） */
+  far?: boolean;
 }
 
 export const GATE_LEFT = '#0EA5E9';
@@ -119,21 +121,10 @@ export function drawGate(
   const top = bottom - ph;
   const gap = 3 * k;
   const bonus = opts.bonus;
-  const baseAlpha = clamp((44 - d) / 8, 0, 1) * (pass ? clamp(1 - pass.t / PASS_FADE, 0, 1) : 1);
+  const baseAlpha = clamp((44 - d) / 8, 0, 1) * (opts.far ? 0.5 : 1) * (pass ? clamp(1 - pass.t / PASS_FADE, 0, 1) : 1);
 
   ctx.save();
   ctx.globalAlpha = baseAlpha;
-
-  // 左右へ伸びる城壁（画面端まで）
-  const wy = bottom - ph * 0.5;
-  for (const sg of [-1, 1]) {
-    const wx = sg < 0 ? 0 : v.cx + hw;
-    const ww = sg < 0 ? v.cx - hw : v.w - (v.cx + hw);
-    if (ww > 0) {
-      stoneRect(ctx, wx, wy, ww, bottom - wy, 4, k, sg > 0);
-      crenel(ctx, wx, wy, ww, k);
-    }
-  }
 
   const pw = 12 * k;
   const panels: { side: Side; x0: number; x1: number; text: string }[] = [
@@ -205,11 +196,15 @@ export function drawGate(
     const bx = p.side === 'left' ? p.x0 + fr : p.x1 - fr - 24 * k;
     banner(ctx, bx, top - 10 * k, k, p.side === 'left' ? '#1D6FD6' : '#C2410C', time, p.side === 'left' ? 0 : 2);
     // 選択肢（大きく・高コントラスト）
-    const size = fitSize(ctx, p.text, aw * 1.02, Math.min(ph * 0.46, 96 * v.u * s));
-    outlinedText(ctx, p.text, (ax0 + ax1) / 2, top + ph * 0.6, size, '#FFFFFF', 'rgba(8,15,35,0.92)');
+    const size = fitSize(ctx, p.text, panelW * 0.78, Math.min(ph * 0.46, 96 * v.u * s));
+    outlinedText(ctx, p.text, (ax0 + ax1) / 2, top + ph * 0.56, size, '#FFFFFF', 'rgba(8,15,35,0.92)');
   }
 
-  // 共通の報酬リボン
+  // 共通の報酬リボン（遠いゲートでは出さない）
+  if (opts.far) {
+    ctx.restore();
+    return;
+  }
   const rh = 30 * k;
   const ry = top - 10 * k - rh * 0.6;
   const label = opts.reward;

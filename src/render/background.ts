@@ -2,6 +2,7 @@
 // 静的な部分（空・遠景・地面・光の筋）はオフスクリーン Canvas にキャッシュし（リサイズ／ステージ変更時のみ再生成）、
 // 毎フレームは石畳・石壁・かがり火・雲・光の粒だけを軽量な幾何描画で更新する。
 import { View, halfWAt, yAt, scaleAt, clamp } from './view';
+import { getBackground } from './assets';
 
 interface Palette {
   skyTop: string;
@@ -540,7 +541,86 @@ function drawMotes(ctx: CanvasRenderingContext2D, v: View, time: number): void {
   ctx.globalAlpha = 1;
 }
 
+/** 専用背景イラスト（9:16）を、王城の門の高さが消失点に来るようカバー描画する */
+function drawIllustration(ctx: CanvasRenderingContext2D, v: View, img: HTMLImageElement): void {
+  const s = Math.max(v.w / img.width, v.h / img.height);
+  const dw = img.width * s;
+  const dh = img.height * s;
+  const offY = clamp(v.horizon - dh * 0.235, v.h - dh, 0);
+  ctx.drawImage(img, (v.w - dw) / 2, offY, dw, dh);
+}
+
+/** 静止画に見えないよう、石畳を流れるハイライト／影の帯・スピードライン・斜め光の揺らぎを重ねる */
+function drawRunFx(ctx: CanvasRenderingContext2D, v: View, travel: number, time: number): void {
+  const { cx, h, u } = v;
+  const BANDS = 0.9;
+  const idx = Math.floor(travel / BANDS);
+  const off = travel - idx * BANDS;
+  for (let k = 40; k >= 0; k--) {
+    const d0 = k * BANDS - off;
+    const d1 = d0 + BANDS * 0.28;
+    if (d1 < -3.5 || d0 > 40) continue;
+    const a0 = Math.max(d0, -3.5);
+    const y0 = yAt(v, a0);
+    const y1 = yAt(v, d1);
+    if (y0 - y1 < 0.6 || y0 > h + 4) continue;
+    const hw0 = halfWAt(v, a0) * 0.93;
+    const hw1 = halfWAt(v, d1) * 0.93;
+    const alt = (idx + k) & 1;
+    ctx.fillStyle = alt ? 'rgba(255,245,214,0.11)' : 'rgba(70,45,20,0.08)';
+    ctx.beginPath();
+    ctx.moveTo(cx - hw0, y0);
+    ctx.lineTo(cx + hw0, y0);
+    ctx.lineTo(cx + hw1, y1);
+    ctx.lineTo(cx - hw1, y1);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // スピードライン（消失点から手前へ流れる細い光の筋）
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(1, 1.6 * u);
+  for (let i = 0; i < 12; i++) {
+    const lane = (hash(i + 3) * 2 - 1) * 0.92;
+    const f = (((hash(i + 20) + travel * 0.07 * (0.8 + hash(i + 50) * 0.5)) % 1) + 1) % 1;
+    const d0 = 30 * (1 - f) - 1.5;
+    const d1 = d0 - 2.4;
+    if (d1 < -3) continue;
+    const a = Math.sin(f * Math.PI) * 0.3;
+    ctx.strokeStyle = `rgba(255,250,230,${a})`;
+    ctx.beginPath();
+    ctx.moveTo(cx + lane * halfWAt(v, d0), yAt(v, d0));
+    ctx.lineTo(cx + lane * halfWAt(v, d1), yAt(v, d1));
+    ctx.stroke();
+  }
+  // 斜め光のゆらぎ（左上から差す黄金の光。加算で重ねる）
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const sway = 0.5 + 0.5 * Math.sin(time * 0.8);
+  for (let i = 0; i < 3; i++) {
+    const x0 = -v.w * 0.1 + i * v.w * 0.18 + Math.sin(time * 0.6 + i) * 10 * u;
+    const g = ctx.createLinearGradient(x0, 0, x0 + v.w * 0.5, h * 0.7);
+    g.addColorStop(0, `rgba(255,226,150,${0.1 + 0.06 * sway})`);
+    g.addColorStop(1, 'rgba(255,226,150,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x0, 0);
+    ctx.lineTo(x0 + v.w * 0.12, 0);
+    ctx.lineTo(x0 + v.w * 0.75, h * 0.75);
+    ctx.lineTo(x0 + v.w * 0.45, h * 0.75);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 export function drawBackground(ctx: CanvasRenderingContext2D, v: View, travel: number, time: number, stageIndex = 1): void {
+  const illust = getBackground();
+  if (illust) {
+    drawIllustration(ctx, v, illust);
+    drawRunFx(ctx, v, travel, time);
+    drawMotes(ctx, v, time);
+    return;
+  }
   drawSky(ctx, v, time, stageIndex);
   drawRoad(ctx, v, travel, time, stageIndex);
   // 斜めの光の筋（ゆるやかに明滅）

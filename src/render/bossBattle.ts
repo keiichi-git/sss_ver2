@@ -71,6 +71,7 @@ export class BossBattle {
   tick(dt: number): void {
     this.pose.hit = Math.max(0, this.pose.hit - dt * 5);
     this.bubbleT = Math.max(0, this.bubbleT - dt);
+    this.pose.brace = Math.max(0, this.pose.brace - dt * 1.5);
   }
 
   geom(): { x: number; groundY: number; scale: number; head: number } {
@@ -186,6 +187,7 @@ export class BossBattle {
             boss.recoil = 0.25;
             boss.lunge = 0.5;
             this.bubbleT = 1.1;
+            boss.brace = 1;
             fx.shockwave(g.x, g.groundY - 20 * v.u, p.y - 30 * v.u, v.u);
             fx.pulseRing(g.x, g.groundY - 120 * v.u * g.scale, v.u, '#F87171', 200);
           }

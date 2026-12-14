@@ -40,10 +40,10 @@ interface Layout {
   sp: number; // 配置間隔
 }
 function layout(v: View, scale: number, n: number): Layout {
-  const k = n <= 30 ? 1 : Math.max(0.72, 1 - (n - 30) * 0.0035);
-  const sz = 15 * v.u * scale * k;
+  const k = n <= 30 ? 1 : Math.max(0.62, 1 - (n - 30) * 0.005);
+  const sz = 20.5 * v.u * scale * k; // 主役の存在感（旧 15 の約 1.37 倍）
   // 横幅がコース幅に収まるように間隔を詰める
-  const maxR = v.halfW0 * scale * 0.62;
+  const maxR = v.halfW0 * scale * 0.7;
   const sp = Math.min(sz * 0.85, maxR / Math.sqrt(Math.max(1, n)));
   return { sz, sp };
 }
@@ -126,11 +126,11 @@ export function drawCrowd(
   }
 
   // 柔らかい落ち影（光源と逆の右下へ。全員ぶんを 1 パスにまとめる）
-  ctx.fillStyle = 'rgba(15,23,42,0.22)';
+  ctx.fillStyle = 'rgba(15,23,42,0.28)';
   ctx.beginPath();
   for (const s of SLOTS) {
     if (s.idx >= n) continue;
-    const px = x + s.ox * sp + sz * 0.38;
+    const px = x + s.ox * sp + sz * 0.45;
     const py = y + s.oy * sp + sz * 0.06;
     ctx.moveTo(px + sz * 0.62, py);
     ctx.ellipse(px, py, sz * 0.62, sz * 0.22, 0, 0, Math.PI * 2);
@@ -240,6 +240,11 @@ export function drawCrowd(
     ctx.beginPath();
     ctx.arc(0, -1.5, 0.34, Math.PI * 1.12, Math.PI * 1.55);
     ctx.stroke();
+    // ぷっくり光沢のスペキュラ
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath();
+    ctx.ellipse(-0.17, -1.72, 0.1, 0.065, -0.6, 0, Math.PI * 2);
+    ctx.fill();
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = lw;
 

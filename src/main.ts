@@ -7,6 +7,7 @@ import { compareResults, summarizeGame } from './core/history';
 import { getPrevious, markStageCleared, recordPlay, setLastSelection } from './core/save';
 import type { CourseId, GameState, StageDef } from './core/types';
 import { createInput } from './input/input';
+import { preloadAssets } from './render/assets';
 import { RunnerScene } from './render/runnerScene';
 import { TitleBackdrop } from './render/titleScene';
 import { loadSave, writeSave } from './storage/saveStore';
@@ -125,3 +126,7 @@ window.addEventListener('keydown', (e) => {
 backdrop.resize();
 lastTime = performance.now();
 requestAnimationFrame(loop);
+// 専用イラストを裏で読み込む（読み込み前は Canvas 描画でそのまま遊べる）。完了後にタイトルの顔アイコンを描き直す。
+void preloadAssets().then(() => {
+  if (!running && title.isVisible()) title.show();
+});

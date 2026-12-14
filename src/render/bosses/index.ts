@@ -3,6 +3,8 @@ import type { BossVisualKind } from '../../core/types';
 import { View, clamp, sparkle } from '../view';
 import { OUT, SKIN, LW, circ, ell, line, grad, type BossExpr, type BossEra, type Look } from './common';
 import { medievalEra } from './medieval';
+import { drawBossSprite } from './sprite';
+import { getBossImage } from '../assets';
 
 export { DEFAULT_BOSS_DRAW } from './common';
 export type { BossExpr, BossDraw } from './common';
@@ -164,6 +166,12 @@ function drawWhiteFlag(ctx: CanvasRenderingContext2D, hx: number, hy: number, ti
 // ---------------------------------------------------------------- 全身
 
 export function drawBoss(ctx: CanvasRenderingContext2D, v: View, b: BossDraw): void {
+  // 専用イラストが読み込めていればそちらを使う（未読み込み・失敗時は下のベクター描画にフォールバック）
+  const img = getBossImage(b.kind);
+  if (img) {
+    drawBossSprite(ctx, v, b, img);
+    return;
+  }
   const H = 330 * v.u * b.scale * eraOf(b.kind).heightScale(b.kind);
   const kind = b.kind;
   const era = eraOf(kind);
