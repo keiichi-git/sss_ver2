@@ -32,7 +32,7 @@ export const MEDIEVAL: WorldDef = {
         winType: 'flee',
         winLine: 'うわっ、ま、まさか平民に論破されるなんて…！おぼえてろー！',
         loseLine: 'ハハハ！やっぱりその程度か！出直してきな！',
-        prideHp: { elem4: 120, jr3: 130 },
+        prideHp: { elem4: 110, jr3: 115 },
       },
     },
     {
@@ -61,7 +61,7 @@ export const MEDIEVAL: WorldDef = {
         winType: 'flee',
         winLine: 'ひぃっ！こ、こんな賢い連中聞いてないぞ！退散だー！',
         loseLine: 'ガハハ！口ほどにもないな！重税を払って帰るんだな！',
-        prideHp: { elem4: 150, jr3: 165 },
+        prideHp: { elem4: 135, jr3: 140 },
       },
     },
     {
@@ -90,7 +90,7 @@ export const MEDIEVAL: WorldDef = {
         winType: 'reform',
         winLine: 'なっ…私の負け…！？民にもこれほどの知恵があるとは…見直しましたわ！',
         loseLine: 'おほほほ！やはり平民は平民ですわね、お帰りあそばせ！',
-        prideHp: { elem4: 185, jr3: 205 },
+        prideHp: { elem4: 160, jr3: 170 },
       },
     },
     {
@@ -119,7 +119,7 @@ export const MEDIEVAL: WorldDef = {
         winType: 'reform',
         winLine: 'ぐっ…民の知恵、あなどれぬな…。城門を開けよ、父上の元へ通せ！',
         loseLine: 'フン、所詮は烏合の衆よ！王に挑むなど百年早いわ！',
-        prideHp: { elem4: 225, jr3: 245 },
+        prideHp: { elem4: 190, jr3: 200 },
       },
     },
     {
@@ -148,7 +148,7 @@ export const MEDIEVAL: WorldDef = {
         winType: 'reform',
         winLine: 'ば、バカな…民衆が余を超えただと！？…まいった。これからは皆の知恵で国を治めよう！',
         loseLine: 'ハハハハ！やはり国を治めるのは余しかおらぬ！何度でも挑んでくるがよい！',
-        prideHp: { elem4: 270, jr3: 290 },
+        prideHp: { elem4: 225, jr3: 229 },
       },
     },
   ],
