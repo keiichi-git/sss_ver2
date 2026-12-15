@@ -98,7 +98,7 @@ Claude Code チームは、将来の拡張で手戻りが起きないよう本�
   - 初回音 ON・ワンタップ `🔊/🔇` ＆ 設定で BGM/SE 個別 ON・OFF（端末保存・バックグラウンド自動停止・将来の時代別テーマ差し替え土台つき）
 - [x] **ステップ 2.6.1**：問題データ大拡充① 高校受験 4 教科 ＆ 品質自動チェック強化（[step02.6.1-high-exam-questions.md](tasks/step02.6.1-high-exam-questions.md)）
   - 辞書展開ヘルパー＆自動品質テスト（ID/問題重複・文字数・NG ワード）を整備し、高校受験 4 教科（英語・漢字 各 300 問+／理科・社会 各 150 問+、偏差値 3 段階均等）を拡充
-- [ ] **ステップ 2.6.2**：問題データ大拡充② 中学 1〜3 年 全 12 ファイル（[step02.6.2-jr-grades-questions.md](tasks/step02.6.2-jr-grades-questions.md)）
+- [-] **ステップ 2.6.2**：問題データ大拡充② 中学 1〜3 年 全 12 ファイル（[step02.6.2-jr-grades-questions.md](tasks/step02.6.2-jr-grades-questions.md)）
   - 中 1〜中 3（英語・漢字 各 250〜300 問+／理科・社会 各 120〜150 問+）を指導要領準拠で拡充
 - [ ] **ステップ 2.6.3**：問題データ大拡充③ 小学 1〜6 年 ＋ 中学受験 全 21 ファイル（[step02.6.3-elem-grades-questions.md](tasks/step02.6.3-elem-grades-questions.md)）
   - 小 1〜小 6（低学年はひらがな配慮）＆ 中学受験 3 教科を指導要領準拠で拡充
