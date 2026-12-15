@@ -118,6 +118,7 @@ function loop(): void {
   if (!ctx) return;
   const t = ctx.currentTime;
   const st = S();
+  if (nextStepTime < t) nextStepTime = t + 0.02; // 停止/遅延後の一斉発音を防ぐ
   if (playing) {
     const theme = getBgmTheme(playing.themeId);
     while (nextStepTime < t + LOOKAHEAD) {
@@ -128,13 +129,13 @@ function loop(): void {
     }
   }
   if (urgency > 0 && isSeAudible(st) && !suspended) {
-    if (nextBeat === 0) nextBeat = t + 0.02;
+    if (nextBeat < t) nextBeat = t + 0.02;
     while (nextBeat < t + LOOKAHEAD) {
       playHeartbeat(nextBeat, 0.85 + urgency * 0.5);
       nextBeat += heartbeatInterval(urgency);
     }
     if (urgency >= TICK_MIN_URGENCY) {
-      if (nextTick === 0) nextTick = t + 0.02;
+      if (nextTick < t) nextTick = t + 0.02;
       while (nextTick < t + LOOKAHEAD) {
         playClockTick(nextTick, 0.05 + urgency * 0.05);
         nextTick += TICK_INTERVAL;
@@ -185,6 +186,9 @@ export const sound: SoundApi = {
     void resumeContext().then(refresh);
     refresh();
   },
+  isRunning() {
+    return getContext()?.state === 'running';
+  },
   getSettings() {
     return { ...S() };
   },
@@ -221,7 +225,7 @@ export const sound: SoundApi = {
   },
   se(name: SeName, arg?: number) {
     const ctx = getContext();
-    if (!ctx || suspended || !isSeAudible(S())) return;
+    if (!ctx || ctx.state !== 'running' || suspended || !isSeAudible(S())) return;
     if (!throttleOk(name, now())) return;
     playSe(name, arg);
   },

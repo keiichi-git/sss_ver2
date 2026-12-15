@@ -57,7 +57,7 @@ export function playSe(name: SeName, arg = 0): void {
       playBrassSection(t + 0.24, 74, 0.45, 0.2, false);
       break;
     case 'gateCorrect': {
-      const idx = Math.max(0, Math.min(7, Math.floor(arg)));
+      const idx = Math.max(0, Math.min(7, Math.floor(Number.isFinite(arg) ? (arg as number) : 0)));
       const m = D_MAJOR_SCALE[idx] + 12;
       playHarp(t, m, 0.2, false);
       playBrassSection(t, m, 0.12, 0.09, false); // チャイム的な金管

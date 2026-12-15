@@ -5,6 +5,8 @@ import { answerBossQuestion, BOSS_TIME_LIMIT, bossTimeLimitFor, isBossUltimate }
 import { formatBossLine } from '../core/lines';
 import { View, scaleAt, yAt, clamp, easeIn, easeOut, roundRect, outlinedText, fitSize, FONT } from './view';
 import { levelColor } from './crowd';
+import { sound } from '../audio/sound';
+import { urgencyFor } from '../core/audioSettings';
 import { drawBoss, DEFAULT_BOSS_DRAW, type BossDraw, type BossExpr } from './boss';
 import type { Effects } from './effects';
 import { drawBossAttack } from './bosses/attacks';
@@ -122,7 +124,10 @@ export class BossBattle {
     this.timer = this.limit;
     this.timerShown = -1;
     this.atkP = 0;
+    sound.setUrgency(0);
+    sound.setBgmMode({ ultimate: this.ult });
     if (this.ult) {
+      sound.se('bossCharge');
       // 本気モード突入：短い決めセリフ（進行は止めない）＋軽い地鳴り
       this.ultLineT = 1.8;
       this.h.fx.addShake(14 * this.h.v.u);
@@ -157,6 +162,7 @@ export class BossBattle {
     const s = h.state;
     if (h.phase !== 'ask' || !s || s.phase !== 'bossBattle') return;
     this.atkP = this.attackProgress();
+    sound.setUrgency(0);
     const res = side === 'timeout' ? answerBossQuestion(s, 'timeout') : answerBossQuestion(s, side, Math.max(0, this.timer));
     this.act = { res, t: 0, impacted: false, waved: false };
     h.phase = 'act';
@@ -169,6 +175,7 @@ export class BossBattle {
     h.phase = 'intro';
     h.stageT = 0;
     this.pose = { ...DEFAULT_BOSS_DRAW, appear: 0 };
+    sound.se('bossIntro');
     this.shown = false;
     h.hudLine = h.stageDef ? formatBossLine(h.stageDef.boss.introLine, h.playerName) : null;
     h.emitHud();
@@ -195,6 +202,7 @@ export class BossBattle {
       case 'ask': {
         this.pose.expr = 'taunt';
         this.timer = Math.max(0, this.timer - dt);
+        sound.setUrgency(urgencyFor(this.timer));
         // baron は前傾してズンズン迫る
         if (h.stageDef?.boss.visualKind === 'baron') this.pose.lunge = this.attackProgress() * 0.9;
         if (this.timer <= 0) {
@@ -239,6 +247,7 @@ export class BossBattle {
         a.impacted = true;
         h.state = a.res.state;
         const res = a.res;
+        sound.se(res.critical ? 'bossCritical' : res.capped ? 'bossStand' : 'bossHit');
         boss.hit = 1;
         boss.recoil = res.capped ? 0.3 : 1;
         boss.expr = 'hurt';
@@ -247,7 +256,7 @@ export class BossBattle {
         fx.pain(0.6);
         fx.sparks(bg.x, bg.groundY - 150 * v.u * bg.scale, 22, v.u);
         if (res.revengeCleared) {
-          // TODO(Phase 2.5 サウンド): ここが onRevengeCleared フック（リベンジ成功 SE）
+          sound.se('revenge');
           const rl = '🔥リベンジ成功！';
           fx.popup(rl, v.cx, h.lane(0.05), Math.min(38 * v.u, (v.w * 0.9) / (rl.length + 1.5)), '#FDBA74', '#9A3412', 1.3);
           fx.twinkles(v.cx, h.lane(0.05), 10, 200 * v.u, v.u, '#FB923C');
@@ -299,6 +308,7 @@ export class BossBattle {
         h.state = a.res.state;
         const lost = a.res.crowdLost;
         if (a.res.shieldBlocked) {
+          sound.se('shieldGuard');
           // まもりの盾が反撃を完全ガード
           fx.flash('#38BDF8', 0.5);
           fx.burstMen(cp.x, cp.y - 40 * v.u, 14, v.u, '#7DD3FC');
@@ -312,6 +322,7 @@ export class BossBattle {
             fx.popup('🛡️ガード！', cp.x, cp.y - 170 * v.u, 60 * v.u, '#7DD3FC', '#0C4A6E', 1.4);
           }
         } else {
+          sound.se('bossCounter');
           fx.flash(a.res.ultimate ? '#DC2626' : '#EF4444', a.res.ultimate ? 0.95 : 0.75);
           fx.pain(1);
         }
@@ -374,6 +385,8 @@ export class BossBattle {
     const h = this.h;
     const v = h.v;
     this.endOutcome = outcome;
+    sound.setUrgency(0);
+    sound.stopBgm();
     h.phase = 'ending';
     h.stageT = 0;
     this.twinkleAcc = 0;

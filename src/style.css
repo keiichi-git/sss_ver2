@@ -257,3 +257,9 @@ img { -webkit-user-drag: none; user-drag: none; }
 .modal-card { overscroll-behavior: contain; }
 .modal-head { position: sticky; top: -14px; z-index: 2; display: flex; align-items: center; justify-content: center; margin: -14px -14px 0; padding: 12px 52px 8px; background: linear-gradient(var(--parch) 85%, rgba(255,251,235,0)); border-radius: 22px 22px 0 0; }
 .modal-x { position: absolute; right: 8px; top: 6px; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--gold); background: #fff; color: var(--brown); font-size: 18px; font-weight: 900; line-height: 1; cursor: pointer; touch-action: manipulation; }
+
+/* ===== 音（ミュートボタン・設定トグル） ===== */
+.settings-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.mute-btn { flex: none; width: 40px; height: 40px; border-radius: 50%; font-size: 20px; line-height: 1; display: grid; place-items: center; color: var(--brown); background: rgba(255,251,235,.92); border: 2px solid var(--brown); box-shadow: 0 3px 0 #B45309; padding: 0; pointer-events: auto; }
+.mute-btn.off { background: #E2E8F0; box-shadow: 0 3px 0 #64748B; border-color: #475569; }
+.hud-mute { position: absolute; right: 10px; top: calc(max(8px, env(safe-area-inset-top)) + 31px); width: 30px; height: 30px; font-size: 15px; z-index: 3; box-shadow: 0 2px 0 #B45309; }

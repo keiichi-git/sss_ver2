@@ -27,6 +27,7 @@ import { BossBattle, type BattleHost, type Phase } from './bossBattle';
 import { Effects } from './effects';
 import { OpeningCutin } from './opening';
 import { formatBossLine } from '../core/lines';
+import { sound } from '../audio/sound';
 import { DEFAULT_REVENGE_TAUNTS } from '../data/revengeLines';
 import { GIMMICK_LEAD, crowdAlphaTarget, gateExtraOffset, stepCrowdAlpha } from '../core/pacing';
 
@@ -129,6 +130,7 @@ export class RunnerScene implements BattleHost {
   }
 
   playerName = '';
+  private dashSfx = false;
 
   start(state: GameState, stage: StageDef, playerName: string = ''): void {
     this.playerName = playerName;
@@ -137,6 +139,11 @@ export class RunnerScene implements BattleHost {
     this.stageDef = stage;
     this.phase = 'opening';
     this.opening.start(stage, playerName);
+    sound.setUrgency(0);
+    sound.setBgmMode({ fever: false, ultimate: false });
+    sound.stopBgm();
+    sound.se('bossIntro');
+    this.dashSfx = false;
     this.stageT = 0;
     this.time = 0;
     this.travel = 0;
@@ -172,6 +179,7 @@ export class RunnerScene implements BattleHost {
 
   stop(): void {
     this.phase = 'idle';
+    sound.setUrgency(0);
   }
 
   /** 開幕カットインのスキップ（タップ／クリック／Space／Enter）。即ランナー開始 */
@@ -183,6 +191,8 @@ export class RunnerScene implements BattleHost {
 
   private endOpening(): void {
     this.phase = 'run';
+    sound.playBgm('road', getRenderTheme().bgmTheme);
+    sound.se('crowdRally');
     this.time = 0;
     this.crowdX = 0;
     this.emitHud();
@@ -323,6 +333,7 @@ export class RunnerScene implements BattleHost {
     const fatal = res.state.phase === 'gameover';
     const release = (): void => {
       if (res.isCorrect) {
+        sound.se(res.multiplied ? 'gateWeak' : 'gateCorrect', res.state.combo);
         const gx = v.cx + (side === 'left' ? -1 : 1) * v.halfW0 * 0.5;
         const gy = yAt(v, 0) - 70 * v.u;
         const n = res.multiplied ? 30 : clamp(Math.round(Math.abs(res.delta) / 1.2), 8, 20);
@@ -345,6 +356,7 @@ export class RunnerScene implements BattleHost {
       } else if (res.shieldBlocked) {
         this.guardFx(cp.x, cp.y);
       } else {
+        sound.se('gateWrong');
         this.fx.flash('#EF4444', 0.6);
         this.kickBadge('down');
         if (res.bonusLabel) {
@@ -364,7 +376,7 @@ export class RunnerScene implements BattleHost {
         }
       }
       if (res.revengeCleared) {
-        // TODO(Phase 2.5 サウンド): ここが onRevengeCleared フック（リベンジ成功 SE）
+        sound.se('revenge');
         const rl = res.revengeBonus > 0 ? `🔥リベンジ成功！ +${res.revengeBonus}` : '🔥リベンジ成功！';
         this.fx.popup(rl, v.cx, v.h * 0.22, Math.min(40 * v.u, (v.w * 0.9) / (rl.length + 1.5)), '#FDBA74', '#9A3412', 1.3);
         this.fx.twinkles(v.cx, v.h * 0.22, 10, 200 * v.u, v.u, '#FB923C');
@@ -373,6 +385,7 @@ export class RunnerScene implements BattleHost {
         this.fx.popup(`+${res.feverBonus}!`, cp.x + 70 * v.u, cp.y - 215 * v.u, 44 * v.u, '#FBBF24', '#92400E', 1.3);
       }
       if (res.feverStarted) {
+        sound.se('fever');
         const label = getRenderTheme().feverLabel ?? '革命フィーバー！';
         this.fx.popup(`🔥${label}`, v.cx, v.h * 0.3, Math.min(58 * v.u, (v.w * 0.8) / (label.length + 1.5)), '#FDE047', '#B45309', 0.85);
         this.fx.twinkles(v.cx, v.h * 0.3, 14, 260 * v.u, v.u, '#FDE047');
@@ -391,7 +404,9 @@ export class RunnerScene implements BattleHost {
       this.fx.pain(res.bonusLabel ? 1 : 0.8);
       this.startTame('loss', res.bonusLabel ? 0.16 : 0.1, release);
     }
+    sound.setBgmMode({ fever: isFeverActive(res.state.combo) });
     if (fatal) {
+      sound.stopBgm();
       this.phase = 'dead';
       this.stageT = 0;
       this.fx.setDim(0.5);
@@ -399,6 +414,8 @@ export class RunnerScene implements BattleHost {
       this.fx.burstMen(cp.x, cp.y - 20 * v.u, 16, v.u, '#64748B');
     } else if (res.state.phase === 'bossBattle') {
       this.phase = 'approach';
+      sound.setBgmMode({ fever: false });
+      sound.playBgm('boss', getRenderTheme().bgmTheme);
       this.stageT = 0;
       this.hudPhase = 'bossBattle';
       this.qIndex = res.state.gateIndex;
@@ -410,6 +427,7 @@ export class RunnerScene implements BattleHost {
 
   /** まもりの盾が割れてガードした演出（SE フック: shieldGuard） */
   private guardFx(x: number, y: number): void {
+    sound.se('shieldGuard');
     const v = this.v;
     this.fx.flash('#38BDF8', 0.5);
     this.fx.burstMen(x, y - 40 * v.u, 14, v.u, '#7DD3FC');
@@ -470,11 +488,13 @@ export class RunnerScene implements BattleHost {
     const top = cp.y - 170 * v.u;
     const fever = isFeverActive(s.combo);
     if (res.kind === 'villager') {
+      sound.se('villager');
       this.fx.joinAllies(cp.x + (g.lane || 1) * 40 * v.u, cp.y - 80 * v.u, cp.x, cp.y - 30 * v.u, clamp(g.power, 6, 14), v.u, lvCol);
       this.fx.popup(`+${res.delta}!`, cp.x, top, 52 * v.u, '#34D399', '#065F46');
       this.fx.pulseRing(cp.x, cp.y - 30 * v.u, v.u, '#34D399');
       this.kickBadge('up');
     } else if (res.kind === 'shield') {
+      sound.se(res.shieldGained ? 'shieldGet' : 'villager');
       if (res.shieldGained) {
         this.fx.popup('🛡️まもりの盾！', cp.x, top, 46 * v.u, '#7DD3FC', '#0C4A6E', 1.3);
         this.fx.twinkles(cp.x, cp.y - 60 * v.u, 14, 170 * v.u, v.u, '#7DD3FC');
@@ -488,6 +508,7 @@ export class RunnerScene implements BattleHost {
       this.guardFx(cp.x, cp.y);
       if (res.smashed) z.smashed.push({ g, t: 0 });
     } else if (res.smashed) {
+      sound.se(g.kind === 'guard' ? (dashed ? 'guardSmash' : 'guardWin') : 'barricadeSmash');
       z.smashed.push({ g, t: 0 });
       if (fever) {
         this.fx.popup('💥粉砕！', cp.x, top - 50 * v.u, 60 * v.u, '#FBBF24', '#92400E', 1.2);
@@ -501,6 +522,7 @@ export class RunnerScene implements BattleHost {
       this.kickBadge('down');
     } else {
       // 障害物ヒット／衛兵に押し負け
+      sound.se('barricadeHit');
       this.fx.flash('#EF4444', 0.55);
       this.fx.pain(0.8);
       this.fx.addShake(24 * v.u);
@@ -510,6 +532,7 @@ export class RunnerScene implements BattleHost {
       this.startTame('loss', 0.1, () => undefined);
     }
     if (res.state.phase === 'gameover') {
+      sound.stopBgm();
       this.phase = 'dead';
       this.stageT = 0;
       this.zone = null;
@@ -593,6 +616,7 @@ export class RunnerScene implements BattleHost {
   levelUpFx(x: number, y: number): void {
     const v = this.v;
     this.levelGlow = 1;
+    sound.se('evolve');
     this.fx.levelUp(x, y - 30 * v.u, v.u);
     // 吹き出し直下の最上段レーン（ボス戦の他のポップアップと縦にぶつからない位置）
     this.fx.popup('知恵アップ！', v.cx, this.lane(0.02), 44 * v.u, '#FDE047', '#92400E', 1.3);
@@ -635,6 +659,8 @@ export class RunnerScene implements BattleHost {
     const ramp = clamp(this.time / 0.8, 0.3, 1);
     // ダッシュ（道中の走行中だけ有効。ボス戦移行以降は無効）
     const dashing = this.phase === 'run' && this.input.dash;
+    if (dashing && !this.dashSfx) sound.se('dash');
+    this.dashSfx = dashing;
     if (this.phase !== 'run') this.input.consumeDashLatch();
     this.dashMix = clamp(this.dashMix + (dashing ? 1 : -1) * dt * 8, 0, 1);
     this.activeFade = Math.min(1, this.activeFade + dt * 2.5);

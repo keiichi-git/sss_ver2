@@ -34,6 +34,8 @@ export interface BgmMode {
 export interface SoundApi {
   /** 最初のユーザー操作で呼ぶ（AudioContext 生成/resume） */
   unlock(): void;
+  /** AudioContext が再生状態か（unlock 完了の判定用） */
+  isRunning(): boolean;
   getSettings(): import('../core/audioSettings').AudioSettings;
   /** 設定変更（保存・即反映） */
   update(patch: Partial<import('../core/audioSettings').AudioSettings>): void;
