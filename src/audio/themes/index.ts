@@ -1,0 +1,16 @@
+// 時代別 BGM テーマのレジストリ。新しい時代は themes/ に曲を足してここへ登録するだけ。
+import { medieval } from './medieval';
+import type { BgmTheme } from './types';
+
+export type { BgmTheme, Score, Note, JingleRank } from './types';
+
+export const DEFAULT_THEME_ID = 'medieval';
+
+const THEMES: Record<string, BgmTheme> = {
+  medieval,
+};
+
+/** 未知 ID・未指定は medieval にフォールバック */
+export function getBgmTheme(id?: string): BgmTheme {
+  return (id !== undefined && Object.prototype.hasOwnProperty.call(THEMES, id) ? THEMES[id] : undefined) ?? medieval;
+}
