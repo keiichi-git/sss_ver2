@@ -13,7 +13,7 @@ import { buildQuestionSet } from '../../src/core/questions';
 import { mulberry32 } from '../../src/core/rng';
 import { GATE_COUNT, MIX_GENRE, ROAD_GATE_COUNT } from '../../src/core/types';
 import type { CourseId, GameState, GateQuestion, Side } from '../../src/core/types';
-import { QUESTION_BANK } from '../../src/data/index';
+import { QUESTION_BANK } from '../../src/data/allBanks';
 import { ALL_STAGES } from '../../src/data/worlds';
 import { makeGate, makeStage, standardGates } from './helpers';
 
@@ -23,7 +23,7 @@ const other = (s: Side): Side => (s === 'left' ? 'right' : 'left');
 /** index 3（⚡ボーナスゲート）の直前状態を直接組み立てる */
 function atBonus(weakness: string, crowd: number, idx = 3): GameState {
   return {
-    ...createGame('elem4', standardGates(), makeStage(), weakness),
+    ...createGame('e4', standardGates(), makeStage(), weakness),
     gateIndex: idx,
     crowd,
   };
@@ -138,14 +138,14 @@ describe('gateRewardLabel', () => {
 
 describe('buildQuestionSet の弱点割り当て', () => {
   const cases: [CourseId, string][] = [
-    ['elem4', '算数'],
-    ['elem4', '理科'],
-    ['elem4', '漢字'],
-    ['elem4', '社会'],
-    ['jr3', '英語'],
-    ['jr3', '数学'],
-    ['jr3', '理科'],
-    ['jr3', '社会'],
+    ['e4', '算数'],
+    ['e4', '理科'],
+    ['e4', '漢字'],
+    ['e4', '社会'],
+    ['j3', '英語'],
+    ['j3', '数学'],
+    ['j3', '理科'],
+    ['j3', '社会'],
   ];
 
   it.each(cases)('%s / %s: index 3,6 は必ずその教科', (course, subj) => {
@@ -182,7 +182,7 @@ describe('buildQuestionSet の弱点割り当て', () => {
     }
   });
 
-  it.each(['elem4', 'jr3'] as CourseId[])('%s ミックス：全教科が出る・重複なし', (course) => {
+  it.each(['e4', 'j3'] as CourseId[])('%s ミックス：全教科が出る・重複なし', (course) => {
     const expected = Object.keys(QUESTION_BANK[course]);
     const seen = new Set<string>();
     for (let seed = 1; seed <= 30; seed++) {
@@ -196,12 +196,12 @@ describe('buildQuestionSet の弱点割り当て', () => {
 });
 
 describe('バランス：全ステージ × 両コース × 弱点種別', () => {
-  const weaknesses: Record<CourseId, string[]> = {
-    elem4: [MIX_GENRE, '算数'],
-    jr3: [MIX_GENRE, '英語'],
+  const weaknesses: Partial<Record<CourseId, string[]>> = {
+    e4: [MIX_GENRE, '算数'],
+    j3: [MIX_GENRE, '英語'],
   };
-  for (const course of ['elem4', 'jr3'] as CourseId[]) {
-    for (const w of weaknesses[course]) {
+  for (const course of ['e4', 'j3'] as CourseId[]) {
+    for (const w of weaknesses[course] ?? []) {
       ALL_STAGES.forEach((stage) => {
         it(`${course} ${stage.id} weakness=${w}: 道中全問正解でボス戦到達・人数が倍率どおり増加`, () => {
           const qs = buildQuestionSet(course, w, QUESTION_BANK, mulberry32(7));
@@ -237,7 +237,7 @@ describe('バランス：全ステージ × 両コース × 弱点種別', () =>
   it('ぜんぶ弱点は特定弱点より倍率が低い（同条件で人数が少ない）', () => {
     const run = (w: string) => {
       const qs = standardGates();
-      let st = createGame('elem4', qs, ALL_STAGES[0], w);
+      let st = createGame('e4', qs, ALL_STAGES[0], w);
       for (let i = 0; i < ROAD_GATE_COUNT; i++) st = answerGate(st, 'left').state;
       return st.crowd;
     };

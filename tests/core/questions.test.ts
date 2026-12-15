@@ -4,7 +4,7 @@ import { mulberry32 } from '../../src/core/rng';
 import { GATE_COUNT, HARD_GATE_INDEXES, MIX_GENRE } from '../../src/core/types';
 import type { CourseId, Question, QuestionBank } from '../../src/core/types';
 import { COURSES } from '../../src/data/courses';
-import { QUESTION_BANK } from '../../src/data/index';
+import { QUESTION_BANK } from '../../src/data/allBanks';
 
 const sample: Question = {
   id: 'x-1',
@@ -19,7 +19,7 @@ const sample: Question = {
 const allQuestions = (bank: QuestionBank): Map<string, Question> => {
   const m = new Map<string, Question>();
   for (const c of Object.keys(bank) as CourseId[])
-    for (const list of Object.values(bank[c])) for (const q of list) m.set(q.id, q);
+    for (const list of Object.values(bank[c] ?? {})) for (const q of list) m.set(q.id, q);
   return m;
 };
 
@@ -60,7 +60,7 @@ describe('toGateQuestion', () => {
 });
 
 describe('buildQuestionSet', () => {
-  const courses: CourseId[] = ['elem4', 'jr3'];
+  const courses: CourseId[] = ['e4', 'j3'];
   const lookup = allQuestions(QUESTION_BANK);
 
   for (const course of courses) {
@@ -107,7 +107,7 @@ describe('buildQuestionSet', () => {
 
   it('知識系: 正解は元問題の correct、もう一方は元問題の distractors の1つ', () => {
     for (let seed = 1; seed <= 30; seed++) {
-      const set = buildQuestionSet('jr3', '英語', QUESTION_BANK, mulberry32(seed));
+      const set = buildQuestionSet('j3', '英語', QUESTION_BANK, mulberry32(seed));
       for (const g of set) {
         if (g.id.startsWith('gen-')) continue; // 全教科ミックスで混ざる自動生成問題は対象外
         const q = lookup.get(g.id)!;
@@ -123,7 +123,7 @@ describe('buildQuestionSet', () => {
   it('seed を変えると正解位置が左右両方に出る', () => {
     const sides = new Set<string>();
     for (let seed = 1; seed <= 30; seed++)
-      buildQuestionSet('elem4', '漢字', QUESTION_BANK, mulberry32(seed)).forEach((g) =>
+      buildQuestionSet('e4', '漢字', QUESTION_BANK, mulberry32(seed)).forEach((g) =>
         sides.add(g.correctSide),
       );
     expect(sides).toEqual(new Set(['left', 'right']));
@@ -133,7 +133,7 @@ describe('buildQuestionSet', () => {
     const sigs = new Set<string>();
     for (let seed = 1; seed <= 20; seed++)
       sigs.add(
-        buildQuestionSet('elem4', '理科', QUESTION_BANK, mulberry32(seed))
+        buildQuestionSet('e4', '理科', QUESTION_BANK, mulberry32(seed))
           .map((g) => g.id)
           .join(','),
       );
@@ -141,30 +141,30 @@ describe('buildQuestionSet', () => {
   });
 
   it('同じ seed なら同じ結果', () => {
-    const a = buildQuestionSet('jr3', MIX_GENRE, QUESTION_BANK, mulberry32(42));
-    const b = buildQuestionSet('jr3', MIX_GENRE, QUESTION_BANK, mulberry32(42));
+    const a = buildQuestionSet('j3', MIX_GENRE, QUESTION_BANK, mulberry32(42));
+    const b = buildQuestionSet('j3', MIX_GENRE, QUESTION_BANK, mulberry32(42));
     expect(a).toEqual(b);
   });
 
   it('算数/数学が弱点なら ⚡ゲート（3,6）は自動生成問題（id が gen-<course>-）', () => {
-    const e = buildQuestionSet('elem4', '算数', QUESTION_BANK, mulberry32(3));
-    for (const i of [3, 6]) expect(e[i].id.startsWith('gen-elem4-')).toBe(true);
-    const j = buildQuestionSet('jr3', '数学', QUESTION_BANK, mulberry32(3));
-    for (const i of [3, 6]) expect(j[i].id.startsWith('gen-jr3-')).toBe(true);
+    const e = buildQuestionSet('e4', '算数', QUESTION_BANK, mulberry32(3));
+    for (const i of [3, 6]) expect(e[i].id.startsWith('gen-e4-')).toBe(true);
+    const j = buildQuestionSet('j3', '数学', QUESTION_BANK, mulberry32(3));
+    for (const i of [3, 6]) expect(j[i].id.startsWith('gen-j3-')).toBe(true);
   });
 
   it('バンクを破壊しない', () => {
     const snap = structuredClone(QUESTION_BANK);
-    buildQuestionSet('elem4', MIX_GENRE, QUESTION_BANK, mulberry32(8));
-    buildQuestionSet('jr3', MIX_GENRE, QUESTION_BANK, mulberry32(8));
+    buildQuestionSet('e4', MIX_GENRE, QUESTION_BANK, mulberry32(8));
+    buildQuestionSet('j3', MIX_GENRE, QUESTION_BANK, mulberry32(8));
     expect(QUESTION_BANK).toEqual(snap);
   });
 
   it('hard 問題が少ないバンクでも 10 問・重複なしで埋める', () => {
     const bank = structuredClone(QUESTION_BANK);
-    bank.elem4['漢字'] = bank.elem4['漢字'].filter((q) => q.difficulty === 'normal');
-    expect(bank.elem4['漢字'].length).toBeGreaterThanOrEqual(12);
-    const set = buildQuestionSet('elem4', '漢字', bank, mulberry32(5));
+    bank.e4['漢字'] = bank.e4['漢字'].filter((q) => q.difficulty === 'normal');
+    expect(bank.e4['漢字'].length).toBeGreaterThanOrEqual(12);
+    const set = buildQuestionSet('e4', '漢字', bank, mulberry32(5));
     expect(set).toHaveLength(GATE_COUNT);
     expect(new Set(set.map((g) => g.id)).size).toBe(GATE_COUNT);
   });

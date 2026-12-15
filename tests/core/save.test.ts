@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { CourseId } from '../../src/core/types';
 import {
   DEFAULT_PLAYER_NAME,
   MAX_NAME_LENGTH,
@@ -29,6 +30,11 @@ const lastId = ALL_STAGES[ALL_STAGES.length - 1].id;
 
 const slotOf = (s: ReturnType<typeof emptySave>, i: number) => s.slots[i]!;
 
+/** 9 学年ぶんのキーを持つ clearedStages（指定外は空） */
+const cleared = (o: Partial<Record<CourseId, string[]>>): Record<CourseId, string[]> => ({
+  e1: [], e2: [], e3: [], e4: [], e5: [], e6: [], j1: [], j2: [], j3: [], ...o,
+});
+
 describe('定数・emptySave', () => {
   it('定数', () => {
     expect(SAVE_SLOT_COUNT).toBe(5);
@@ -37,13 +43,13 @@ describe('定数・emptySave', () => {
   });
   it('v4 の初期構造：枠0のみ', () => {
     const s = emptySave();
-    expect(s.schemaVersion).toBe(4);
+    expect(s.schemaVersion).toBe(5);
     expect(s.activeSlot).toBe(0);
     expect(s.slots).toHaveLength(5);
     expect(s.slots[0]?.name).toBe('リーダー');
     expect(s.slots.slice(1)).toEqual([null, null, null, null]);
     expect(s.slots[0]?.lastSelection).toBeNull();
-    expect(s.slots[0]?.clearedStages).toEqual({ elem4: [], jr3: [] });
+    expect(s.slots[0]?.clearedStages).toEqual(cleared({ e4: [], j3: [] }));
     expect(getPlayerName(s)).toBe('リーダー');
   });
   it('毎回新しいオブジェクト', () => {
@@ -99,19 +105,19 @@ describe('parseSave（壊れたデータ）', () => {
       for (const body of [
         {},
         { history: 'x', lastSelection: 3 },
-        { history: { elem4: 5 }, lastSelection: null },
+        { history: { e4: 5 }, lastSelection: null },
         { history: {}, lastSelection: null, clearedStages: 'x' },
-        { history: {}, lastSelection: null, clearedStages: { elem4: 'x', jr3: [1, 2] } },
+        { history: {}, lastSelection: null, clearedStages: { e4: 'x', j3: [1, 2] } },
       ]) {
         let out: ReturnType<typeof parseSave> | undefined;
         expect(() => {
           out = parseSave(JSON.stringify({ schemaVersion: v, ...body }));
         }).not.toThrow();
-        expect(out!.schemaVersion).toBe(4);
+        expect(out!.schemaVersion).toBe(5);
         expect(out!.slots).toHaveLength(5);
         const a = getActiveSlot(out!);
-        expect(Array.isArray(a.clearedStages.elem4)).toBe(true);
-        expect(Array.isArray(a.clearedStages.jr3)).toBe(true);
+        expect(Array.isArray(a.clearedStages.e4)).toBe(true);
+        expect(Array.isArray(a.clearedStages.j3)).toBe(true);
       }
     }
   });
@@ -120,14 +126,14 @@ describe('parseSave（壊れたデータ）', () => {
 describe('parseSave（v3）', () => {
   const mk = (over: Record<string, unknown>) => {
     let s = createSlot(emptySave(), 2, 'ハナ');
-    s = markStageCleared(s, 'elem4', 'medieval-1');
+    s = markStageCleared(s, 'e4', 'medieval-1');
     return { ...structuredClone(s), ...over };
   };
   it('正常データは往復できる', () => {
     let s = emptySave();
-    s = setLastSelection(s, 'jr3', '英語', 'medieval-2', true);
-    s = markStageCleared(s, 'jr3', 'medieval-1');
-    s = recordPlay(s, makeResult({ course: 'jr3', genre: '英語', playedAt: 5 }));
+    s = setLastSelection(s, 'j3', '英語', 'medieval-2', true);
+    s = markStageCleared(s, 'j3', 'medieval-1');
+    s = recordPlay(s, makeResult({ course: 'j3', genre: '英語', playedAt: 5 }));
     s = createSlot(s, 3, 'ハナ');
     s = recordPlay(s, makeResult({ playedAt: 9 }));
     expect(parseSave(JSON.stringify(s))).toEqual(s);
@@ -187,13 +193,13 @@ describe('parseSave（v3）', () => {
     const a = getActiveSlot(out!);
     expect(typeof a.name).toBe('string');
     expect(a.name.length).toBeGreaterThan(0);
-    expect(Array.isArray(a.clearedStages.elem4)).toBe(true);
+    expect(Array.isArray(a.clearedStages.e4)).toBe(true);
   });
 });
 
 describe('parseSave（v1/v2 → v3 マイグレーション）', () => {
   const rec = (playedAt: number, remaining: number) => ({
-    course: 'elem4',
+    course: 'e4',
     genre: 'ミックス',
     playedAt,
     cleared: true,
@@ -205,22 +211,22 @@ describe('parseSave（v1/v2 → v3 マイグレーション）', () => {
     accuracy: 0.8,
     subjects: [{ subject: '漢字', asked: 10, correct: 8 }],
   });
-  const history = { elem4: { latest: rec(2000, 42), previous: rec(1000, 7) } };
+  const history = { e4: { latest: rec(2000, 42), previous: rec(1000, 7) } };
   const v1 = JSON.stringify({
     schemaVersion: 1,
-    lastSelection: { course: 'jr3', genre: '英語' },
+    lastSelection: { course: 'j3', genre: '英語' },
     history,
   });
   const v2 = JSON.stringify({
     schemaVersion: 2,
-    lastSelection: { course: 'jr3', genre: '英語', stageId: 'medieval-2' },
-    clearedStages: { elem4: ['medieval-1', 'medieval-2'], jr3: ['medieval-1'] },
+    lastSelection: { course: 'j3', genre: '英語', stageId: 'medieval-2' },
+    clearedStages: { e4: ['medieval-1', 'medieval-2'], j3: ['medieval-1'] },
     history,
   });
 
   it('v1: 枠0へ移行し history を失わない・lastSelection は stage1・focusMode false', () => {
     const s = parseSave(v1);
-    expect(s.schemaVersion).toBe(4);
+    expect(s.schemaVersion).toBe(5);
     expect(s.activeSlot).toBe(0);
     expect(s.slots).toHaveLength(5);
     expect(s.slots.slice(1).every((x) => x === null)).toBe(true);
@@ -228,36 +234,36 @@ describe('parseSave（v1/v2 → v3 マイグレーション）', () => {
     const a = getActiveSlot(s);
     expect(a.lastSelection).toEqual({
       revengeMode: true,
-      course: 'jr3',
+      course: 'j3',
       genre: '英語',
       stageId: 'medieval-1',
       focusMode: false,
     });
-    expect(a.clearedStages).toEqual({ elem4: [], jr3: [] });
-    expect(a.history.elem4?.latest?.remaining).toBe(42);
-    expect(a.history.elem4?.previous?.playedAt).toBe(1000);
+    expect(a.clearedStages).toEqual(cleared({ e4: [], j3: [] }));
+    expect(a.history.e4?.latest?.remaining).toBe(42);
+    expect(a.history.e4?.previous?.playedAt).toBe(1000);
   });
   it('v2: clearedStages・history・lastSelection を失わない', () => {
     const s = parseSave(v2);
-    expect(s.schemaVersion).toBe(4);
+    expect(s.schemaVersion).toBe(5);
     const a = getActiveSlot(s);
-    expect(a.clearedStages.elem4).toEqual(['medieval-1', 'medieval-2']);
-    expect(a.clearedStages.jr3).toEqual(['medieval-1']);
+    expect(a.clearedStages.e4).toEqual(['medieval-1', 'medieval-2']);
+    expect(a.clearedStages.j3).toEqual(['medieval-1']);
     expect(a.lastSelection).toEqual({
       revengeMode: true,
-      course: 'jr3',
+      course: 'j3',
       genre: '英語',
       stageId: 'medieval-2',
       focusMode: false,
     });
-    expect(a.history.elem4?.latest?.playedAt).toBe(2000);
-    expect(a.history.elem4?.previous?.playedAt).toBe(1000);
-    expect(isStageCleared(s, 'elem4', 'medieval-2')).toBe(true);
+    expect(a.history.e4?.latest?.playedAt).toBe(2000);
+    expect(a.history.e4?.previous?.playedAt).toBe(1000);
+    expect(isStageCleared(s, 'e4', 'medieval-2')).toBe(true);
   });
   it('lastSelection が null でも移行できる', () => {
     for (const v of [1, 2]) {
       const s = parseSave(JSON.stringify({ schemaVersion: v, lastSelection: null, history: {} }));
-      expect(s.schemaVersion).toBe(4);
+      expect(s.schemaVersion).toBe(5);
       expect(getActiveSlot(s).lastSelection).toBeNull();
     }
   });
@@ -276,7 +282,7 @@ describe('スロット操作', () => {
     const s = createSlot(base, 2, '  ハナコ  ');
     expect(s.activeSlot).toBe(2);
     expect(slotOf(s, 2).name).toBe('ハナコ');
-    expect(slotOf(s, 2).clearedStages).toEqual({ elem4: [], jr3: [] });
+    expect(slotOf(s, 2).clearedStages).toEqual(cleared({ e4: [], j3: [] }));
     expect(slotOf(s, 2).lastSelection).toBeNull();
     expect(getPlayerName(s)).toBe('ハナコ');
     expect(base).toEqual(snap);
@@ -330,13 +336,13 @@ describe('スロット操作', () => {
     expect(slotOf(s, s.activeSlot)).toBeTruthy();
   });
   it('deleteSlot：全部消えたら枠0を初期再生成', () => {
-    let s = markStageCleared(emptySave(), 'elem4', 'medieval-1');
+    let s = markStageCleared(emptySave(), 'e4', 'medieval-1');
     s = renameSlot(s, 0, 'ゆうた');
     const out = deleteSlot(s, 0);
     expect(out.activeSlot).toBe(0);
     expect(out.slots).toHaveLength(5);
     expect(getPlayerName(out)).toBe('リーダー');
-    expect(out.slots[0]?.clearedStages).toEqual({ elem4: [], jr3: [] });
+    expect(out.slots[0]?.clearedStages).toEqual(cleared({ e4: [], j3: [] }));
     expect(out.slots.slice(1).every((x) => x === null)).toBe(true);
   });
   it('deleteSlot：null枠・範囲外は変更なし／非破壊', () => {
@@ -350,9 +356,9 @@ describe('スロット操作', () => {
   it('slotCrownCount：全コースのクリア数合計', () => {
     let s = emptySave();
     expect(slotCrownCount(slotOf(s, 0))).toBe(0);
-    s = markStageCleared(s, 'elem4', 'medieval-1');
-    s = markStageCleared(s, 'elem4', 'medieval-2');
-    s = markStageCleared(s, 'jr3', 'medieval-1');
+    s = markStageCleared(s, 'e4', 'medieval-1');
+    s = markStageCleared(s, 'e4', 'medieval-2');
+    s = markStageCleared(s, 'j3', 'medieval-1');
     expect(slotCrownCount(slotOf(s, 0))).toBe(3);
   });
 });
@@ -361,26 +367,26 @@ describe('枠ごとの独立性', () => {
   const two = () => createSlot(emptySave(), 1, 'B'); // active=1, slot0 = リーダー
 
   it('markStageCleared はアクティブ枠のみ', () => {
-    const s = markStageCleared(two(), 'elem4', 'medieval-1');
-    expect(isStageCleared(s, 'elem4', 'medieval-1')).toBe(true);
-    expect(slotOf(s, 1).clearedStages.elem4).toEqual(['medieval-1']);
-    expect(slotOf(s, 0).clearedStages.elem4).toEqual([]);
-    expect(isStageCleared(setActiveSlot(s, 0), 'elem4', 'medieval-1')).toBe(false);
-    expect(idOf(nextUnclearedStage(setActiveSlot(s, 0), 'elem4'))).toBe(firstId);
-    expect(idOf(nextUnclearedStage(s, 'elem4'))).toBe('medieval-2');
+    const s = markStageCleared(two(), 'e4', 'medieval-1');
+    expect(isStageCleared(s, 'e4', 'medieval-1')).toBe(true);
+    expect(slotOf(s, 1).clearedStages.e4).toEqual(['medieval-1']);
+    expect(slotOf(s, 0).clearedStages.e4).toEqual([]);
+    expect(isStageCleared(setActiveSlot(s, 0), 'e4', 'medieval-1')).toBe(false);
+    expect(idOf(nextUnclearedStage(setActiveSlot(s, 0), 'e4'))).toBe(firstId);
+    expect(idOf(nextUnclearedStage(s, 'e4'))).toBe('medieval-2');
   });
   it('recordPlay / getPrevious はアクティブ枠のみ', () => {
     const r = makeResult({ playedAt: 1 });
     const s = recordPlay(two(), r);
-    expect(getPrevious(s, 'elem4')).toEqual(r);
-    expect(getPrevious(setActiveSlot(s, 0), 'elem4')).toBeNull();
-    expect(slotOf(s, 0).history.elem4?.latest ?? null).toBeNull();
+    expect(getPrevious(s, 'e4')).toEqual(r);
+    expect(getPrevious(setActiveSlot(s, 0), 'e4')).toBeNull();
+    expect(slotOf(s, 0).history.e4?.latest ?? null).toBeNull();
   });
   it('setLastSelection はアクティブ枠のみ', () => {
-    const s = setLastSelection(two(), 'jr3', 'ネットミーム', 'medieval-3', true);
+    const s = setLastSelection(two(), 'j3', 'ネットミーム', 'medieval-3', true);
     expect(slotOf(s, 1).lastSelection).toEqual({
       revengeMode: true,
-      course: 'jr3',
+      course: 'j3',
       genre: 'ネットミーム',
       stageId: 'medieval-3',
       focusMode: true,
@@ -388,12 +394,12 @@ describe('枠ごとの独立性', () => {
     expect(slotOf(s, 0).lastSelection).toBeNull();
   });
   it('プレイ中の枠切替後も元の枠のデータが残る', () => {
-    let s = markStageCleared(emptySave(), 'elem4', 'medieval-1');
+    let s = markStageCleared(emptySave(), 'e4', 'medieval-1');
     s = createSlot(s, 1, 'B');
-    s = markStageCleared(s, 'jr3', 'medieval-1');
+    s = markStageCleared(s, 'j3', 'medieval-1');
     s = setActiveSlot(s, 0);
-    expect(slotOf(s, 0).clearedStages).toEqual({ elem4: ['medieval-1'], jr3: [] });
-    expect(slotOf(s, 1).clearedStages).toEqual({ elem4: [], jr3: ['medieval-1'] });
+    expect(slotOf(s, 0).clearedStages).toEqual(cleared({ e4: ['medieval-1'], j3: [] }));
+    expect(slotOf(s, 1).clearedStages).toEqual(cleared({ e4: [], j3: ['medieval-1'] }));
   });
 });
 
@@ -401,45 +407,45 @@ describe('recordPlay / getPrevious', () => {
   it('初回は latest に入り previous は null', () => {
     const r1 = makeResult({ playedAt: 1 });
     const a = getActiveSlot(recordPlay(emptySave(), r1));
-    expect(a.history.elem4?.latest).toEqual(r1);
-    expect(a.history.elem4?.previous ?? null).toBeNull();
+    expect(a.history.e4?.latest).toEqual(r1);
+    expect(a.history.e4?.previous ?? null).toBeNull();
   });
   it('2回目で latest→previous に繰り下がる', () => {
     const r1 = makeResult({ playedAt: 1 });
     const r2 = makeResult({ playedAt: 2, remaining: 99 });
     const a = getActiveSlot(recordPlay(recordPlay(emptySave(), r1), r2));
-    expect(a.history.elem4?.latest).toEqual(r2);
-    expect(a.history.elem4?.previous).toEqual(r1);
+    expect(a.history.e4?.latest).toEqual(r2);
+    expect(a.history.e4?.previous).toEqual(r1);
   });
   it('3回目で最古は捨てられる', () => {
     const [r1, r2, r3] = [1, 2, 3].map((n) => makeResult({ playedAt: n }));
     const a = getActiveSlot([r1, r2, r3].reduce((acc, r) => recordPlay(acc, r), emptySave()));
-    expect(a.history.elem4?.latest).toEqual(r3);
-    expect(a.history.elem4?.previous).toEqual(r2);
+    expect(a.history.e4?.latest).toEqual(r3);
+    expect(a.history.e4?.previous).toEqual(r2);
   });
   it('コースごとに独立', () => {
-    const e = makeResult({ course: 'elem4', playedAt: 1 });
-    const j = makeResult({ course: 'jr3', playedAt: 2 });
+    const e = makeResult({ course: 'e4', playedAt: 1 });
+    const j = makeResult({ course: 'j3', playedAt: 2 });
     const a = getActiveSlot(recordPlay(recordPlay(emptySave(), e), j));
-    expect(a.history.elem4?.latest).toEqual(e);
-    expect(a.history.jr3?.latest).toEqual(j);
-    expect(a.history.elem4?.previous ?? null).toBeNull();
+    expect(a.history.e4?.latest).toEqual(e);
+    expect(a.history.j3?.latest).toEqual(j);
+    expect(a.history.e4?.previous ?? null).toBeNull();
   });
   it('他のフィールドを保持し、非破壊', () => {
-    const base = markStageCleared(emptySave(), 'elem4', 'medieval-1');
+    const base = markStageCleared(emptySave(), 'e4', 'medieval-1');
     const snap = structuredClone(base);
     const s = recordPlay(base, makeResult({ playedAt: 2 }));
-    expect(getActiveSlot(s).clearedStages.elem4).toEqual(['medieval-1']);
+    expect(getActiveSlot(s).clearedStages.e4).toEqual(['medieval-1']);
     expect(base).toEqual(snap);
   });
   it('getPrevious は直前に保存された latest を返す（なければ null）', () => {
     const r1 = makeResult({ playedAt: 1 });
-    expect(getPrevious(emptySave(), 'elem4')).toBeNull();
+    expect(getPrevious(emptySave(), 'e4')).toBeNull();
     const s = recordPlay(emptySave(), r1);
-    expect(getPrevious(s, 'elem4')).toEqual(r1);
-    expect(getPrevious(s, 'jr3')).toBeNull();
+    expect(getPrevious(s, 'e4')).toEqual(r1);
+    expect(getPrevious(s, 'j3')).toBeNull();
     const r2 = makeResult({ playedAt: 2 });
-    expect(getPrevious(recordPlay(s, r2), 'elem4')).toEqual(r2);
+    expect(getPrevious(recordPlay(s, r2), 'e4')).toEqual(r2);
   });
 });
 
@@ -447,10 +453,10 @@ describe('setLastSelection', () => {
   it('選択を保存し、非破壊。focusMode 省略は false', () => {
     const base = emptySave();
     const snap = structuredClone(base);
-    const s = setLastSelection(base, 'jr3', 'ミックス', 'medieval-3');
+    const s = setLastSelection(base, 'j3', 'ミックス', 'medieval-3');
     expect(getActiveSlot(s).lastSelection).toEqual({
       revengeMode: true,
-      course: 'jr3',
+      course: 'j3',
       genre: 'ミックス',
       stageId: 'medieval-3',
       focusMode: false,
@@ -458,59 +464,59 @@ describe('setLastSelection', () => {
     expect(base).toEqual(snap);
   });
   it('focusMode=true を保存できる', () => {
-    const s = setLastSelection(emptySave(), 'elem4', '漢字', 'medieval-1', true);
+    const s = setLastSelection(emptySave(), 'e4', '漢字', 'medieval-1', true);
     expect(getActiveSlot(s).lastSelection?.focusMode).toBe(true);
   });
   it('履歴・クリア済みは保持される', () => {
     const r = makeResult({ playedAt: 1 });
-    let s = markStageCleared(recordPlay(emptySave(), r), 'elem4', 'medieval-1');
-    s = setLastSelection(s, 'elem4', '漢字', 'medieval-2');
-    expect(getActiveSlot(s).history.elem4?.latest).toEqual(r);
-    expect(getActiveSlot(s).clearedStages.elem4).toEqual(['medieval-1']);
+    let s = markStageCleared(recordPlay(emptySave(), r), 'e4', 'medieval-1');
+    s = setLastSelection(s, 'e4', '漢字', 'medieval-2');
+    expect(getActiveSlot(s).history.e4?.latest).toEqual(r);
+    expect(getActiveSlot(s).clearedStages.e4).toEqual(['medieval-1']);
   });
 });
 
 describe('markStageCleared / isStageCleared', () => {
   it('記録され、重複しない', () => {
-    let s = markStageCleared(emptySave(), 'elem4', 'medieval-1');
-    s = markStageCleared(s, 'elem4', 'medieval-1');
-    expect(getActiveSlot(s).clearedStages.elem4).toEqual(['medieval-1']);
-    s = markStageCleared(s, 'elem4', 'medieval-2');
-    expect(getActiveSlot(s).clearedStages.elem4).toEqual(['medieval-1', 'medieval-2']);
+    let s = markStageCleared(emptySave(), 'e4', 'medieval-1');
+    s = markStageCleared(s, 'e4', 'medieval-1');
+    expect(getActiveSlot(s).clearedStages.e4).toEqual(['medieval-1']);
+    s = markStageCleared(s, 'e4', 'medieval-2');
+    expect(getActiveSlot(s).clearedStages.e4).toEqual(['medieval-1', 'medieval-2']);
   });
   it('コース別に管理', () => {
-    const s = markStageCleared(emptySave(), 'elem4', 'medieval-1');
-    expect(isStageCleared(s, 'elem4', 'medieval-1')).toBe(true);
-    expect(isStageCleared(s, 'jr3', 'medieval-1')).toBe(false);
-    expect(isStageCleared(s, 'elem4', 'medieval-2')).toBe(false);
+    const s = markStageCleared(emptySave(), 'e4', 'medieval-1');
+    expect(isStageCleared(s, 'e4', 'medieval-1')).toBe(true);
+    expect(isStageCleared(s, 'j3', 'medieval-1')).toBe(false);
+    expect(isStageCleared(s, 'e4', 'medieval-2')).toBe(false);
   });
   it('非破壊', () => {
     const base = emptySave();
     const snap = structuredClone(base);
-    markStageCleared(base, 'elem4', 'medieval-1');
+    markStageCleared(base, 'e4', 'medieval-1');
     expect(base).toEqual(snap);
   });
 });
 
 describe('nextUnclearedStage', () => {
   it('何もクリアしていなければ最初のステージ', () => {
-    expect(idOf(nextUnclearedStage(emptySave(), 'elem4'))).toBe(firstId);
+    expect(idOf(nextUnclearedStage(emptySave(), 'e4'))).toBe(firstId);
     expect(firstId).toBe('medieval-1');
   });
   it('クリア済みの次のステージ', () => {
-    let s = markStageCleared(emptySave(), 'elem4', 'medieval-1');
-    expect(idOf(nextUnclearedStage(s, 'elem4'))).toBe('medieval-2');
-    s = markStageCleared(s, 'elem4', 'medieval-2');
-    expect(idOf(nextUnclearedStage(s, 'elem4'))).toBe('medieval-3');
+    let s = markStageCleared(emptySave(), 'e4', 'medieval-1');
+    expect(idOf(nextUnclearedStage(s, 'e4'))).toBe('medieval-2');
+    s = markStageCleared(s, 'e4', 'medieval-2');
+    expect(idOf(nextUnclearedStage(s, 'e4'))).toBe('medieval-3');
   });
   it('コース別', () => {
-    const s = markStageCleared(emptySave(), 'elem4', 'medieval-1');
-    expect(idOf(nextUnclearedStage(s, 'jr3'))).toBe('medieval-1');
+    const s = markStageCleared(emptySave(), 'e4', 'medieval-1');
+    expect(idOf(nextUnclearedStage(s, 'j3'))).toBe('medieval-1');
   });
   it('全クリアなら最終ステージ', () => {
     let s = emptySave();
-    for (const st of ALL_STAGES) s = markStageCleared(s, 'jr3', st.id);
-    expect(idOf(nextUnclearedStage(s, 'jr3'))).toBe(lastId);
+    for (const st of ALL_STAGES) s = markStageCleared(s, 'j3', st.id);
+    expect(idOf(nextUnclearedStage(s, 'j3'))).toBe(lastId);
     expect(lastId).toBe('medieval-5');
   });
 });

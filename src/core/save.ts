@@ -1,19 +1,21 @@
 // 保存データの構造操作と検証（純粋 TS。localStorage は storage/ 側）。
-import type { CourseId, Difficulty, LastSelection, PlayResult, Question, RevengeEntry, SaveData, SaveSlot, GateRecord } from './types';
+import type { CourseId, Difficulty, ExamMode, ExamTier, LastSelection, PlayResult, Question, RevengeEntry, SaveData, SaveSlot, GateRecord } from './types';
 import { MAX_REVENGE_PER_COURSE } from './types';
+import { COURSE_IDS, migrateCourseId } from './grades';
 import { updateRevengePool } from './revenge';
 import { ALL_STAGES } from '../data/worlds';
 
 /** v1 マイグレーション時・初期選択の既定ステージ（中世 Stage 1） */
 export const DEFAULT_STAGE_ID = 'medieval-1';
-const COURSE_IDS: CourseId[] = ['elem4', 'jr3'];
 
 export const SAVE_SLOT_COUNT = 5;
 export const DEFAULT_PLAYER_NAME = 'リーダー';
 export const MAX_NAME_LENGTH = 10;
 
-const emptyRevenge = (): SaveSlot['revengePool'] => ({ elem4: [], jr3: [] });
-const emptyCleared = (): SaveSlot['clearedStages'] => ({ elem4: [], jr3: [] });
+const emptyByCourse = (): Record<CourseId, never[]> =>
+  Object.fromEntries(COURSE_IDS.map((c) => [c, []])) as unknown as Record<CourseId, never[]>;
+const emptyRevenge = (): SaveSlot['revengePool'] => emptyByCourse();
+const emptyCleared = (): SaveSlot['clearedStages'] => emptyByCourse();
 
 /** 名前を整える（前後空白除去・最大文字数・空ならデフォルト名） */
 export function normalizeName(name: unknown): string {
@@ -35,7 +37,7 @@ function fromSlots(slots: (SaveSlot | null)[], activeSlot: number): SaveData {
       active = 0;
     }
   }
-  return { schemaVersion: 4, activeSlot: active, slots: arr };
+  return { schemaVersion: 5, activeSlot: active, slots: arr };
 }
 
 export function emptySave(): SaveData {
@@ -44,12 +46,11 @@ export function emptySave(): SaveData {
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
-const isCourse = (v: unknown): v is CourseId => v === 'elem4' || v === 'jr3';
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 function isPlayResult(v: unknown): v is PlayResult {
   if (!isObj(v)) return false;
-  if (!isCourse(v.course) || typeof v.genre !== 'string') return false;
+  if (migrateCourseId(v.course) === null || typeof v.genre !== 'string') return false;
   if (!isNum(v.playedAt) || typeof v.cleared !== 'boolean') return false;
   if (v.rank !== 'S' && v.rank !== 'A' && v.rank !== 'B' && v.rank !== 'C') return false;
   if (!isNum(v.remaining) || !isNum(v.maxCombo) || !isNum(v.asked) || !isNum(v.correct)) return false;
@@ -59,30 +60,45 @@ function isPlayResult(v: unknown): v is PlayResult {
   );
 }
 
+/** 受験・背伸びの設定。既定値（none / std / false）は省略して保存する（読む側は未設定＝既定扱い） */
+const advFields = (examMode: ExamMode, examTier: ExamTier, stretchMode: boolean): Partial<LastSelection> => ({
+  ...(examMode !== 'none' ? { examMode } : {}),
+  ...(examTier !== 'std' ? { examTier } : {}),
+  ...(stretchMode ? { stretchMode } : {}),
+});
+
+const withCourse = (r: PlayResult, course: CourseId): PlayResult => (r.course === course ? r : { ...r, course });
+
 /** 1 枠分（v1/v2/v3 共通の形）を検証して SaveSlot へ。不正なら null。 */
 function parseSlot(data: Record<string, unknown>, name: string, hasCleared: boolean): SaveSlot | null {
   let lastSelection: LastSelection | null = null;
   if (data.lastSelection !== null && data.lastSelection !== undefined) {
     const ls = data.lastSelection;
-    if (!isObj(ls) || !isCourse(ls.course) || typeof ls.genre !== 'string') return null;
+    const lsCourse = isObj(ls) ? migrateCourseId(ls.course) : null;
+    if (!isObj(ls) || lsCourse === null || typeof ls.genre !== 'string') return null;
     const stageId = typeof ls.stageId === 'string' && ls.stageId !== '' ? ls.stageId : DEFAULT_STAGE_ID;
     lastSelection = {
-      course: ls.course,
+      course: lsCourse,
       genre: ls.genre,
       stageId,
       focusMode: ls.focusMode === true,
       revengeMode: ls.revengeMode !== false,
+      ...advFields(
+        ls.examMode === 'junior' || ls.examMode === 'high' ? ls.examMode : 'none',
+        ls.examTier === 'mid' || ls.examTier === 'top' ? ls.examTier : 'std',
+        ls.stretchMode === true,
+      ),
     };
   }
 
   const clearedStages = emptyCleared();
   if (hasCleared && data.clearedStages !== undefined) {
     if (!isObj(data.clearedStages)) return null;
-    for (const c of COURSE_IDS) {
-      const list = data.clearedStages[c];
-      if (list === undefined) continue;
+    for (const [key, list] of Object.entries(data.clearedStages)) {
+      const c = migrateCourseId(key);
+      if (c === null) continue;
       if (!Array.isArray(list) || !list.every((x) => typeof x === 'string')) return null;
-      clearedStages[c] = [...new Set(list as string[])];
+      clearedStages[c] = [...new Set([...clearedStages[c], ...(list as string[])])];
     }
   }
 
@@ -90,13 +106,14 @@ function parseSlot(data: Record<string, unknown>, name: string, hasCleared: bool
   if (data.history !== undefined) {
     if (!isObj(data.history)) return null;
     for (const [key, entry] of Object.entries(data.history)) {
-      if (!isCourse(key)) continue;
+      const hc = migrateCourseId(key);
+      if (hc === null) continue;
       if (!isObj(entry)) return null;
       const latest = entry.latest ?? null;
       const previous = entry.previous ?? null;
       if (latest !== null && !isPlayResult(latest)) return null;
       if (previous !== null && !isPlayResult(previous)) return null;
-      history[key] = { latest, previous };
+      history[hc] = { latest: latest && withCourse(latest, hc), previous: previous && withCourse(previous, hc) };
     }
   }
   return { name: normalizeName(name), lastSelection, clearedStages, history, revengePool: parseRevengePool(data.revengePool) };
@@ -108,9 +125,9 @@ const isDiff = (v: unknown): v is Difficulty => v === 'normal' || v === 'hard';
 function parseRevengePool(raw: unknown): SaveSlot['revengePool'] {
   const out = emptyRevenge();
   if (!isObj(raw)) return out;
-  for (const c of COURSE_IDS) {
-    const list = raw[c];
-    if (!Array.isArray(list)) continue;
+  for (const [key, list] of Object.entries(raw)) {
+    const c = migrateCourseId(key);
+    if (c === null || !Array.isArray(list)) continue;
     const seen = new Set<string>();
     const entries: RevengeEntry[] = [];
     for (const e of list) {
@@ -126,12 +143,12 @@ function parseRevengePool(raw: unknown): SaveSlot['revengePool'] {
       seen.add(e.id);
       entries.push(entry);
     }
-    out[c] = entries.sort((a, b) => a.missedAt - b.missedAt).slice(-MAX_REVENGE_PER_COURSE);
+    out[c] = [...out[c], ...entries].sort((a, b) => a.missedAt - b.missedAt).slice(-MAX_REVENGE_PER_COURSE);
   }
   return out;
 }
 
-/** 生文字列を安全に SaveData（v4・5 枠）へ。v1/v2 は枠 0 へ、v3 は各枠をそのまま v4 へ移行。不正は emptySave。例外を投げない。 */
+/** 生文字列を安全に SaveData（v5・5 枠）へ。v1/v2 は枠 0 へ、v3/v4 は各枠をそのまま v5 へ移行（elem4→e4, jr3→j3）。不正は emptySave。例外を投げない。 */
 export function parseSave(raw: string | null): SaveData {
   if (raw === null) return emptySave();
   try {
@@ -141,7 +158,7 @@ export function parseSave(raw: string | null): SaveData {
       const slot = parseSlot(data, DEFAULT_PLAYER_NAME, data.schemaVersion === 2);
       return slot ? fromSlots([slot], 0) : emptySave();
     }
-    if ((data.schemaVersion !== 3 && data.schemaVersion !== 4) || !Array.isArray(data.slots)) return emptySave();
+    if ((data.schemaVersion !== 3 && data.schemaVersion !== 4 && data.schemaVersion !== 5) || !Array.isArray(data.slots)) return emptySave();
     const slots: (SaveSlot | null)[] = [];
     for (let i = 0; i < SAVE_SLOT_COUNT; i++) {
       const raw = data.slots[i];
@@ -224,8 +241,19 @@ export function setLastSelection(
   stageId: string,
   focusMode: boolean = false,
   revengeMode: boolean = true,
+  adv?: { examMode?: ExamMode; examTier?: ExamTier; stretchMode?: boolean },
 ): SaveData {
-  return withActive(save, (slot) => ({ ...slot, lastSelection: { course, genre, stageId, focusMode, revengeMode } }));
+  return withActive(save, (slot) => ({
+    ...slot,
+    lastSelection: {
+      course,
+      genre,
+      stageId,
+      focusMode,
+      revengeMode,
+      ...advFields(adv?.examMode ?? 'none', adv?.examTier ?? 'std', adv?.stretchMode ?? false),
+    },
+  }));
 }
 
 /** アクティブ枠のリベンジ記録を今回のプレイ記録で更新（間違い追加・正解で卒業）。OFF 中でも呼ぶ。 */

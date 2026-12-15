@@ -41,6 +41,7 @@
           <div id="taunt-bubble" class="bubble">
             <div id="bonus-ribbon" class="bonus-ribbon hidden">⚡弱点突き ×2 / ÷2！</div>
             <div id="revenge-badge" class="revenge-badge hidden">🔥リベンジ</div>
+            <div id="stretch-badge" class="revenge-badge stretch-badge hidden">🚀背伸び</div>
             <div id="q-taunt" class="q-taunt"></div>
             <div id="q-prompt" class="q-prompt"></div>
           </div>
@@ -80,6 +81,7 @@
         <button id="player-btn" class="player-chip" type="button"><img id="player-ico" class="player-ico" alt="" width="24" height="24" /><span id="player-name">リーダー</span></button>
 
         <div class="title-actions">
+          <div id="title-error" class="title-error hidden" role="status"></div>
           <button id="start-btn" class="btn btn-primary btn-big" type="button">スタート</button>
           <button id="settings-btn" class="settings-btn" type="button">⚙ せってい <span id="settings-summary"></span></button>
         </div>
@@ -106,13 +108,20 @@
       <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true">
         <div class="modal-card">
           <h2 class="modal-title">⚙ せってい</h2>
-          <div class="modal-label">つよさ</div>
+          <div class="modal-label">がくねん</div>
           <div id="course-buttons" class="course-buttons"></div>
           <div class="modal-label">にがて（弱点）</div>
           <div id="genre-chips" class="genre-chips"></div>
           <p class="weak-guide">えらんだ弱点を敵が突いてくる！（複数えらべるよ）<br />解けば<b>×2</b>、ミスで<b>÷2</b>（ぜんぶ弱点は ×1.5 / ÷1.5）</p>
           <div class="modal-label">お遊び<small>（複数えらべる）</small></div>
           <div id="fun-chips" class="genre-chips"></div>
+          <div id="exam-section" class="exam-section hidden">
+            <button id="exam-toggle" class="focus-toggle" type="button" role="switch" aria-checked="false">
+              <span class="focus-text"><span id="exam-label">🎓 中学受験</span> <small>ふつうのもんだいに じゅけんもんだいも まぜる</small></span>
+              <span class="focus-switch" aria-hidden="true"><i></i></span>
+            </button>
+            <div id="exam-tiers" class="genre-chips exam-tiers hidden"></div>
+          </div>
           <button id="focus-toggle" class="focus-toggle" type="button" role="switch" aria-checked="false">
             <span class="focus-text">🎯 集中モード <small>えらんだ分野だけ出題</small></span>
             <span class="focus-switch" aria-hidden="true"><i></i></span>
@@ -121,7 +130,12 @@
             <span class="focus-text">🔥 リベンジ出題 <small>まちがえた問題に再挑戦</small></span>
             <span class="focus-switch" aria-hidden="true"><i></i></span>
           </button>
+          <button id="stretch-toggle" class="focus-toggle" type="button" role="switch" aria-checked="false">
+            <span class="focus-text">🚀 背伸び（1学年上） <small>むずかしい問題が まざるよ</small></span>
+            <span class="focus-switch" aria-hidden="true"><i></i></span>
+          </button>
           <button id="settings-close" class="btn btn-primary" type="button">OK！</button>
+          <p class="source-note">※文部科学省 学習指導要領（平成29・30年告示）参考</p>
         </div>
       </div>
     </section>

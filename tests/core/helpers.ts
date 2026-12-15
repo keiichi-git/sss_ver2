@@ -49,7 +49,7 @@ export function normalGates(n: number): GateQuestion[] {
 export function makeResult(over: Partial<PlayResult> = {}): PlayResult {
   const subjects: SubjectStat[] = over.subjects ?? [{ subject: '漢字', asked: 10, correct: 5 }];
   return {
-    course: 'elem4',
+    course: 'e4',
     genre: 'ミックス',
     playedAt: 1000,
     cleared: true,
@@ -87,7 +87,7 @@ export function makeStage(prideHp = 200, id = 'test-1'): StageDef {
       loseLine: 'lose',
       ultimateName: 'テスト必殺！',
       ultimateLine: 'やるな{name}！',
-      prideHp: { elem4: prideHp, jr3: prideHp },
+      prideHp: { elem: prideHp, jr: prideHp },
     },
   };
 }

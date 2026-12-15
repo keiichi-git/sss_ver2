@@ -2,10 +2,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { answerBossQuestion, answerGate, createGame } from '../../src/core/game';
 import type { CourseId, GameState, GateQuestion, Side } from '../../src/core/types';
+import { bossLevel } from '../../src/core/grades';
 import { GATE_COUNT, HARD_GATE_INDEXES, MIX_GENRE, ROAD_GATE_COUNT } from '../../src/core/types';
 import { ALL_STAGES } from '../../src/data/worlds';
 
-const COURSES: CourseId[] = ['elem4', 'jr3'];
+const COURSES: CourseId[] = ['e4', 'j3'];
 // 弱点モード：特定の弱点（⚡×2/÷2）とぜんぶ弱点（⚡×1.5/÷1.5）の両方で検証する
 const SPECIFIC = '算数';
 let W: string = SPECIFIC;
@@ -61,7 +62,7 @@ const pairs = (): number[][] => {
 describe('balance: prideHp', () => {
   for (const c of COURSES) {
     it(`${c}: Stage1→5 で単調増加`, () => {
-      const hp = ALL_STAGES.map((s) => s.boss.prideHp[c]);
+      const hp = ALL_STAGES.map((s) => s.boss.prideHp[bossLevel(c)]);
       for (let i = 1; i < hp.length; i++) expect(hp[i]).toBeGreaterThan(hp[i - 1]);
     });
   }
@@ -82,7 +83,7 @@ for (const m of MODES) {
       for (const c of COURSES) {
         ALL_STAGES.forEach((stage, idx) => {
           it(`${c} ${stage.id}`, () => {
-            const hp = stage.boss.prideHp[c];
+            const hp = stage.boss.prideHp[bossLevel(c)];
             const road = playRoad(c, idx, []);
             expect(road.crowd).toBeGreaterThanOrEqual(m.minAllCorrect);
             const q1 = answerBossQuestion(road, road.questions[road.gateIndex].correctSide);
@@ -123,7 +124,7 @@ for (const m of MODES) {
         ALL_STAGES.forEach((stage, idx) => {
           // ぜんぶ弱点は倍率が控えめで道中の人数が少ないため、HP が高い後半ステージでは
           // 「道中 4/7 → 3 問全問正解で逆転」は成立しない（5/7 以上で撃破できることを別テストで保証）
-          const skip = m.weakness === MIX_GENRE && stage.boss.prideHp[c] >= 160;
+          const skip = m.weakness === MIX_GENRE && stage.boss.prideHp[bossLevel(c)] >= 160;
           it.skipIf(skip)(`${c} ${stage.id}: 逆転できて、かつ 1 ミスで負ける道中パターンが存在する`, () => {
             const hits = subsetsOf(NORMAL_ROAD, 3).filter((miss) => {
               const road = playRoad(c, idx, miss);

@@ -14,6 +14,7 @@ import type {
 } from './types';
 import { BOSS_QUESTION_COUNT, MIX_GENRE, REVENGE_BONUS, ROAD_GATE_COUNT } from './types';
 import { hasSelection } from './genreSel';
+import { bossLevel } from './grades';
 
 export const INITIAL_CROWD = 10;
 export const CROWD_CAP = 500;
@@ -86,7 +87,7 @@ export function createGame(
   stage: StageDef,
   weakness: string = MIX_GENRE,
 ): GameState {
-  const hp = stage.boss.prideHp[course];
+  const hp = stage.boss.prideHp[bossLevel(course)];
   return {
     course,
     stageId: stage.id,

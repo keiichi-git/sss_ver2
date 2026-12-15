@@ -51,7 +51,7 @@ export const MEDIEVAL: WorldDef = {
         loseLine: 'ハハハ！{name}、やっぱりその程度か！出直してきな！',
         ultimateName: '究極・百冊ブックストーム！',
         ultimateLine: 'なめるな{name}！これが王立学院の奥義だ！',
-        prideHp: { elem4: 110, jr3: 115 },
+        prideHp: { elem: 110, jr: 115 },
       },
     },
     {
@@ -83,7 +83,7 @@ export const MEDIEVAL: WorldDef = {
         loseLine: 'ガハハ！{name}、口ほどにもないな！重税を払って帰るんだな！',
         ultimateName: '重税・黄金タックル！',
         ultimateLine: 'おのれ{name}！ワシの本気を見せてやるわ！',
-        prideHp: { elem4: 135, jr3: 140 },
+        prideHp: { elem: 135, jr: 140 },
       },
     },
     {
@@ -115,7 +115,7 @@ export const MEDIEVAL: WorldDef = {
         loseLine: 'おほほほ！やはり{name}は{name}ですわね、お帰りあそばせ！',
         ultimateName: '嵐のエレガントファン！',
         ultimateLine: 'まあ！本気を出させてくださいますのね、{name}！',
-        prideHp: { elem4: 160, jr3: 170 },
+        prideHp: { elem: 160, jr: 170 },
       },
     },
     {
@@ -147,7 +147,7 @@ export const MEDIEVAL: WorldDef = {
         loseLine: 'フン、所詮は{name}と烏合の衆よ！王に挑むなど百年早いわ！',
         ultimateName: '王家の断罪スラッシュ！',
         ultimateLine: '許さんぞ{name}！王家の秘剣で消し飛ばす！',
-        prideHp: { elem4: 190, jr3: 200 },
+        prideHp: { elem: 190, jr: 200 },
       },
     },
     {
@@ -179,7 +179,7 @@ export const MEDIEVAL: WorldDef = {
         loseLine: 'ハハハハ！{name}よ、やはり国を治めるのは余しかおらぬ！何度でも挑んでくるがよい！',
         ultimateName: '王権・神罰サンダー！',
         ultimateLine: '愚民{name}め！王の絶対の雷を喰らえ！！',
-        prideHp: { elem4: 225, jr3: 229 },
+        prideHp: { elem: 225, jr: 229 },
       },
     },
   ],

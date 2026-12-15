@@ -4,7 +4,7 @@ import { bonusMultiplier } from '../../src/core/game';
 import { buildQuestionSet } from '../../src/core/questions';
 import { mulberry32 } from '../../src/core/rng';
 import { MIX_GENRE } from '../../src/core/types';
-import { QUESTION_BANK } from '../../src/data/index';
+import { QUESTION_BANK } from '../../src/data/allBanks';
 
 describe('弱点の複数選択（genre 文字列）', () => {
   it('split / join が往復し、ぜんぶ弱点は空配列', () => {
@@ -22,6 +22,6 @@ describe('弱点の複数選択（genre 文字列）', () => {
     expect(bonusMultiplier('漢字+雑学')).toBe(2);
   });
   it('無効な ID だけなら 未選択と同じ（クラッシュしない）', () => {
-    expect(buildQuestionSet('elem4', 'ない+ぞ', QUESTION_BANK, mulberry32(1), true)).toHaveLength(10);
+    expect(buildQuestionSet('e4', 'ない+ぞ', QUESTION_BANK, mulberry32(1), true)).toHaveLength(10);
   });
 });

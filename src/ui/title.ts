@@ -1,4 +1,5 @@
 import { COURSES, COURSE_ORDER } from '../data/courses';
+import { availableExamMode, effectiveExamMode } from '../core/grades';
 import { GENRE_LABELS, genreLabel as genreLabel2 } from '../data/genres';
 import { joinGenre, splitGenre } from '../core/genreSel';
 import { ALL_STAGES } from '../data/worlds';
@@ -18,7 +19,7 @@ import { formatBossLine } from '../core/lines';
 import { FUN_GENRES } from '../data/fun';
 import { bossIconDataUrl } from '../render/bossIcon';
 import { MIX_GENRE } from '../core/types';
-import type { CourseId, SaveData, StageDef } from '../core/types';
+import type { CourseId, ExamMode, ExamTier, SaveData, StageDef } from '../core/types';
 
 export interface TitleScreen {
   /** タイトルを表示。preferStageId を渡すとそのステージを選択、省略時は次の未クリア */
@@ -26,19 +27,41 @@ export interface TitleScreen {
   hide(): void;
   isVisible(): boolean;
   start(): void;
+  /** 読込中などでスタートを押せなくする（「じゅんびちゅう…」表示） */
+  setBusy(busy: boolean): void;
+  /** 読込失敗などの控えめなエラー表示（null で消す） */
+  setError(message: string | null): void;
 }
+
+/** 受験・背伸びの設定（onStart / 保存用） */
+export interface AdvancedSelection {
+  examMode: ExamMode;
+  examTier: ExamTier;
+  stretchMode: boolean;
+}
+
+const TIER_LABELS: { id: ExamTier; label: string; hint: string }[] = [
+  { id: 'std', label: '標準', hint: '〜50' },
+  { id: 'mid', label: '中堅', hint: '55〜60' },
+  { id: 'top', label: '難関', hint: '65〜' },
+];
+const EXAM_NAMES: Record<ExamMode, { short: string; label: string }> = {
+  none: { short: '', label: '' },
+  junior: { short: '中受', label: '🎓 中学受験' },
+  high: { short: '高受', label: '🎓 高校受験' },
+};
 
 export interface TitleOptions {
   getSave: () => SaveData;
   /** 5枠セーブの変更（枠切替・名前変更・削除）を本体へ通知（保存は本体側） */
   onSaveChange: (save: SaveData) => void;
-  onStart: (course: CourseId, genre: string, stageId: string, focusMode: boolean, revengeMode: boolean) => void;
+  onStart: (course: CourseId, genre: string, stageId: string, focusMode: boolean, revengeMode: boolean, adv: AdvancedSelection) => void;
 }
 
 export function genreLabel(course: CourseId, genre: string): { label: string; hint?: string } {
   const ids = splitGenre(genre);
   if (ids.length > 1) return { label: ids.map((g) => genreLabel2(course, g)).join('・') };
-  const def = GENRE_LABELS[course]?.[genre];
+  const def = GENRE_LABELS[genre];
   if (def) return def;
   return { label: genre === MIX_GENRE ? 'ぜんぶ' : genre };
 }
@@ -63,6 +86,12 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   const funBox = document.getElementById('fun-chips') as HTMLElement;
   const focusBtn = document.getElementById('focus-toggle') as HTMLButtonElement;
   const revengeBtn = document.getElementById('revenge-toggle') as HTMLButtonElement;
+  const examSection = document.getElementById('exam-section') as HTMLElement;
+  const examBtn = document.getElementById('exam-toggle') as HTMLButtonElement;
+  const examLabel = document.getElementById('exam-label') as HTMLElement;
+  const tierBox = document.getElementById('exam-tiers') as HTMLElement;
+  const stretchBtn = document.getElementById('stretch-toggle') as HTMLButtonElement;
+  const errorEl = document.getElementById('title-error') as HTMLElement;
   const playerBtn = document.getElementById('player-btn') as HTMLButtonElement;
   const playerNameEl = document.getElementById('player-name') as HTMLElement;
   const playersModal = document.getElementById('players-modal') as HTMLElement;
@@ -77,6 +106,10 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   let funSel: string[] = [];
   let focusMode = false;
   let revengeMode = true;
+  let examOn = false;
+  let examTier: ExamTier = 'std';
+  let stretchMode = false;
+  let busy = false;
   let stageId = '';
 
   /** アクティブ枠の前回選択を読み込む */
@@ -88,6 +121,9 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     funSel = ids.filter((g) => FUN_GENRES.includes(g));
     focusMode = init?.focusMode === true;
     revengeMode = init?.revengeMode !== false;
+    examOn = effectiveExamMode(course, init?.examMode) !== 'none';
+    examTier = TIER_LABELS.some((t) => t.id === init?.examTier) ? (init?.examTier as ExamTier) : 'std';
+    stretchMode = init?.stretchMode === true;
     stageId = idOf(nextUnclearedStage(opts.getSave(), course));
   }
   loadSelection();
@@ -140,7 +176,14 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
 
   function renderSummary(): void {
     const g = genreLabel(course, currentGenre()).label;
-    settingsSummary.textContent = focusMode ? `${COURSES[course].label}・集中:${g}` : `${COURSES[course].label}・弱点:${g}`;
+    const exam = examOn ? availableExamMode(course) : 'none';
+    const tier = TIER_LABELS.find((t) => t.id === examTier)?.label ?? '';
+    const gradeLabel = exam === 'none' ? COURSES[course].label : `${COURSES[course].label}(${EXAM_NAMES[exam].short}・${tier})`;
+    const parts = [gradeLabel];
+    // 弱点が「ぜんぶ」で集中でもない場合も `弱点:ぜんぶ` を出す（仕様の例どおり）。背伸びは末尾に付ける
+    parts.push(focusMode ? `集中:${g}` : `弱点:${g}`);
+    if (stretchMode) parts.push('背伸び');
+    settingsSummary.textContent = parts.join('・');
     playerNameEl.textContent = playerName();
   }
 
@@ -151,15 +194,15 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
       b.type = 'button';
       b.className = 'course-btn' + (id === course ? ' selected' : '');
       b.setAttribute('aria-pressed', String(id === course));
-      b.appendChild(document.createTextNode(COURSES[id].label));
-      const hint = document.createElement('small');
-      hint.textContent = COURSES[id].hint;
-      b.appendChild(hint);
+      b.textContent = COURSES[id].label;
       b.addEventListener('click', () => {
         if (course !== id) {
           course = id;
-          weakSel = [];
-          funSel = [];
+          // 弱点は新学年に存在する教科だけ維持。受験は新学年で使えなければ OFF
+          const valid = validGenres(course);
+          weakSel = weakSel.filter((g) => valid.includes(g));
+          funSel = funSel.filter((g) => valid.includes(g));
+          if (availableExamMode(course) === 'none') examOn = false;
           stageId = idOf(nextUnclearedStage(opts.getSave(), course));
           renderMap();
           renderFoe();
@@ -170,6 +213,36 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
       });
       courseBox.appendChild(b);
     }
+  }
+
+  function renderExam(): void {
+    const mode = availableExamMode(course);
+    examSection.classList.toggle('hidden', mode === 'none');
+    if (mode === 'none') return;
+    examLabel.textContent = EXAM_NAMES[mode].label;
+    examBtn.classList.toggle('on', examOn);
+    examBtn.setAttribute('aria-checked', String(examOn));
+    tierBox.classList.toggle('hidden', !examOn);
+    tierBox.textContent = '';
+    for (const t of TIER_LABELS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (t.id === examTier ? ' selected' : '');
+      b.setAttribute('aria-pressed', String(t.id === examTier));
+      b.appendChild(document.createTextNode(t.label));
+      b.appendChild(Object.assign(document.createElement('small'), { textContent: t.hint }));
+      b.addEventListener('click', () => {
+        examTier = t.id;
+        renderExam();
+        renderSummary();
+      });
+      tierBox.appendChild(b);
+    }
+  }
+
+  function renderStretch(): void {
+    stretchBtn.classList.toggle('on', stretchMode);
+    stretchBtn.setAttribute('aria-checked', String(stretchMode));
   }
 
   function renderFocus(): void {
@@ -190,6 +263,8 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     funBox.textContent = '';
     renderFocus();
     renderRevenge();
+    renderExam();
+    renderStretch();
     for (const g of validGenres(course)) {
       const def = genreLabel(course, g);
       const b = document.createElement('button');
@@ -227,6 +302,17 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   revengeBtn.addEventListener('click', () => {
     revengeMode = !revengeMode;
     renderRevenge();
+  });
+
+  examBtn.addEventListener('click', () => {
+    examOn = !examOn;
+    renderExam();
+    renderSummary();
+  });
+  stretchBtn.addEventListener('click', () => {
+    stretchMode = !stretchMode;
+    renderStretch();
+    renderSummary();
   });
 
   focusBtn.addEventListener('click', () => {
@@ -314,8 +400,10 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   });
 
   const start = (): void => {
+    if (busy) return;
     closeModal();
-    opts.onStart(course, currentGenre(), stageId, focusMode, revengeMode);
+    const examMode: ExamMode = examOn ? availableExamMode(course) : 'none';
+    opts.onStart(course, currentGenre(), stageId, focusMode, revengeMode, { examMode, examTier, stretchMode });
   };
   startBtn.addEventListener('click', start);
 
@@ -331,5 +419,15 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     hide: () => root.classList.add('hidden'),
     isVisible: () => !root.classList.contains('hidden'),
     start,
+    setBusy(b) {
+      busy = b;
+      startBtn.disabled = b;
+      startBtn.dataset.label ??= startBtn.textContent ?? '';
+      startBtn.textContent = b ? 'じゅんびちゅう…' : (startBtn.dataset.label ?? '');
+    },
+    setError(message) {
+      errorEl.textContent = message ?? '';
+      errorEl.classList.toggle('hidden', !message);
+    },
   };
 }

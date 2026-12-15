@@ -24,19 +24,19 @@ import { makeStage, normalGates, standardGates } from './helpers';
 const LAST_Q = ROAD_GATE_COUNT + BOSS_QUESTION_COUNT - 1;
 
 const roadNormal = (crowd: number, combo: number): GameState => ({
-  ...createGame('elem4', normalGates(10), makeStage()),
+  ...createGame('e4', normalGates(10), makeStage()),
   crowd,
   combo,
 });
 // 特定弱点「算数」では index 3 が ⚡ゲート（×2）
 const roadWeak = (crowd: number, combo: number): GameState => ({
-  ...createGame('elem4', standardGates(), makeStage(), '算数'),
+  ...createGame('e4', standardGates(), makeStage(), '算数'),
   gateIndex: 3,
   crowd,
   combo,
 });
 const boss = (over: Partial<GameState> = {}, prideHp = 1000): GameState => ({
-  ...createGame('elem4', standardGates(), makeStage(prideHp)),
+  ...createGame('e4', standardGates(), makeStage(prideHp)),
   phase: 'bossBattle',
   gateIndex: ROAD_GATE_COUNT,
   crowd: 100,
@@ -166,7 +166,7 @@ describe('isBossUltimate / bossTimeLimitFor', () => {
     expect(LAST_Q).toBe(9);
   });
   it('bossBattle 以外は常に false', () => {
-    const s = createGame('elem4', standardGates(), makeStage());
+    const s = createGame('e4', standardGates(), makeStage());
     expect(isBossUltimate({ ...s, bossHp: 1, bossMaxHp: 1000 })).toBe(false);
     expect(isBossUltimate({ ...s, gateIndex: LAST_Q })).toBe(false);
   });

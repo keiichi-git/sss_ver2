@@ -139,11 +139,11 @@ img { -webkit-user-drag: none; user-drag: none; }
 .foe-taunt { font-weight: 800; font-size: 14px; color: #9D174D; line-height: 1.3; margin-top: 2px; }
 
 .player-chip { align-self: center; font-weight: 900; font-size: 15px; color: var(--brown); background: rgba(255,251,235,.95); border: 2px solid var(--brown); border-radius: 999px; padding: 6px 16px; min-height: 40px; max-width: 220px; box-shadow: 0 3px 0 #B45309; margin: auto auto 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.focus-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 6px 12px; border-radius: 14px; border: 2px solid #D6A560; background: #fff7ed; color: #78350F; font-weight: 900; font-size: 15px; text-align: left; }
+.focus-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 6px 12px; border-radius: 14px; border: 2px solid #D6A560; background: #fff7ed; color: #78350F; font-weight: 900; font-size: 15px; text-align: left; }
 .focus-toggle small { display: block; font-size: 11px; font-weight: 700; opacity: .85; }
 .focus-switch { flex: none; width: 52px; height: 28px; border-radius: 999px; background: #CBD5E1; position: relative; transition: background .15s; }
 .focus-switch i { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: left .15s; }
-#revenge-toggle { margin-top: -4px; }
+#revenge-toggle, #stretch-toggle { margin-top: -4px; }
 .focus-toggle.on { border-color: #9A3412; background: #FFEDD5; }
 .focus-toggle.on .focus-switch { background: linear-gradient(180deg, var(--btn-a), var(--btn-b)); }
 .focus-toggle.on .focus-switch i { left: 27px; }
@@ -169,15 +169,24 @@ img { -webkit-user-drag: none; user-drag: none; }
 .settings-btn span { font-weight: 800; color: #B45309; margin-left: 4px; }
 
 .modal { position: absolute; inset: 0; z-index: 10; background: rgba(66,32,6,.55); display: flex; align-items: center; justify-content: center; padding: 18px; pointer-events: auto; }
-.modal-card { width: 100%; max-width: 420px; border-radius: 22px; padding: 16px 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.modal-card { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; border-radius: 22px; padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
 .modal-title { font-weight: 900; font-size: 20px; color: var(--brown); text-align: center; }
 .modal-label { font-weight: 900; font-size: 14px; color: var(--brown); border-left: 5px solid var(--gold); padding-left: 8px; }
-.course-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.course-btn { font-weight: 900; font-size: clamp(18px, 5vw, 22px); padding: 10px 6px; min-height: 60px; border-radius: 16px; background: #fff7ed; color: #78350F; border: 3px solid #D6A560; line-height: 1.2; }
-.course-btn small { display: block; font-size: 12px; font-weight: 800; opacity: .8; }
+.course-buttons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.course-btn { font-weight: 900; font-size: 16px; padding: 4px 0; min-height: 42px; border-radius: 12px; background: #fff7ed; color: #78350F; border: 2px solid #D6A560; line-height: 1.2; }
+.modal-card > * { flex-shrink: 0; }
+.course-btn:nth-child(n+7) { grid-column: span 2; }
+.exam-section { display: flex; flex-direction: column; gap: 6px; }
+.exam-tiers { gap: 6px; }
+.exam-tiers .chip { flex: 1 1 0; text-align: center; padding: 6px 4px; font-size: 14px; min-width: 0; }
+.exam-tiers .chip small { display: block; margin: 0; font-size: 11px; }
+.source-note { margin: 0; text-align: center; font-size: 10px; color: #92400E; opacity: .8; }
+.stretch-badge { background: linear-gradient(180deg, #38BDF8, #2563EB); text-shadow: 0 1px 0 rgba(30,58,138,.8); margin-left: 4px; }
+.start-btn:disabled, #start-btn:disabled { opacity: .7; }
+.title-error { font-size: 12px; font-weight: 800; color: #fff; background: rgba(153,27,27,.85); border-radius: 10px; padding: 4px 10px; text-align: center; }
 .course-btn.selected, .chip.selected { background: linear-gradient(180deg, var(--btn-a), var(--btn-b)); color: #fff; border-color: #9A3412; box-shadow: 0 4px 0 #9A3412; text-shadow: 0 1px 0 rgba(124,45,18,.6); }
 .genre-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { font-weight: 800; font-size: 16px; padding: 8px 14px; min-height: 44px; border-radius: 999px; background: #fff7ed; color: #78350F; border: 2px solid #D6A560; line-height: 1.15; }
+.chip { font-weight: 800; font-size: 15px; padding: 6px 12px; min-height: 40px; border-radius: 999px; background: #fff7ed; color: #78350F; border: 2px solid #D6A560; line-height: 1.15; }
 .chip small { font-size: 10px; font-weight: 700; opacity: .85; margin-left: 3px; }
 
 /* ===== リザルト（冒険戦績書） ===== */

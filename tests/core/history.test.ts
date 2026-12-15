@@ -15,7 +15,7 @@ const rec = (subject: string, isCorrect: boolean, i = 0): GateRecord => ({
 });
 
 const state = (over: Partial<GameState>): GameState => ({
-  course: 'elem4',
+  course: 'e4',
   stageId: 'medieval-2',
   weakness: 'ミックス',
   questions: normalGates(10),
@@ -46,7 +46,7 @@ describe('summarizeGame', () => {
   const r = summarizeGame(state({ records }), 'ミックス', 12345);
 
   it('基本項目', () => {
-    expect(r.course).toBe('elem4');
+    expect(r.course).toBe('e4');
     expect(r.genre).toBe('ミックス');
     expect(r.playedAt).toBe(12345);
     expect(r.cleared).toBe(true);
@@ -85,7 +85,7 @@ describe('summarizeGame', () => {
     expect(g.accuracy).toBe(0);
   });
   it('jr3 コースでも course が反映される', () => {
-    expect(summarizeGame(state({ course: 'jr3', records }), '英語', 1).course).toBe('jr3');
+    expect(summarizeGame(state({ course: 'j3', records }), '英語', 1).course).toBe('j3');
   });
   it('非破壊', () => {
     const s = state({ records });

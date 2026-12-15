@@ -1,6 +1,13 @@
 // 共通の型定義（core / data / render / ui すべてが参照する契約）。DOM 非依存。
 
-export type CourseId = 'elem4' | 'jr3';
+/** 学年 ID（小1〜小6＝e1〜e6／中1〜中3＝j1〜j3）。旧セーブの 'elem4'→'e4'、'jr3'→'j3' */
+export type CourseId = 'e1' | 'e2' | 'e3' | 'e4' | 'e5' | 'e6' | 'j1' | 'j2' | 'j3';
+/** 受験対策：none＝なし／junior＝中学受験（小4〜6）／high＝高校受験（中1〜3） */
+export type ExamMode = 'none' | 'junior' | 'high';
+/** 偏差値帯：std＝標準（〜50）／mid＝中堅（55〜60）／top＝難関（65〜） */
+export type ExamTier = 'std' | 'mid' | 'top';
+/** 問題バンクのキー：学年、または受験パック */
+export type BankKey = CourseId | 'exam-junior' | 'exam-high';
 export type Difficulty = 'normal' | 'hard';
 export type Side = 'left' | 'right';
 /** 乱数関数。0 以上 1 未満を返す（テスト時は種付きの決定的な関数を渡せる） */
@@ -15,6 +22,8 @@ export interface Question {
   correct: string;
   distractors: string[]; // 2〜4 個。計算系は生成時に 1 個以上
   difficulty: Difficulty;
+  /** 受験パックの問題のみ：偏差値帯 */
+  tier?: ExamTier;
 }
 
 /** 出題用に左右へ配置済みの 1 ゲート分の問題 */
@@ -30,6 +39,8 @@ export interface GateQuestion {
   correct: string;
   /** リベンジ出題（前に間違えた問題への雪辱再戦）なら true */
   isRevenge?: boolean;
+  /** 背伸び出題（1 学年上の問題）なら true。プレイ中に 🚀背伸び バッジを出す */
+  isStretch?: boolean;
 }
 
 export interface SubjectDef {
@@ -66,8 +77,11 @@ export interface BossDef {
   loseLine: string; // プレイヤー敗北時の挑発
   ultimateName: string; // 本気必殺技名
   ultimateLine: string; // 本気モード突入時の決めセリフ。{name}＝プレイヤー名
-  prideHp: Record<CourseId, number>; // コース別ボスプライド（HP）
+  prideHp: Record<BossLevel, number>; // 学年区分別ボスプライド（HP）。小学生＝elem／中学生＝jr（core/grades.ts の bossLevel）
 }
+
+/** ボスバランスの区分（小1〜6＝elem／中1〜3＝jr） */
+export type BossLevel = 'elem' | 'jr';
 
 export interface StageDef {
   id: string; // 例: 'medieval-1'
@@ -108,7 +122,7 @@ export interface WorldDef {
 }
 
 /** 知識系問題バンク。 bank[courseId][subjectId] = Question[] */
-export type QuestionBank = Record<CourseId, Record<string, Question[]>>;
+export type QuestionBank = Partial<Record<BankKey, Record<string, Question[]>>>;
 
 // ---- 道中アクションギミック（src/core/gimmicks.ts） ----
 export type GimmickKind = 'guard' | 'barricade' | 'barrel' | 'villager' | 'shield';
@@ -281,6 +295,12 @@ export interface LastSelection {
   focusMode: boolean;
   /** リベンジ出題 ON/OFF。未設定（旧データ）は ON 扱い */
   revengeMode?: boolean;
+  /** 受験対策（未設定＝'none'）。小4〜6＝junior／中1〜3＝high のみ有効 */
+  examMode?: ExamMode;
+  /** 偏差値帯（未設定＝'std'） */
+  examTier?: ExamTier;
+  /** 背伸び（1 学年上の問題を勝負どころに混ぜる。未設定＝false） */
+  stretchMode?: boolean;
 }
 
 /** リベンジ記録 1 件（間違えた問題）。知識系はバンクの id から復元、計算系は snapshot から復元 */
@@ -308,7 +328,7 @@ export interface SaveSlot {
 
 /** localStorage に保存する全体構造（5 枠セーブ） */
 export interface SaveData {
-  schemaVersion: 4;
+  schemaVersion: 5;
   activeSlot: number;
   slots: (SaveSlot | null)[];
 }
