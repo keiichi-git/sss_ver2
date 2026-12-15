@@ -92,6 +92,13 @@
   - `ancient-priest`（星読みの古代神官：`leader-skin-priest.webp`、条件：古代 Stage 3 撃破）
   - `ancient-pharaoh`（黄金ファラオの装束：`leader-skin-pharaoh.webp`、条件：古代 Stage 5 ファラオ撃破）
   - `ancient-camel-knight`（ラクダに乗った砂漠の騎士：`leader-skin-camel-knight.webp`、条件：古代の全 5 ボス撃破）
+- **ステップ 3.3.5 連動（古代固有デバフ ＆ 時代を超えた相関合体）**：
+  - `ANCIENT.bossDebuff = 'curse'`（黄金のファラオ撃破で次ステージの制限時間がすべて **0.9 倍** になる固有デバフ「呪い」を付与）。
+  - `src/data/bossRelations.ts` に **中世×古代の時代を超えた相関ペア 4 組** を登録し、ボス戦での合体攻撃／変わり身援軍を解禁する：
+    1. `elite-student` ⇄ `ancient-scribe`（時代を超えたガリ勉ライバル）
+    2. `local-lord` ⇄ `ancient-charioteer`（強欲＆豪快の悪友コンビ）
+    3. `noble` ⇄ `ancient-queen`（美意識バチバチの教養ライバル）
+    4. `king` ⇄ `ancient-pharaoh`（玉座を背負う好敵手）
 
 ---
 
