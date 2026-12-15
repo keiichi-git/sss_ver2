@@ -246,6 +246,12 @@ export class BossBattle {
         if (res.critical) this.critT = 0;
         fx.pain(0.6);
         fx.sparks(bg.x, bg.groundY - 150 * v.u * bg.scale, 22, v.u);
+        if (res.revengeCleared) {
+          // TODO(Phase 2.5 サウンド): ここが onRevengeCleared フック（リベンジ成功 SE）
+          const rl = '🔥リベンジ成功！';
+          fx.popup(rl, v.cx, h.lane(0.05), Math.min(38 * v.u, (v.w * 0.9) / (rl.length + 1.5)), '#FDBA74', '#9A3412', 1.3);
+          fx.twinkles(v.cx, h.lane(0.05), 10, 200 * v.u, v.u, '#FB923C');
+        }
         h.emitHud();
         // ガツン！とヒットストップ → 解放で相打ちの吹き飛び
         h.startTame('loss', res.capped ? 0.14 : res.critical ? 0.16 : 0.1, () => {

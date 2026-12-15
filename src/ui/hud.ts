@@ -31,6 +31,7 @@ export function createHud(onBossChoice: (side: Side) => void): Hud {
   const bubble = $('taunt-bubble');
   const ribbon = $('bonus-ribbon');
   const taunt = $('q-taunt');
+  const revengeBadge = $('revenge-badge');
   const prompt = $('q-prompt');
   const bossLine = $('boss-line');
   const choices = $('boss-choices');
@@ -176,9 +177,10 @@ export function createHud(onBossChoice: (side: Side) => void): Hud {
         lastKey = '';
         return;
       }
-      const key = `${q.taunt}|${q.prompt}|${q.bonus}|${q.ribbon}|${q.left}|${q.right}`;
+      const key = `${q.isRevenge}|${q.taunt}|${q.prompt}|${q.bonus}|${q.ribbon}|${q.left}|${q.right}`;
       if (key !== lastKey) {
         lastKey = key;
+        revengeBadge.classList.toggle('hidden', !q.isRevenge);
         taunt.textContent = q.taunt;
         prompt.textContent = q.prompt;
         const plen = Array.from(q.prompt).length;

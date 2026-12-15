@@ -2,6 +2,7 @@
 import type { Side, WisdomLevel } from '../core/types';
 
 export interface HudQuestion {
+  isRevenge: boolean; // 🔥リベンジ問題（過去に間違えた問題の再出題）か
   taunt: string; // ボスの煽り（短い 1 行）
   prompt: string; // 問題本体
   bonus: boolean; // ⚡弱点突きゲート（道中の hard）か

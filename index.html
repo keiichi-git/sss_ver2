@@ -40,6 +40,7 @@
           <img id="taunt-face" class="taunt-face" alt="" width="52" height="52" />
           <div id="taunt-bubble" class="bubble">
             <div id="bonus-ribbon" class="bonus-ribbon hidden">⚡弱点突き ×2 / ÷2！</div>
+            <div id="revenge-badge" class="revenge-badge hidden">🔥リベンジ</div>
             <div id="q-taunt" class="q-taunt"></div>
             <div id="q-prompt" class="q-prompt"></div>
           </div>
@@ -116,6 +117,10 @@
             <span class="focus-text">🎯 集中モード <small>えらんだ分野だけ出題</small></span>
             <span class="focus-switch" aria-hidden="true"><i></i></span>
           </button>
+          <button id="revenge-toggle" class="focus-toggle" type="button" role="switch" aria-checked="true">
+            <span class="focus-text">🔥 リベンジ出題 <small>まちがえた問題に再挑戦</small></span>
+            <span class="focus-switch" aria-hidden="true"><i></i></span>
+          </button>
           <button id="settings-close" class="btn btn-primary" type="button">OK！</button>
         </div>
       </div>
@@ -141,6 +146,7 @@
               <div><dt>最大コンボ</dt><dd id="stat-combo">0</dd></div>
             </dl>
           </div>
+          <div id="result-revenge" class="result-revenge hidden"></div>
           <h2 class="block-title">前回とくらべて</h2>
           <div id="result-changes" class="changes"></div>
           <h2 class="block-title">おしかった知恵メモ</h2>

@@ -54,6 +54,7 @@ export interface BossDef {
   title: string; // 肩書き 例: '王立学院の優等生'
   stageName: string; // 例: '学院通り'
   visualKind: BossVisualKind; // Canvas 描画の描き分け用
+  revengeTaunts?: string[]; // リベンジ問題専用の煽り（省略時は data/revengeLines の共通セリフ）
   taunts: string[]; // 道中・出題時の短い煽り（5 個以上・1 行 16 文字前後以内）
   introLine: string; // ボス登場時のセリフ
   openingLine: string; // 開幕カットインでボスが群衆をバカにするひとこと
