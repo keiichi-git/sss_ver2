@@ -5,7 +5,7 @@
 ## 使い方（オーナー向け）
 Claude Code に次のように伝えるだけで、順番に実装を進められます：
 
-> `docs/tasks/step02.2.1-visibility-and-gimmick-pacing.md` を読んで実装してください。
+> `docs/tasks/step02.3-revenge-questions.md` を読んで実装してください。
 
 ## タスク一覧（`[ ]` 未着手 ／ `[-]` 🚧 実装中 ／ `[x]` 完了）
 
@@ -23,6 +23,7 @@ Claude Code に次のように伝えるだけで、順番に実装を進めら�
 - [x] **ステップ 2.1**：[step02.1-road-gimmicks.md](step02.1-road-gimmicks.md) — Phase 2 開幕：道中アクションギミック（王宮衛兵隊・木柵／転がる大樽・はぐれ村人／まもりの盾）＆ 時代別ギミック土台
 - [x] **ステップ 2.2**：[step02.2-fever-and-boss-climax.md](step02.2-fever-and-boss-climax.md) — 革命フィーバー（3連続正解＆障害物無敵粉砕）＆ ボス戦クライマックス強化（会心の論破・ボス本気必殺技）
 - [x] **ステップ 2.2.1**：[step02.2.1-visibility-and-gimmick-pacing.md](step02.2.1-visibility-and-gimmick-pacing.md) — ゲート接近時の群衆透過 ＆ 道中ギミック＋1.5秒余裕時間調整
+- [ ] **ステップ 2.3**：[step02.3-revenge-questions.md](step02.3-revenge-questions.md) — リベンジ出題（間違えた問題への雪辱再戦・計算問題対応・成功ボーナス＋5人）＆ 設定画面 ON/OFF 切り替え
 
 ---
 
