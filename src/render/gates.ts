@@ -146,7 +146,7 @@ function drawReward(
   }
 }
 // スプライト画像（512px）の切り出し範囲と発光ポータルの位置（切り出し内の比率）
-const SPR = { sx: 16, sy: 52, sw: 480, sh: 444, portalCx: 0.5, portalCy: 0.66, portalW: 0.33, portalH: 0.55 };
+const SPR = { sx: 16, sy: 52, sw: 480, sh: 444, portalCx: 0.5, portalCy: 0.60, portalW: 0.33, portalH: 0.55 };
 
 interface SpriteGateCtx {
   s: number;
