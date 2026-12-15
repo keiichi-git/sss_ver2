@@ -1,6 +1,6 @@
 // 出題セットの組み立て（純粋 TS）。
-import type { CourseId, Difficulty, GateQuestion, Question, QuestionBank, Rng, SubjectDef } from './types';
-import { GATE_COUNT, HARD_GATE_INDEXES, ROAD_GATE_COUNT } from './types';
+import type { CourseId, Difficulty, GateQuestion, Question, QuestionBank, RevengeEntry, Rng, SubjectDef } from './types';
+import { GATE_COUNT, HARD_GATE_INDEXES, REVENGE_MAX_BOSS, REVENGE_MAX_ROAD, ROAD_GATE_COUNT } from './types';
 
 /** ⚡弱点突きゲートの位置（道中の hard） */
 const BONUS_GATE_INDEXES: readonly number[] = [3, 6];
@@ -27,6 +27,11 @@ export function toGateQuestion(q: Question, rng: Rng): GateQuestion {
   };
 }
 
+/** そのコースで使える知識系の全問題（バンク＋お遊び）。リベンジ記録の「知識系／計算系」判定に使う */
+export function allBankQuestions(course: CourseId, bank: QuestionBank): Question[] {
+  return [...Object.values(bank[course] ?? {}).flat(), ...Object.values(FUN_BANK).flat()];
+}
+
 /**
  * コース＋弱点（genre。MIX_GENRE＝ぜんぶ弱点）から GATE_COUNT 問のゲート問題を組み立てる。
  * HARD_GATE_INDEXES の位置は hard、それ以外は normal。足りない場合は難度・教科を緩めて 10 問埋める。
@@ -40,6 +45,8 @@ export function buildQuestionSet(
   bank: QuestionBank,
   rng: Rng,
   focusMode: boolean = false,
+  revengePool: readonly RevengeEntry[] = [],
+  revengeEnabled: boolean = true,
 ): GateQuestion[] {
   const def = COURSES[course];
   const allSubjects = def.subjects;
@@ -77,12 +84,63 @@ export function buildQuestionSet(
     return pool.length > 0 ? pickOne(pool, rng) : null;
   };
 
-  const result: GateQuestion[] = [];
+  // スロットごとの教科・難度を先に確定（リベンジ割り当てと本抽選で共有）
+  const slotSubject: SubjectDef[] = [];
+  const slotDiff: Difficulty[] = [];
   for (let i = 0; i < GATE_COUNT; i++) {
-    const diff: Difficulty = HARD_GATE_INDEXES.includes(i) ? 'hard' : 'normal';
+    slotDiff.push(HARD_GATE_INDEXES.includes(i) ? 'hard' : 'normal');
     // ⚡弱点突きゲート（3, 6）とボス戦（7〜9）は選択分野から。通常ゲートは集中モードで変わる
     const special = BONUS_GATE_INDEXES.includes(i) || i >= ROAD_GATE_COUNT;
-    const subject = special ? selectedPool[specialCount++ % selectedPool.length] : order[i];
+    slotSubject.push(special ? selectedPool[specialCount++ % selectedPool.length] : order[i]);
+  }
+
+  // リベンジ出題：スロットの教科に一致する記録だけを、道中最大 2＋ボス最大 1 まで差し込む（難度一致を優先）
+  const revengeAt = new Map<number, Question>();
+  if (revengeEnabled && revengePool.length > 0) {
+    const bankPool = (subject: string): Question[] => FUN_BANK[subject] ?? bank[course][subject] ?? [];
+    const toQuestion = (e: RevengeEntry): Question | null => {
+      if (e.snapshot) {
+        if (e.snapshot.distractors.length === 0) return null;
+        return { id: e.id, subject: e.subject, topic: e.topic, difficulty: e.difficulty, ...e.snapshot };
+      }
+      const found = bankPool(e.subject).find((q) => q.id === e.id);
+      return found && found.distractors.length > 0 ? found : null; // バンクから消えた問題は安全にスキップ
+    };
+    const slots = shuffle(Array.from({ length: GATE_COUNT }, (_, i) => i), rng);
+    let road = 0;
+    let boss = 0;
+    const takenIds = new Set<string>();
+    for (const i of slots) {
+      const isBoss = i >= ROAD_GATE_COUNT;
+      if (isBoss ? boss >= REVENGE_MAX_BOSS : road >= REVENGE_MAX_ROAD) continue;
+      const cands = revengePool.filter((e) => e.subject === slotSubject[i].id && !takenIds.has(e.id));
+      const sameDiff = cands.filter((e) => e.difficulty === slotDiff[i]);
+      for (const e of shuffle(sameDiff.length > 0 ? sameDiff : cands, rng)) {
+        const q = toQuestion(e);
+        if (!q || [...revengeAt.values()].some((x) => x.prompt === q.prompt)) continue;
+        revengeAt.set(i, q);
+        takenIds.add(e.id);
+        if (isBoss) boss++;
+        else road++;
+        break;
+      }
+      if (road >= REVENGE_MAX_ROAD && boss >= REVENGE_MAX_BOSS) break;
+    }
+    for (const q of revengeAt.values()) {
+      used.add(q.id);
+      usedPrompts.add(q.prompt);
+    }
+  }
+
+  const result: GateQuestion[] = [];
+  for (let i = 0; i < GATE_COUNT; i++) {
+    const diff = slotDiff[i];
+    const subject = slotSubject[i];
+    const rev = revengeAt.get(i);
+    if (rev) {
+      result.push({ ...toGateQuestion(rev, rng), isRevenge: true });
+      continue;
+    }
     let q: Question | null = null;
     if (subject.generated) {
       q = gen(diff);

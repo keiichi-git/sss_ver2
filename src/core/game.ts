@@ -12,7 +12,7 @@ import type {
   StageDef,
   WisdomLevel,
 } from './types';
-import { BOSS_QUESTION_COUNT, MIX_GENRE, ROAD_GATE_COUNT } from './types';
+import { BOSS_QUESTION_COUNT, MIX_GENRE, REVENGE_BONUS, ROAD_GATE_COUNT } from './types';
 import { hasSelection } from './genreSel';
 
 export const INITIAL_CROWD = 10;
@@ -173,6 +173,7 @@ function makeRecord(q: GateQuestion, side: Side): GateRecord {
     chosen: side === 'left' ? q.left : q.right,
     isCorrect: side === q.correctSide,
     difficulty: q.difficulty,
+    ...(q.isRevenge ? { isRevenge: true } : {}),
   };
 }
 
@@ -195,6 +196,8 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
       feverActive: isFeverActive(state.combo),
       feverStarted: false,
       feverBonus: 0,
+      revengeCleared: false,
+      revengeBonus: 0,
     };
   }
   const isCorrect = side === q.correctSide;
@@ -210,6 +213,8 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
   let shieldActive = state.shieldActive;
   let shieldBlocked = false;
   let feverBonus = 0;
+  let revengeBonus = 0;
+  const revengeCleared = isCorrect && q.isRevenge === true;
 
   if (isCorrect) {
     combo += 1;
@@ -241,6 +246,12 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
         crowd = Math.min(CROWD_CAP, crowd + FEVER_BONUS);
         feverBonus = crowd - before;
       }
+    }
+    if (revengeCleared) {
+      // 雪辱ボーナス：リベンジ問題に正解すると人数 +REVENGE_BONUS
+      const before = crowd;
+      crowd = Math.min(CROWD_CAP, crowd + REVENGE_BONUS);
+      revengeBonus = crowd - before;
     }
   } else if (shieldActive) {
     // まもりの盾：誤答のダメージを 1 回だけ完全ガード（コンボは途切れる）
@@ -301,6 +312,8 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
     feverActive: isFeverActive(combo),
     feverStarted: !isFeverActive(state.combo) && isFeverActive(combo),
     feverBonus,
+    revengeCleared,
+    revengeBonus,
   };
 }
 
@@ -322,6 +335,7 @@ export function answerBossQuestion(state: GameState, side: Side | 'timeout', rem
       shieldBlocked: false,
       critical: false,
       ultimate: false,
+      revengeCleared: false,
     };
   }
   const ultimate = isBossUltimate(state);
@@ -416,5 +430,6 @@ export function answerBossQuestion(state: GameState, side: Side | 'timeout', rem
     shieldBlocked,
     critical,
     ultimate,
+    revengeCleared: isCorrect && q.isRevenge === true,
   };
 }

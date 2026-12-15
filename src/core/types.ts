@@ -28,6 +28,8 @@ export interface GateQuestion {
   right: string;
   correctSide: Side;
   correct: string;
+  /** リベンジ出題（前に間違えた問題への雪辱再戦）なら true */
+  isRevenge?: boolean;
 }
 
 export interface SubjectDef {
@@ -131,6 +133,11 @@ export const GATE_COUNT = ROAD_GATE_COUNT + BOSS_QUESTION_COUNT; // 10
 /** hard 難度の問題位置（0 始まり）。3・6 は道中の⚡ボーナスゲート（4 問目・7 問目）、9 はボス戦 3 問目 */
 export const HARD_GATE_INDEXES: readonly number[] = [3, 6, 9];
 export type WisdomLevel = 1 | 2 | 3 | 4;
+/** リベンジ出題：コースごとの記録上限／1 プレイの最大数（道中 2＋ボス 1）／雪辱ボーナス人数 */
+export const MAX_REVENGE_PER_COURSE = 30;
+export const REVENGE_MAX_ROAD = 2;
+export const REVENGE_MAX_BOSS = 1;
+export const REVENGE_BONUS = 5;
 export const MIX_GENRE = 'ミックス';
 
 export type Rank = 'S' | 'A' | 'B' | 'C';
@@ -146,6 +153,8 @@ export interface GateRecord {
   chosen: string; // 選んだテキスト
   isCorrect: boolean;
   difficulty: Difficulty;
+  /** リベンジ出題だった問題なら true（リザルトの「リベンジ成功 ×N」集計用） */
+  isRevenge?: boolean;
 }
 
 export interface GameState {
@@ -192,6 +201,10 @@ export interface GateResult {
   feverStarted: boolean;
   /** フィーバーによる人数上乗せ（非該当は 0） */
   feverBonus: number;
+  /** リベンジ問題に正解したか */
+  revengeCleared: boolean;
+  /** 雪辱ボーナスで実際に増えた人数（非該当は 0。上限 CROWD_CAP で頭打ちあり） */
+  revengeBonus: number;
 }
 
 export interface BossAnswerResult {
@@ -215,6 +228,8 @@ export interface BossAnswerResult {
   critical: boolean;
   /** ボス本気必殺技ターンだったか */
   ultimate: boolean;
+  /** リベンジ問題に正解したか（ボス戦のダメージ計算には影響しない） */
+  revengeCleared: boolean;
 }
 
 /** 分野別の集計 */
@@ -263,6 +278,20 @@ export interface LastSelection {
   genre: string;
   stageId: string;
   focusMode: boolean;
+  /** リベンジ出題 ON/OFF。未設定（旧データ）は ON 扱い */
+  revengeMode?: boolean;
+}
+
+/** リベンジ記録 1 件（間違えた問題）。知識系はバンクの id から復元、計算系は snapshot から復元 */
+export interface RevengeEntry {
+  id: string;
+  subject: string;
+  topic: string;
+  difficulty: Difficulty;
+  /** 自動生成問題（算数・数学）のみ。知識系はバンクから最新を引くので不要 */
+  snapshot?: { prompt: string; correct: string; distractors: string[] };
+  /** 最後に間違えた時刻（epoch ms）。上限超過時は古いものから押し出す */
+  missedAt: number;
 }
 
 /** 1 人分のセーブ枠 */
@@ -272,11 +301,13 @@ export interface SaveSlot {
   /** クリア済みステージ ID（コース別。同じステージでもコースごとに別管理） */
   clearedStages: Record<CourseId, string[]>;
   history: Partial<Record<CourseId, { latest: PlayResult | null; previous: PlayResult | null }>>;
+  /** リベンジ記録（コース別。1 コース MAX_REVENGE_PER_COURSE 件まで） */
+  revengePool: Record<CourseId, RevengeEntry[]>;
 }
 
 /** localStorage に保存する全体構造（5 枠セーブ） */
 export interface SaveData {
-  schemaVersion: 3;
+  schemaVersion: 4;
   activeSlot: number;
   slots: (SaveSlot | null)[];
 }

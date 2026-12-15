@@ -211,3 +211,21 @@
 - **ゲート文字位置**：`SPR.portalCy` 0.66 → 0.60。
 - **ギミック先行描画**：アクティブゲート通過前から、直後のギミックを `d = gz(i) + GIMMICK_LEAD - travel` に描画（距離 42 から 6 かけてフェードイン）。描画順＝奥のギミック → ゲート → 手前のギミック → 群衆。当たり判定・「突破せよ！」・HUD 非表示は通過後のアクティブ区間のみ。
 - **余裕時間**：`GIMMICK_LEAD` 4.4 → **6.2**。ギミック区間 1 つごとに以降のゲートを `ACTION_EXTRA_DIST = 3.75`（1.5 秒ぶん）奥へずらす（`gateExtraOffset`）。ゲート間隔 11.25（問題を読む約 4.5 秒）は削らない。ボス位置は `gz(最終ゲート) + BOSS_GAP` なので自然に連動。ボス戦バランスは変更なし。
+
+## ステップ 2.3 追加仕様（リベンジ出題＝雪辱再戦）
+
+### セーブ（schemaVersion 4）
+- `SaveSlot.revengePool: Record<CourseId, RevengeEntry[]>`（コース別・1 コース最大 `MAX_REVENGE_PER_COURSE = 30` 件）。`LastSelection.revengeMode?: boolean`（未設定＝ON）。
+- `RevengeEntry = { id, subject, topic, difficulty, snapshot?: {prompt, correct, distractors}, missedAt }`。知識系は `id`＝バンクの `Question.id`（snapshot なし）。自動生成問題（算数・数学）は `id = "calc:<教科>:<空白除去した問題文>"` ＋ snapshot（`distractors` に今回選んだ誤答を含む）。
+- `parseSave`：v1/v2/v3 → v4（枠・名前・クリア・履歴・lastSelection は維持。`revengePool` は `{elem4: [], jr3: []}`、`revengeMode` は true）。v4 の壊れたリベンジ要素は個別に捨て、全体は落とさない。
+- `updateRevengePool(pool, records, bankQuestions?, now?)`（`src/core/revenge.ts`・非破壊）：不正解→追加（同キーは `missedAt` 更新）／正解→同キーを卒業（削除）／上限超過は `missedAt` の古い順に削除。`bankQuestions` に id がある記録は知識系、無ければ計算系として snapshot 保存。
+- `applyRevengeRecords(save, course, records, bankQuestions?, now?)`：アクティブ枠の該当コースを更新。リベンジ OFF 中のプレイでも呼ぶ（記録・卒業は静かに更新）。
+
+### 出題（`buildQuestionSet(course, genre, bank, rng, focusMode=false, revengePool=[], revengeEnabled=true)`）
+- 既存ルール（選んだ弱点＋お遊びから出す／未選択のみ全教科／集中 OFF は通常ゲートに全教科）は変えない。各スロットの教科・難度を先に確定し、その教科に一致する記録だけを差し込む（難度一致を優先。無ければ同教科の別難度）。
+- 上限：1 プレイ最大 3 問（道中 index 0〜6 で最大 2、ボス 7〜9 で最大 1）。OFF／記録なし＝0 問（rng を消費せず従来と同一結果）。同じ問題の重複なし。バンクに無い知識系 id は無視。
+- リベンジ問題も `toGateQuestion` を通すので左右・ハズレは毎回ランダム。`GateQuestion.isRevenge = true`、`GateRecord.isRevenge = true`。
+
+### ボーナス
+- `answerGate`：`isRevenge` 問題に正解すると通常増加に加えて `REVENGE_BONUS = 5` 人（`CROWD_CAP` で頭打ち）。`GateResult.revengeCleared` / `revengeBonus`（実際に増えた人数。不正解・通常問題は false / 0）。
+- `answerBossQuestion`：`BossAnswerResult.revengeCleared`（正解かつリベンジ問題）。ダメージ計算は変えない。
