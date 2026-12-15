@@ -72,6 +72,8 @@ export interface CrowdOpts {
   dash?: boolean;
   /** 革命フィーバーの金オーラ強度 0〜1（薄く、文字の視認性を妨げない） */
   fever?: number;
+  /** 全体の不透明度（ゲート文字と重なる距離で半透明にする）0〜1。省略時 1 */
+  alpha?: number;
 }
 
 // スプライト（256px・足元が下端付近・本体は幅の約 55%）の描画。1 体ごとに位相をずらした走りアニメ。
@@ -181,6 +183,7 @@ export function drawCrowd(
   const rx = Math.sqrt(n) * sp;
   const m = n - 1; // リーダー 1 人を除いた通常の群衆数（人数カウントは n のまま）
   const lv = Math.min(4, Math.max(1, level));
+  const baseAlpha = opts.alpha ?? 1; // ゲート文字と重なる距離での半透明（呼び出し側が ctx.globalAlpha も設定済み）
 
   // Lv4: 足元の黄金オーラ / レベルアップの輝き
   if (lv >= 4 || (opts.glow ?? 0) > 0) {
@@ -222,12 +225,12 @@ export function drawCrowd(
       const t = (time * 1.7 * runSpeed + s.idx * 0.37) % 1;
       const px = x + s.ox * sp + (((s.idx * 7) % 5) - 2) * sz * 0.14;
       const py = y + s.oy * sp + t * sz * 0.7;
-      ctx.globalAlpha = 0.42 * (1 - t);
+      ctx.globalAlpha = 0.42 * (1 - t) * baseAlpha;
       ctx.beginPath();
       ctx.arc(px, py - sz * 0.1, sz * (0.1 + 0.26 * t), 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = baseAlpha;
   }
 
   const fever = opts.fever ?? 0;

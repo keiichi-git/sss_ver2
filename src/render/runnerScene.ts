@@ -27,6 +27,7 @@ import { BossBattle, type BattleHost, type Phase } from './bossBattle';
 import { Effects } from './effects';
 import { OpeningCutin } from './opening';
 import { formatBossLine } from '../core/lines';
+import { GIMMICK_LEAD, crowdAlphaTarget, gateExtraOffset, stepCrowdAlpha } from '../core/pacing';
 
 // ゲート間隔 11.25 / 速度 2.5 = 4.5 秒。道中 7 ゲート ≒ 30 秒 + ボス戦。
 const GATE_FIRST = 12;
@@ -35,9 +36,11 @@ const SPEED = 2.5;
 const BOSS_GAP = 16;
 const BOSS_STOP_D = 6;
 const DEAD_T = 1.8;
-/** アクション区間：ゲート通過 → ギミックが手前に迫る距離 → 通過後の余韻（world 単位） */
-const GIMMICK_LEAD = 4.4;
+/** アクション区間：ゲート通過 → ギミックが手前に迫る距離（GIMMICK_LEAD, core/pacing）→ 通過後の余韻（world 単位） */
 const ZONE_TAIL = 0.9;
+/** ゲート通過前にギミックを先行描画し始める距離とフェードイン幅（ゲートの向こう側に待っている表現） */
+const PREVIEW_FAR = 42;
+const PREVIEW_FADE = 6;
 const dashedLabel = (dashed: boolean): string => (dashed ? '💥突破！' : '💪押し勝ち！');
 
 interface ActiveZone {
@@ -82,6 +85,9 @@ export class RunnerScene implements BattleHost {
   private hudSig = '';
   private taunts = new Map<number, string>();
   private gimmicks: RoadGimmick[] = [];
+  private zoneGates: number[] = [];
+  /** ゲート文字と重なる距離での群衆・リーダーの不透明度（core/pacing） */
+  private crowdAlpha = 1;
   private zone: ActiveZone | null = null;
   qIndex = 0; // HUD に出している問題の index
   hudLine: string | null = null;
@@ -153,6 +159,8 @@ export class RunnerScene implements BattleHost {
     this.hudSig = '';
     this.taunts.clear();
     this.gimmicks = buildRoadGimmicks(stage.index, Math.random);
+    this.zoneGates = this.gimmicks.map((g) => g.afterGateIndex);
+    this.crowdAlpha = 1;
     this.zone = null;
     this.qIndex = state.gateIndex;
     this.hudLine = null;
@@ -192,7 +200,7 @@ export class RunnerScene implements BattleHost {
   // ------------------------------------------------------------ 幾何
 
   private gz(i: number): number {
-    return GATE_FIRST + i * GATE_SPACING;
+    return GATE_FIRST + i * GATE_SPACING + gateExtraOffset(i, this.zoneGates);
   }
   private bossZ(): number {
     return this.gz(ROAD_GATE_COUNT - 1) + BOSS_GAP;
@@ -503,7 +511,7 @@ export class RunnerScene implements BattleHost {
     const z = this.zone;
     if (!z) return;
     const d = this.gimmickD(z);
-    const fadeIn = clamp(z.t / 0.25, 0, 1);
+    const fadeIn = 1; // 通過前から先行描画済みなので、通過後に出現し直さない
     for (const g of z.items) {
       const smash = z.smashed.find((m) => m.g.id === g.id);
       if (smash) {
@@ -514,6 +522,18 @@ export class RunnerScene implements BattleHost {
       const alpha = fadeIn * clamp(1 + d / 2, 0, 1);
       drawGimmick(ctx, v, g, d, { time: this.time, alpha, roll: this.time * 7 });
     }
+  }
+
+  /** ゲート通過前に、現在のゲートの向こう側に待つギミックを奥行き位置に先行描画する（当たり判定は通過後） */
+  private renderGimmickPreview(ctx: CanvasRenderingContext2D, v: View, s: GameState): void {
+    if (this.phase !== 'run' || s.phase !== 'running' || this.zone) return;
+    const idx = s.gateIndex;
+    const items = this.gimmicks.filter((g) => g.afterGateIndex === idx);
+    if (!items.length) return;
+    const d = this.gz(idx) + GIMMICK_LEAD - this.travel;
+    const alpha = clamp((PREVIEW_FAR - d) / PREVIEW_FADE, 0, 1);
+    if (alpha <= 0) return;
+    for (const g of items) drawGimmick(ctx, v, g, d, { time: this.time, alpha, roll: this.time * 7 });
   }
 
   /** 人数増減のタメ。gain=光が集まる軽いスロー／loss=ヒットストップ。終了時に release（湧き出し・吹き飛び）を実行 */
@@ -605,6 +625,8 @@ export class RunnerScene implements BattleHost {
     if (this.phase !== 'run') this.input.consumeDashLatch();
     this.dashMix = clamp(this.dashMix + (dashing ? 1 : -1) * dt * 8, 0, 1);
     this.activeFade = Math.min(1, this.activeFade + dt * 2.5);
+    const gd = this.phase === 'run' && s.gateIndex < ROAD_GATE_COUNT ? this.gz(s.gateIndex) - this.travel : Infinity;
+    this.crowdAlpha = stepCrowdAlpha(this.crowdAlpha, crowdAlphaTarget(gd), dt);
     const feverOn = (this.phase === 'run' || this.phase === 'approach') && isFeverActive(s.combo);
     this.feverMix = clamp(this.feverMix + (feverOn ? 1 : -1) * dt * 3, 0, 1);
     if (feverOn) {
@@ -776,10 +798,11 @@ export class RunnerScene implements BattleHost {
     if (bd < 50 && !getBackground()) drawCastleGate(ctx, v, bd + 2.5);
     // ボス
     this.battle.draw(ctx);
-    // ゲート（奥から手前へ）
+    // 奥のギミック（ゲートの向こう側）→ ゲート → 手前のギミック → 群衆
     const first = Math.max(0, s.gateIndex - 1);
     const last = Math.min(ROAD_GATE_COUNT - 1, s.gateIndex + 1); // 主役は今の 1 つ、次は遠くで薄く（3 つ目以降は描かない）
     for (let j = last; j >= first; j--) {
+      if (j === s.gateIndex) this.renderGimmickPreview(ctx, v, s); // 次のゲートより手前・今のゲートより奥
       const q = s.questions[j];
       if (!q) continue;
       const d = this.gz(j) - this.travel;
@@ -800,13 +823,17 @@ export class RunnerScene implements BattleHost {
       const level: WisdomLevel = s.wisdomLevel;
       const moving = this.phase === 'run' || this.phase === 'approach' || (this.phase === 'act' && this.battle.chargeP() > 0);
       const speed = moving ? 1 : this.phase === 'ending' && this.battle.winning ? 1.8 : 0.7;
+      ctx.save();
+      ctx.globalAlpha = this.crowdAlpha;
       if (s.shieldActive) drawShieldBarrier(ctx, v, cp.x, cp.y, cp.scale, this.time, 1, shown);
       drawCrowd(ctx, v, cp.x, cp.y, cp.scale, shown, this.time, speed, level, {
         glow: this.levelGlow,
         fade: this.phase === 'ending' && !this.battle.winning ? 1 : 0,
         dash: this.dashMix > 0.5,
         fever: this.feverMix,
+        alpha: this.crowdAlpha,
       });
+      ctx.restore();
       if (this.countDisp > 0.5) {
         this.drawBadgeFx(ctx, cp, shown, level);
       }
