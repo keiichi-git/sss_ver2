@@ -396,7 +396,6 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   for (const m of [modal, playersModal]) m.addEventListener('pointerdown', (e) => e.stopPropagation());
   const closeModal = (): void => modal.classList.add('hidden');
   settingsBtn.addEventListener('click', () => modal.classList.remove('hidden'));
-  (document.getElementById('settings-close') as HTMLButtonElement).addEventListener('click', closeModal);
   (document.getElementById('settings-x') as HTMLButtonElement).addEventListener('click', closeModal);
   modal.addEventListener('click', (e) => {
     if (e.target === modal) closeModal();
