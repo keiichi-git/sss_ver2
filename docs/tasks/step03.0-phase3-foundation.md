@@ -41,6 +41,11 @@ Phase 3（冒険の記録・ボス図鑑・リーダー着せ替え・エンド�
    - `equippedTitle: string | null`（既定 `null`）
    - `seenUnlocks: string[]`（確認済み解放 ID 一覧。既定 `[]`）
 
+4. **`items` / `equippedItem` / `activeDebuff`**（3.3.5 のアイテムストック＆ステージ跨ぎデバフ用の受け皿）
+   - `items: Record<string, number>`（アイテム ID ごとの所持数。既定 `{}`）
+   - `equippedItem: string | null`（次回持ち込みアイテム ID。既定 `null`）
+   - `activeDebuff: { kind: string; sourceBossId?: string } | null`（ステージ跨ぎデバフ。既定 `null`）
+
 #### 安全移行（`parseSave`）
 - `schemaVersion` v1〜v5 の既存セーブデータを **クラッシュせず 100% 維持したまま v6 へ移行** すること。
 - 移行時、既存の `clearedStages`（全学年横断）に記録されているステージに対応するボスは、過去の達成を無駄にしないよう `bossDex[bossId]` を `{ defeats: 1, bestRank: null, bestRemaining: 0 }` で自動初期化する。
