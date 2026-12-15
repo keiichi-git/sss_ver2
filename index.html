@@ -110,11 +110,6 @@
           <div class="modal-head"><h2 class="modal-title">⚙ せってい</h2><button id="settings-x" class="modal-x" type="button" aria-label="とじる">✕</button></div>
           <div class="modal-label">がくねん</div>
           <div id="course-buttons" class="course-buttons"></div>
-          <div class="modal-label">にがて（弱点）</div>
-          <div id="genre-chips" class="genre-chips"></div>
-          <p class="weak-guide">えらんだ弱点を敵が突いてくる！（複数えらべるよ）<br />解けば<b>×2</b>、ミスで<b>÷2</b>（ぜんぶ弱点は ×1.5 / ÷1.5）</p>
-          <div class="modal-label">お遊び<small>（複数えらべる）</small></div>
-          <div id="fun-chips" class="genre-chips"></div>
           <div id="exam-section" class="exam-section hidden">
             <button id="exam-toggle" class="focus-toggle" type="button" role="switch" aria-checked="false">
               <span class="focus-text"><span id="exam-label">🎓 中学受験</span> <small>ふつうのもんだいに じゅけんもんだいも まぜる</small></span>
@@ -122,6 +117,13 @@
             </button>
             <div id="exam-tiers" class="genre-chips exam-tiers hidden"></div>
           </div>
+          <button id="stretch-toggle" class="focus-toggle" type="button" role="switch" aria-checked="false">
+            <span class="focus-text">🚀 背伸び（1学年上） <small>むずかしい問題が まざるよ</small></span>
+            <span class="focus-switch" aria-hidden="true"><i></i></span>
+          </button>
+          <div class="modal-label">にがて（弱点）</div>
+          <div id="genre-chips" class="genre-chips"></div>
+          <p class="weak-guide">えらんだ弱点を敵が突いてくる！（複数えらべるよ）<br />解けば<b>×2</b>、ミスで<b>÷2</b>（ぜんぶ弱点は ×1.5 / ÷1.5）</p>
           <button id="focus-toggle" class="focus-toggle" type="button" role="switch" aria-checked="false">
             <span class="focus-text">🎯 集中モード <small>えらんだ分野だけ出題</small></span>
             <span class="focus-switch" aria-hidden="true"><i></i></span>
@@ -130,10 +132,8 @@
             <span class="focus-text">🔥 リベンジ出題 <small>まちがえた問題に再挑戦</small></span>
             <span class="focus-switch" aria-hidden="true"><i></i></span>
           </button>
-          <button id="stretch-toggle" class="focus-toggle" type="button" role="switch" aria-checked="false">
-            <span class="focus-text">🚀 背伸び（1学年上） <small>むずかしい問題が まざるよ</small></span>
-            <span class="focus-switch" aria-hidden="true"><i></i></span>
-          </button>
+          <div class="modal-label">お遊び<small>（複数えらべる）</small></div>
+          <div id="fun-chips" class="genre-chips"></div>
           <button id="settings-close" class="btn btn-primary" type="button">OK！</button>
           <p class="source-note">※文部科学省 学習指導要領（平成29・30年告示）参考</p>
         </div>
