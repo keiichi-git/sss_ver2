@@ -32,7 +32,7 @@ export interface TitleOptions {
   getSave: () => SaveData;
   /** 5枠セーブの変更（枠切替・名前変更・削除）を本体へ通知（保存は本体側） */
   onSaveChange: (save: SaveData) => void;
-  onStart: (course: CourseId, genre: string, stageId: string, focusMode: boolean) => void;
+  onStart: (course: CourseId, genre: string, stageId: string, focusMode: boolean, revengeMode: boolean) => void;
 }
 
 export function genreLabel(course: CourseId, genre: string): { label: string; hint?: string } {
@@ -62,6 +62,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   const chipBox = document.getElementById('genre-chips') as HTMLElement;
   const funBox = document.getElementById('fun-chips') as HTMLElement;
   const focusBtn = document.getElementById('focus-toggle') as HTMLButtonElement;
+  const revengeBtn = document.getElementById('revenge-toggle') as HTMLButtonElement;
   const playerBtn = document.getElementById('player-btn') as HTMLButtonElement;
   const playerNameEl = document.getElementById('player-name') as HTMLElement;
   const playersModal = document.getElementById('players-modal') as HTMLElement;
@@ -75,6 +76,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   let weakSel: string[] = [];
   let funSel: string[] = [];
   let focusMode = false;
+  let revengeMode = true;
   let stageId = '';
 
   /** アクティブ枠の前回選択を読み込む */
@@ -85,6 +87,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     weakSel = ids.filter((g) => !FUN_GENRES.includes(g));
     funSel = ids.filter((g) => FUN_GENRES.includes(g));
     focusMode = init?.focusMode === true;
+    revengeMode = init?.revengeMode !== false;
     stageId = idOf(nextUnclearedStage(opts.getSave(), course));
   }
   loadSelection();
@@ -174,6 +177,11 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     focusBtn.setAttribute('aria-checked', String(focusMode));
   }
 
+  function renderRevenge(): void {
+    revengeBtn.classList.toggle('on', revengeMode);
+    revengeBtn.setAttribute('aria-checked', String(revengeMode));
+  }
+
   const toggle = (list: string[], g: string): string[] =>
     list.includes(g) ? list.filter((x) => x !== g) : validGenres(course).filter((x) => x === g || list.includes(x));
 
@@ -181,6 +189,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     chipBox.textContent = '';
     funBox.textContent = '';
     renderFocus();
+    renderRevenge();
     for (const g of validGenres(course)) {
       const def = genreLabel(course, g);
       const b = document.createElement('button');
@@ -214,6 +223,11 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     renderChips();
     renderSummary();
   }
+
+  revengeBtn.addEventListener('click', () => {
+    revengeMode = !revengeMode;
+    renderRevenge();
+  });
 
   focusBtn.addEventListener('click', () => {
     focusMode = !focusMode;
@@ -301,7 +315,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
 
   const start = (): void => {
     closeModal();
-    opts.onStart(course, currentGenre(), stageId, focusMode);
+    opts.onStart(course, currentGenre(), stageId, focusMode, revengeMode);
   };
   startBtn.addEventListener('click', start);
 

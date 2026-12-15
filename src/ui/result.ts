@@ -53,6 +53,7 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
   const bossLine = $('result-boss-line');
   const rank = $('result-rank');
   const remaining = $('stat-remaining');
+  const revengeEl = $('result-revenge');
   const wisdom = $('stat-wisdom');
   const comboEl = $('stat-combo');
   const changes = $('result-changes');
@@ -127,6 +128,10 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
       remaining.textContent = `${result.remaining}人`;
       wisdom.textContent = `Lv.${state.wisdomLevel}`;
       comboEl.textContent = String(result.maxCombo);
+
+      const revengeWins = state.records.filter((x) => x.isRevenge && x.isCorrect).length;
+      revengeEl.textContent = `🔥 リベンジ成功 ×${revengeWins}`;
+      revengeEl.classList.toggle('hidden', revengeWins < 1);
 
       changes.textContent = '';
       if (!comparison.hasPrevious) {

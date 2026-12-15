@@ -27,6 +27,7 @@ import { BossBattle, type BattleHost, type Phase } from './bossBattle';
 import { Effects } from './effects';
 import { OpeningCutin } from './opening';
 import { formatBossLine } from '../core/lines';
+import { DEFAULT_REVENGE_TAUNTS } from '../data/revengeLines';
 import { GIMMICK_LEAD, crowdAlphaTarget, gateExtraOffset, stepCrowdAlpha } from '../core/pacing';
 
 // ゲート間隔 11.25 / 速度 2.5 = 4.5 秒。道中 7 ゲート ≒ 30 秒 + ボス戦。
@@ -230,7 +231,11 @@ export class RunnerScene implements BattleHost {
     const boss = this.stageDef?.boss;
     const q = this.state?.questions[idx];
     let t: string;
-    if (boss && q && this.state && idx < ROAD_GATE_COUNT && q.difficulty === 'hard') {
+    if (boss && q?.isRevenge) {
+      // 🔥リベンジ問題：専用の煽り
+      const list = boss.revengeTaunts?.length ? boss.revengeTaunts : DEFAULT_REVENGE_TAUNTS;
+      t = list[Math.floor(Math.random() * list.length)] ?? '';
+    } else if (boss && q && this.state && idx < ROAD_GATE_COUNT && q.difficulty === 'hard') {
       // ⚡弱点突きゲート：弱点を狙い撃ちするセリフ
       const w = this.state.weakness;
       t = !hasSelection(w) ? boss.allWeaknessLine : boss.weaknessLine.replace('{w}', genreLabel(this.state.course, w));
@@ -254,6 +259,7 @@ export class RunnerScene implements BattleHost {
     if (!q) return null;
     const road = this.qIndex < ROAD_GATE_COUNT;
     return {
+      isRevenge: q.isRevenge === true,
       taunt: this.tauntFor(this.qIndex),
       prompt: q.prompt,
       bonus: road && q.difficulty === 'hard',
@@ -355,6 +361,12 @@ export class RunnerScene implements BattleHost {
           this.fx.burstMen(cp.x, cp.y - 20 * v.u, clamp(Math.abs(res.delta) + 2, 5, 14), v.u, levelColor(s.wisdomLevel));
           this.fx.addShake(20 * v.u);
         }
+      }
+      if (res.revengeCleared) {
+        // TODO(Phase 2.5 サウンド): ここが onRevengeCleared フック（リベンジ成功 SE）
+        const rl = res.revengeBonus > 0 ? `🔥リベンジ成功！ +${res.revengeBonus}` : '🔥リベンジ成功！';
+        this.fx.popup(rl, v.cx, v.h * 0.22, Math.min(40 * v.u, (v.w * 0.9) / (rl.length + 1.5)), '#FDBA74', '#9A3412', 1.3);
+        this.fx.twinkles(v.cx, v.h * 0.22, 10, 200 * v.u, v.u, '#FB923C');
       }
       if (res.isCorrect && res.feverBonus > 0) {
         this.fx.popup(`+${res.feverBonus}!`, cp.x + 70 * v.u, cp.y - 215 * v.u, 44 * v.u, '#FBBF24', '#92400E', 1.3);

@@ -1,5 +1,7 @@
 // 保存データの構造操作と検証（純粋 TS。localStorage は storage/ 側）。
-import type { CourseId, LastSelection, PlayResult, SaveData, SaveSlot } from './types';
+import type { CourseId, Difficulty, LastSelection, PlayResult, Question, RevengeEntry, SaveData, SaveSlot, GateRecord } from './types';
+import { MAX_REVENGE_PER_COURSE } from './types';
+import { updateRevengePool } from './revenge';
 import { ALL_STAGES } from '../data/worlds';
 
 /** v1 マイグレーション時・初期選択の既定ステージ（中世 Stage 1） */
@@ -10,6 +12,7 @@ export const SAVE_SLOT_COUNT = 5;
 export const DEFAULT_PLAYER_NAME = 'リーダー';
 export const MAX_NAME_LENGTH = 10;
 
+const emptyRevenge = (): SaveSlot['revengePool'] => ({ elem4: [], jr3: [] });
 const emptyCleared = (): SaveSlot['clearedStages'] => ({ elem4: [], jr3: [] });
 
 /** 名前を整える（前後空白除去・最大文字数・空ならデフォルト名） */
@@ -19,7 +22,7 @@ export function normalizeName(name: unknown): string {
 }
 
 export function emptySlot(name: string = DEFAULT_PLAYER_NAME): SaveSlot {
-  return { name: normalizeName(name), lastSelection: null, clearedStages: emptyCleared(), history: {} };
+  return { name: normalizeName(name), lastSelection: null, clearedStages: emptyCleared(), history: {}, revengePool: emptyRevenge() };
 }
 
 function fromSlots(slots: (SaveSlot | null)[], activeSlot: number): SaveData {
@@ -32,7 +35,7 @@ function fromSlots(slots: (SaveSlot | null)[], activeSlot: number): SaveData {
       active = 0;
     }
   }
-  return { schemaVersion: 3, activeSlot: active, slots: arr };
+  return { schemaVersion: 4, activeSlot: active, slots: arr };
 }
 
 export function emptySave(): SaveData {
@@ -63,7 +66,13 @@ function parseSlot(data: Record<string, unknown>, name: string, hasCleared: bool
     const ls = data.lastSelection;
     if (!isObj(ls) || !isCourse(ls.course) || typeof ls.genre !== 'string') return null;
     const stageId = typeof ls.stageId === 'string' && ls.stageId !== '' ? ls.stageId : DEFAULT_STAGE_ID;
-    lastSelection = { course: ls.course, genre: ls.genre, stageId, focusMode: ls.focusMode === true };
+    lastSelection = {
+      course: ls.course,
+      genre: ls.genre,
+      stageId,
+      focusMode: ls.focusMode === true,
+      revengeMode: ls.revengeMode !== false,
+    };
   }
 
   const clearedStages = emptyCleared();
@@ -90,10 +99,39 @@ function parseSlot(data: Record<string, unknown>, name: string, hasCleared: bool
       history[key] = { latest, previous };
     }
   }
-  return { name: normalizeName(name), lastSelection, clearedStages, history };
+  return { name: normalizeName(name), lastSelection, clearedStages, history, revengePool: parseRevengePool(data.revengePool) };
 }
 
-/** 生文字列を安全に SaveData（v3・5 枠）へ。v1/v2 は枠 0 へ移行。不正は emptySave。例外を投げない。 */
+const isDiff = (v: unknown): v is Difficulty => v === 'normal' || v === 'hard';
+
+/** リベンジ記録を検証して取り込む。壊れた要素だけ捨て、全体は落とさない（v1〜v3 は空） */
+function parseRevengePool(raw: unknown): SaveSlot['revengePool'] {
+  const out = emptyRevenge();
+  if (!isObj(raw)) return out;
+  for (const c of COURSE_IDS) {
+    const list = raw[c];
+    if (!Array.isArray(list)) continue;
+    const seen = new Set<string>();
+    const entries: RevengeEntry[] = [];
+    for (const e of list) {
+      if (!isObj(e) || typeof e.id !== 'string' || typeof e.subject !== 'string' || typeof e.topic !== 'string') continue;
+      if (!isDiff(e.difficulty) || !isNum(e.missedAt) || seen.has(e.id)) continue;
+      const entry: RevengeEntry = { id: e.id, subject: e.subject, topic: e.topic, difficulty: e.difficulty, missedAt: e.missedAt };
+      if (e.snapshot !== undefined) {
+        const sn = e.snapshot;
+        if (!isObj(sn) || typeof sn.prompt !== 'string' || typeof sn.correct !== 'string') continue;
+        if (!Array.isArray(sn.distractors) || !sn.distractors.every((d) => typeof d === 'string')) continue;
+        entry.snapshot = { prompt: sn.prompt, correct: sn.correct, distractors: sn.distractors as string[] };
+      }
+      seen.add(e.id);
+      entries.push(entry);
+    }
+    out[c] = entries.sort((a, b) => a.missedAt - b.missedAt).slice(-MAX_REVENGE_PER_COURSE);
+  }
+  return out;
+}
+
+/** 生文字列を安全に SaveData（v4・5 枠）へ。v1/v2 は枠 0 へ、v3 は各枠をそのまま v4 へ移行。不正は emptySave。例外を投げない。 */
 export function parseSave(raw: string | null): SaveData {
   if (raw === null) return emptySave();
   try {
@@ -103,7 +141,7 @@ export function parseSave(raw: string | null): SaveData {
       const slot = parseSlot(data, DEFAULT_PLAYER_NAME, data.schemaVersion === 2);
       return slot ? fromSlots([slot], 0) : emptySave();
     }
-    if (data.schemaVersion !== 3 || !Array.isArray(data.slots)) return emptySave();
+    if ((data.schemaVersion !== 3 && data.schemaVersion !== 4) || !Array.isArray(data.slots)) return emptySave();
     const slots: (SaveSlot | null)[] = [];
     for (let i = 0; i < SAVE_SLOT_COUNT; i++) {
       const raw = data.slots[i];
@@ -185,8 +223,27 @@ export function setLastSelection(
   genre: string,
   stageId: string,
   focusMode: boolean = false,
+  revengeMode: boolean = true,
 ): SaveData {
-  return withActive(save, (slot) => ({ ...slot, lastSelection: { course, genre, stageId, focusMode } }));
+  return withActive(save, (slot) => ({ ...slot, lastSelection: { course, genre, stageId, focusMode, revengeMode } }));
+}
+
+/** アクティブ枠のリベンジ記録を今回のプレイ記録で更新（間違い追加・正解で卒業）。OFF 中でも呼ぶ。 */
+export function applyRevengeRecords(
+  save: SaveData,
+  course: CourseId,
+  records: readonly GateRecord[],
+  bankQuestions?: readonly Question[],
+  now: number = Date.now(),
+): SaveData {
+  return withActive(save, (slot) => ({
+    ...slot,
+    revengePool: { ...slot.revengePool, [course]: updateRevengePool(slot.revengePool[course] ?? [], records, bankQuestions, now) },
+  }));
+}
+
+export function getRevengePool(save: SaveData, course: CourseId): RevengeEntry[] {
+  return getActiveSlot(save).revengePool[course] ?? [];
 }
 
 /** ステージクリアを記録（重複なし）。コース別。 */

@@ -35,9 +35,9 @@ describe('定数・emptySave', () => {
     expect(DEFAULT_PLAYER_NAME).toBe('リーダー');
     expect(MAX_NAME_LENGTH).toBe(10);
   });
-  it('v3 の初期構造：枠0のみ', () => {
+  it('v4 の初期構造：枠0のみ', () => {
     const s = emptySave();
-    expect(s.schemaVersion).toBe(3);
+    expect(s.schemaVersion).toBe(4);
     expect(s.activeSlot).toBe(0);
     expect(s.slots).toHaveLength(5);
     expect(s.slots[0]?.name).toBe('リーダー');
@@ -107,7 +107,7 @@ describe('parseSave（壊れたデータ）', () => {
         expect(() => {
           out = parseSave(JSON.stringify({ schemaVersion: v, ...body }));
         }).not.toThrow();
-        expect(out!.schemaVersion).toBe(3);
+        expect(out!.schemaVersion).toBe(4);
         expect(out!.slots).toHaveLength(5);
         const a = getActiveSlot(out!);
         expect(Array.isArray(a.clearedStages.elem4)).toBe(true);
@@ -220,13 +220,14 @@ describe('parseSave（v1/v2 → v3 マイグレーション）', () => {
 
   it('v1: 枠0へ移行し history を失わない・lastSelection は stage1・focusMode false', () => {
     const s = parseSave(v1);
-    expect(s.schemaVersion).toBe(3);
+    expect(s.schemaVersion).toBe(4);
     expect(s.activeSlot).toBe(0);
     expect(s.slots).toHaveLength(5);
     expect(s.slots.slice(1).every((x) => x === null)).toBe(true);
     expect(getPlayerName(s)).toBe('リーダー');
     const a = getActiveSlot(s);
     expect(a.lastSelection).toEqual({
+      revengeMode: true,
       course: 'jr3',
       genre: '英語',
       stageId: 'medieval-1',
@@ -238,11 +239,12 @@ describe('parseSave（v1/v2 → v3 マイグレーション）', () => {
   });
   it('v2: clearedStages・history・lastSelection を失わない', () => {
     const s = parseSave(v2);
-    expect(s.schemaVersion).toBe(3);
+    expect(s.schemaVersion).toBe(4);
     const a = getActiveSlot(s);
     expect(a.clearedStages.elem4).toEqual(['medieval-1', 'medieval-2']);
     expect(a.clearedStages.jr3).toEqual(['medieval-1']);
     expect(a.lastSelection).toEqual({
+      revengeMode: true,
       course: 'jr3',
       genre: '英語',
       stageId: 'medieval-2',
@@ -255,7 +257,7 @@ describe('parseSave（v1/v2 → v3 マイグレーション）', () => {
   it('lastSelection が null でも移行できる', () => {
     for (const v of [1, 2]) {
       const s = parseSave(JSON.stringify({ schemaVersion: v, lastSelection: null, history: {} }));
-      expect(s.schemaVersion).toBe(3);
+      expect(s.schemaVersion).toBe(4);
       expect(getActiveSlot(s).lastSelection).toBeNull();
     }
   });
@@ -377,6 +379,7 @@ describe('枠ごとの独立性', () => {
   it('setLastSelection はアクティブ枠のみ', () => {
     const s = setLastSelection(two(), 'jr3', 'ネットミーム', 'medieval-3', true);
     expect(slotOf(s, 1).lastSelection).toEqual({
+      revengeMode: true,
       course: 'jr3',
       genre: 'ネットミーム',
       stageId: 'medieval-3',
@@ -446,6 +449,7 @@ describe('setLastSelection', () => {
     const snap = structuredClone(base);
     const s = setLastSelection(base, 'jr3', 'ミックス', 'medieval-3');
     expect(getActiveSlot(s).lastSelection).toEqual({
+      revengeMode: true,
       course: 'jr3',
       genre: 'ミックス',
       stageId: 'medieval-3',
