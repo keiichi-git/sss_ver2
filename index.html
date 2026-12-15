@@ -15,6 +15,7 @@
 
       <!-- HUD（プレイ中のみ表示） -->
       <div id="hud" class="hidden">
+        <button class="mute-btn hud-mute" type="button" aria-label="おとの ON/OFF">🔊</button>
         <div class="hud-top">
           <div class="progress">
             <img id="hud-mob-ico" class="progress-mob" alt="" width="24" height="24" />
@@ -83,7 +84,10 @@
         <div class="title-actions">
           <div id="title-error" class="title-error hidden" role="status"></div>
           <button id="start-btn" class="btn btn-primary btn-big" type="button">スタート</button>
-          <button id="settings-btn" class="settings-btn" type="button">⚙ せってい <span id="settings-summary"></span></button>
+          <div class="settings-row">
+            <button id="settings-btn" class="settings-btn" type="button">⚙ せってい <span id="settings-summary"></span></button>
+            <button class="mute-btn" type="button" aria-label="おとの ON/OFF">🔊</button>
+          </div>
         </div>
       </div>
 
@@ -132,6 +136,15 @@
           </button>
           <button id="revenge-toggle" class="focus-toggle" type="button" role="switch" aria-checked="true">
             <span class="focus-text">🔥 リベンジ出題 <small>まちがえた問題に再挑戦</small></span>
+            <span class="focus-switch" aria-hidden="true"><i></i></span>
+          </button>
+          <div class="modal-label">おと</div>
+          <button id="bgm-toggle" class="focus-toggle audio-toggle" type="button" role="switch" aria-checked="true">
+            <span class="focus-text">🎵 BGM <small>おんがく</small></span>
+            <span class="focus-switch" aria-hidden="true"><i></i></span>
+          </button>
+          <button id="se-toggle" class="focus-toggle audio-toggle" type="button" role="switch" aria-checked="true">
+            <span class="focus-text">🔔 こうかおん <small>ゲートや たたかいの おと</small></span>
             <span class="focus-switch" aria-hidden="true"><i></i></span>
           </button>
           <p class="source-note">※文部科学省 学習指導要領（平成29・30年告示）参考</p>

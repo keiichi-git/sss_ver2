@@ -17,6 +17,8 @@ import { createTitleScreen, type AdvancedSelection } from './ui/title';
 import { createHud } from './ui/hud';
 import { createResultScreen } from './ui/result';
 import { createDashButton } from './ui/dashButton';
+import { setupSoundUi } from './ui/soundUi';
+import { sound } from './audio/sound';
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const stageEl = document.getElementById('stage') as HTMLElement;
@@ -130,6 +132,7 @@ function finish(state: GameState, outcome: 'win' | 'lose'): void {
   if (outcome === 'win') save = markStageCleared(save, state.course, stage.id);
   writeSave(save);
   backdrop.resize();
+  sound.jingle(outcome, state.rank ?? playResult.rank);
   result.show({ state, result: playResult, comparison, stage, outcome, next: nextStage(stage.id), playerName: getPlayerName(save) });
 }
 
@@ -138,6 +141,8 @@ function backToTitle(): void {
   running = false;
   result.hide();
   hud.hide();
+  sound.setUrgency(0);
+  sound.playBgm('title', worldUi.bgmTheme);
   backdrop.resize();
   title.show(current?.stageId && !isCleared() ? current.stageId : undefined);
 }
@@ -182,6 +187,26 @@ window.addEventListener('keydown', (e) => {
 backdrop.resize();
 lastTime = performance.now();
 requestAnimationFrame(loop);
+
+// ---- サウンド ----
+setupSoundUi();
+sound.playBgm('title', worldUi.bgmTheme); // 最初の操作で unlock されると鳴り始める
+// iOS Safari 対策：pointerup/touchend/click でも解除を試み、実際に再生状態になるまで外さない
+const unlockEvents = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
+const unlockSound = (): void => {
+  sound.unlock();
+  setTimeout(() => {
+    if (sound.isRunning()) for (const ev of unlockEvents) window.removeEventListener(ev, unlockSound, true);
+  }, 300);
+};
+for (const ev of unlockEvents) window.addEventListener(ev, unlockSound, true);
+// ボタンタップ音（全画面共通）
+document.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement | null)?.closest('button');
+  if (b && !b.classList.contains('mute-btn') && !b.classList.contains('choice') && !b.classList.contains('dash-btn')) sound.se('click');
+}, true);
+// タブが裏に回ったら止め、戻ったら再開
+document.addEventListener('visibilitychange', () => sound.setSuspended(document.hidden));
 // 専用イラストを裏で読み込む（読み込み前は Canvas 描画でそのまま遊べる）。完了後にタイトルの顔アイコンを描き直す。
 void preloadAssets().then(() => {
   if (!running && title.isVisible()) title.show();

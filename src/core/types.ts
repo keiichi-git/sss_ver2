@@ -110,6 +110,8 @@ export interface WorldUiTheme {
   /** 革命フィーバー発動時の表示文言 */
   feverLabel?: string;
   assetDir: string; // public/assets/<assetDir>/
+  /** BGM 楽譜テーマ ID（src/audio/themes/）。時代追加は themes に曲を足すだけ */
+  bgmTheme?: string;
   atmosphere: WorldAtmosphere;
 }
 

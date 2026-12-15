@@ -258,3 +258,9 @@
 
 ### UI
 - 設定モーダル：学年チップ（小1〜小6／中1〜中3 の 2 段）→ にがて（その学年の教科に自動切替）→ 受験対策トグル（小4〜6＝中学受験／中1〜3＝高校受験。小1〜3 は非表示）→ ON で偏差値 3 段階（標準 〜50／中堅 55〜60／難関 65〜）→ 集中モード・🔥リベンジ・🚀背伸び（1学年上）トグル → 最下部に `※文部科学省 学習指導要領（平成29・30年告示）参考`。タイトルの設定サマリー 1 行は `小4・弱点:ぜんぶ`、`小6(中受・中堅)・背伸び` のように現在設定を示す。背伸び問題には吹き出しに `🚀背伸び` バッジ。
+
+## ステップ 2.5 追加仕様（サウンド）
+- 音は外部ファイル不要の **Web Audio 合成**（`src/audio/`）。BGM はタイトル／道中（革命フィーバー時 BPM150＋2半音転調）／ボス（本気必殺技 BPM158）、勝敗ジングル、全 SE。時代ごとの楽譜は `src/audio/themes/<id>.ts`、`WorldUiTheme.bgmTheme` で選択。
+- **端末設定** `AudioSettings = { muted, bgmEnabled, seEnabled }`（`src/core/audioSettings.ts`）。初期値は `{ muted:false, bgmEnabled:true, seEnabled:true }`。`parseAudioSettings(raw|null)` は null・破損 JSON・型違いの項目を既定値で補う。`isBgmAudible(s)=!muted&&bgmEnabled`、`isSeAudible(s)=!muted&&seEnabled`。`localStorage` キー `manashoo.audio` に保存（全セーブ枠共通）。
+- **ボス切迫度** `urgencyFor(remainingSec)`（`src/core/audioSettings.ts`）：残り 2.5 秒以下で `(2.5 - remaining)/2.5` を 0〜1 にクランプ（残り>2.5 や ask 以外は 0）。鼓動間隔 `heartbeatInterval(u)` は 0.62s→0.32s の線形、BGM BPM 加速 `+32*u`、`u>0.6` で +1 半音。
+- UI：タイトル右上とプレイ HUD 右上に 🔊/🔇 ミュート丸ボタン。設定モーダル最下部（リベンジの下）に「🎵 BGM」「🔔 効果音」トグル。最初の `pointerdown`/`keydown` で `unlock`、タブが裏に回ると BGM 停止・復帰で再開。AudioContext 不在・テスト環境では全 API が no-op。
