@@ -27,7 +27,7 @@ Claude Code に次のように伝えるだけで、順番に実装を進めら�
 - [x] **ステップ 2.4a**：[step02.4a-grades-exam-foundation.md](step02.4a-grades-exam-foundation.md) — 全学年（小1〜中3）・受験対策（偏差値3段階）・背伸び設定（1学年上）・遅延読み込み土台 ＆ 計算自動生成大幅拡充
 - [x] **ステップ 2.5**：[step02.5-sound-and-bgm.md](step02.5-sound-and-bgm.md) — サウンド全面実装（オーケストラ風 BGM・強化鼓動切迫・全 SE・ミュート＆個別設定）
 - [x] **ステップ 2.6.1**：[step02.6.1-high-exam-questions.md](step02.6.1-high-exam-questions.md) — 問題データ大拡充① 高校受験 4 教科 ＆ 品質自動チェック強化
-- [-] **ステップ 2.6.2**：[step02.6.2-jr-grades-questions.md](step02.6.2-jr-grades-questions.md) — 問題データ大拡充② 中学 1〜3 年 全 12 ファイル
+- [x] **ステップ 2.6.2**：[step02.6.2-jr-grades-questions.md](step02.6.2-jr-grades-questions.md) — 問題データ大拡充② 中学 1〜3 年 全 12 ファイル
 - [ ] **ステップ 2.6.3**：[step02.6.3-elem-grades-questions.md](step02.6.3-elem-grades-questions.md) — 問題データ大拡充③ 小学 1〜6 年 ＋ 中学受験 全 21 ファイル
 - [ ] **ステップ 2.6.4**：[step02.6.4-fun-questions.md](step02.6.4-fun-questions.md) — 問題データ大拡充④ お遊び（ネットミーム・雑学）健全ネタ拡充
 
