@@ -1,4 +1,4 @@
-import { Question } from '../../core/types';
+import { Question } from '../../../core/types';
 
 type Row = [topic: string, prompt: string, correct: string, distractors: string[]];
 

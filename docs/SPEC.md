@@ -229,3 +229,32 @@
 ### ボーナス
 - `answerGate`：`isRevenge` 問題に正解すると通常増加に加えて `REVENGE_BONUS = 5` 人（`CROWD_CAP` で頭打ち）。`GateResult.revengeCleared` / `revengeBonus`（実際に増えた人数。不正解・通常問題は false / 0）。
 - `answerBossQuestion`：`BossAnswerResult.revengeCleared`（正解かつリベンジ問題）。ダメージ計算は変えない。
+
+## ステップ 2.4a 追加仕様（全学年・受験対策・背伸び・遅延読み込み）
+
+### 学年（`CourseId`）と教科（`src/data/courses.ts`）
+- `CourseId = 'e1'|'e2'|'e3'|'e4'|'e5'|'e6'|'j1'|'j2'|'j3'`（表示 `小1`〜`小6`／`中1`〜`中3`、`COURSE_ORDER` はこの順）。旧 `elem4`→`e4`、`jr3`→`j3`。純粋ヘルパーは `src/core/grades.ts`（`COURSE_IDS` `migrateCourseId` `bossLevel` `availableExamMode` `effectiveExamMode` `examBankKey` `nextGrade` `stretchTarget` `mapSubject`）。
+- 教科（先頭が自動生成）：e1/e2＝算数・漢字・生活（表示 `ふしぎ`）／e3/e4＝算数・漢字・理科・社会／e5/e6＝算数・漢字・理科・社会・英語／j1〜j3＝数学・英語・理科・社会・漢字。`CourseDef.label` は `小1`…`中3`、`hint` は空文字可。
+- ボスプライド：`BossDef.prideHp = { elem, jr }`（elem＝小1〜6：110/135/160/190/225、jr＝中1〜3：115/140/170/200/229。従来の elem4/jr3 値）。`createGame` は `prideHp[bossLevel(course)]`。
+
+### セーブ（schemaVersion 5）
+- `LastSelection` に `examMode?`（既定 `'none'`）`examTier?`（既定 `'std'`）`stretchMode?`（既定 false）。`setLastSelection(save, course, genre, stageId, focusMode=false, revengeMode=true, adv?: {examMode?, examTier?, stretchMode?})`。
+- `parseSave`：v1〜v5 すべてを v5 へ。`elem4`→`e4`、`jr3`→`j3` を `lastSelection.course`・`clearedStages`・`history`（キーと `PlayResult.course`）・`revengePool` のすべてで置換し、進捗・履歴・リベンジ・名前を完全維持。未知のコースキーは無視。`clearedStages` / `revengePool` は 9 学年ぶんのキーを持つ（無い学年は空配列）。壊れた要素は個別に捨てる。`examMode`/`examTier` が不正値なら既定へ。
+
+### 遅延読み込み（`src/data/loader.ts`）
+- 学年別問題は `src/data/grades/<id>/index.ts`（default export ＝ `Record<教科ID, Question[]>`）、受験パックは `src/data/exams/junior/index.ts` / `src/data/exams/high/index.ts`（`Question.tier` つき）。
+- `loadQuestionBank(course, { examMode?, stretchMode? }): Promise<QuestionBank>`：現在学年＋（背伸び ON なら `stretchTarget(course)` の学年／受験パック）＋（受験 ON なら該当受験パック）だけを動的 `import()` し、モジュール単位でキャッシュする。`QuestionBank = Partial<Record<BankKey, Record<string, Question[]>>>`、`BankKey = CourseId | 'exam-junior' | 'exam-high'`。
+- テスト専用の同期版 `src/data/allBanks.ts`（`QUESTION_BANK` に全バンクを静的 import）。**本体（main.ts 等）は import しない**（import するとチャンク分割が無効になる）。
+- 既存問題 ID（`e4-kanji-001`、`j3-eng-001`、`meme-01` 等）は不変。追加分は既存 ID の後ろに連番で追記。
+
+### 計算自動生成（`generateMathQuestion(course, difficulty, rng, serial, exam?: {mode: ExamMode; tier: ExamTier})`）
+- 全 9 学年の指導要領準拠パターン（normal＝その学年の基本、hard＝応用）。id は `gen-<course>-<serial>`（受験生成も `gen-` 始まり）、教科は `算数`（e1〜e6）／`数学`（j1〜j3）。1 行 25 文字以内の問題文、`distractors` は正解と重複せず 3 個、よくある計算ミス由来。`exam` 指定（mode が `none` でない）なら偏差値帯に応じた受験向けパターン（junior：植木算・つるかめ算入門・旅人算入門・割合/食塩水入門・約数の個数ほか／high：計算の工夫・連立/二次方程式・確率・図形角の応用ほか）で生成。全学年×normal/hard×受験(junior/high)×3 帯が例外なく生成できること。
+
+### 出題（`buildQuestionSet(course, genre, bank, rng, focusMode=false, revengePool=[], revengeEnabled=true, opts?: {examMode?, examTier?, stretchMode?})`）
+- `opts` 省略時は従来と完全に同一の結果（rng 消費順も同じ）。`examMode` は `effectiveExamMode(course, …)` で無効なら none 扱い。
+- **背伸び**（`stretchMode` ON）：index `3, 6, 8, 9` を `stretchTarget(course)` の学年の問題に置き換え、`GateQuestion.isStretch = true`（`GateRecord` には不要）。教科は `mapSubject` で読み替え、読み替え不可・お遊び教科・バンク不足のスロットは通常問題にフォールバック。j3 は高校受験パック `top` 帯の知識問題／自動生成（`exam {high, top}`）。リベンジ差し込みスロットはリベンジを優先（背伸びにしない）。
+- **受験対策**（examMode≠none）：選んだ偏差値帯（`tier` 一致→無ければ他の帯→無ければ学年バンク）の受験パック問題と受験用自動計算を、各スロットで約 50% の確率で優先して混ぜる。弱点・お遊び・集中モード・リベンジの既存ルールは維持（教科の割当は従来どおり）。
+- 重複排除（ID・prompt）は背伸び・受験を含め全体で適用。リベンジ記録の復元は読み込み済みの全バンクから探す（背伸び・受験で出た知識問題も復元できる）。`allBankQuestions(course, bank)` は読み込み済み全バンク＋お遊びを返す。
+
+### UI
+- 設定モーダル：学年チップ（小1〜小6／中1〜中3 の 2 段）→ にがて（その学年の教科に自動切替）→ 受験対策トグル（小4〜6＝中学受験／中1〜3＝高校受験。小1〜3 は非表示）→ ON で偏差値 3 段階（標準 〜50／中堅 55〜60／難関 65〜）→ 集中モード・🔥リベンジ・🚀背伸び（1学年上）トグル → 最下部に `※文部科学省 学習指導要領（平成29・30年告示）参考`。タイトルの設定サマリー 1 行は `小4・弱点:ぜんぶ`、`小6(中受・中堅)・背伸び` のように現在設定を示す。背伸び問題には吹き出しに `🚀背伸び` バッジ。
