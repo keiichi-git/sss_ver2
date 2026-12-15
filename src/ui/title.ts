@@ -392,9 +392,12 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     slotNameInput.value = getPlayerName(opts.getSave());
   });
 
+  // モーダル内の操作はゲーム入力（ステージのドラッグ判定・ポインタ捕捉）へ渡さない（タッチスクロールを妨げないため）
+  for (const m of [modal, playersModal]) m.addEventListener('pointerdown', (e) => e.stopPropagation());
   const closeModal = (): void => modal.classList.add('hidden');
   settingsBtn.addEventListener('click', () => modal.classList.remove('hidden'));
   (document.getElementById('settings-close') as HTMLButtonElement).addEventListener('click', closeModal);
+  (document.getElementById('settings-x') as HTMLButtonElement).addEventListener('click', closeModal);
   modal.addEventListener('click', (e) => {
     if (e.target === modal) closeModal();
   });
