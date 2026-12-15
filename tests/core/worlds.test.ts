@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { CourseId } from '../../src/core/types';
 import { ALL_STAGES, DEFAULT_WORLD, WORLDS, getStage, nextStage } from '../../src/data/worlds';
+import { bossLevel } from '../../src/core/grades';
 
-const courses: CourseId[] = ['elem4', 'jr3'];
+const courses: CourseId[] = ['e4', 'j3'];
 const ids = ['medieval-1', 'medieval-2', 'medieval-3', 'medieval-4', 'medieval-5'];
 
 describe('medieval ワールド', () => {
@@ -71,7 +72,7 @@ describe('medieval ワールド', () => {
   });
   for (const course of courses) {
     it(`prideHp(${course}) は正の数で単調増加`, () => {
-      const hps = medieval!.stages.map((s) => s.boss.prideHp[course]);
+      const hps = medieval!.stages.map((s) => s.boss.prideHp[bossLevel(course)]);
       for (const hp of hps) expect(hp).toBeGreaterThan(0);
       for (let i = 1; i < hps.length; i++) expect(hps[i]).toBeGreaterThan(hps[i - 1]);
     });

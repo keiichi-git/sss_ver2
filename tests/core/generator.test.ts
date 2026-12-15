@@ -4,10 +4,10 @@ import { mulberry32 } from '../../src/core/rng';
 import type { CourseId, Difficulty, Question } from '../../src/core/types';
 
 const cases: { course: CourseId; difficulty: Difficulty; subject: string }[] = [
-  { course: 'elem4', difficulty: 'normal', subject: '算数' },
-  { course: 'elem4', difficulty: 'hard', subject: '算数' },
-  { course: 'jr3', difficulty: 'normal', subject: '数学' },
-  { course: 'jr3', difficulty: 'hard', subject: '数学' },
+  { course: 'e4', difficulty: 'normal', subject: '算数' },
+  { course: 'e4', difficulty: 'hard', subject: '算数' },
+  { course: 'j3', difficulty: 'normal', subject: '数学' },
+  { course: 'j3', difficulty: 'hard', subject: '数学' },
 ];
 
 const N = 400;
@@ -82,7 +82,7 @@ describe('generateMathQuestion 答えの検証（prompt から読み取れる範
     const re = /^\s*(-?\d*)x\s*([+-])\s*(\d+)\s*=\s*(-?\d+)/;
     let checked = 0;
     for (let seed = 1; seed <= N; seed++) {
-      const q = gen('jr3', 'normal', seed);
+      const q = gen('j3', 'normal', seed);
       const m = re.exec(norm(q.prompt));
       if (!m) continue;
       const a = m[1] === '' ? 1 : m[1] === '-' ? -1 : Number(m[1]);

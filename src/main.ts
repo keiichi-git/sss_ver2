@@ -1,19 +1,19 @@
 import './style.css';
 import './dash.css';
-import { QUESTION_BANK } from './data';
+import { loadQuestionBank } from './data/loader';
 import { ALL_STAGES, DEFAULT_WORLD, getStage, nextStage } from './data/worlds';
 import { allBankQuestions, buildQuestionSet } from './core/questions';
 import { createGame } from './core/game';
 import { compareResults, summarizeGame } from './core/history';
 import { getPlayerName, getPrevious, markStageCleared, recordPlay, setLastSelection, getActiveSlot, getRevengePool, applyRevengeRecords } from './core/save';
-import type { CourseId, GameState, SaveData, StageDef } from './core/types';
+import type { CourseId, ExamMode, ExamTier, GameState, QuestionBank, SaveData, StageDef } from './core/types';
 import { createInput } from './input/input';
 import { preloadAssets } from './render/assets';
 import { setRenderTheme } from './render/theme';
 import { RunnerScene } from './render/runnerScene';
 import { TitleBackdrop } from './render/titleScene';
 import { loadSave, writeSave } from './storage/saveStore';
-import { createTitleScreen } from './ui/title';
+import { createTitleScreen, type AdvancedSelection } from './ui/title';
 import { createHud } from './ui/hud';
 import { createResultScreen } from './ui/result';
 import { createDashButton } from './ui/dashButton';
@@ -22,7 +22,10 @@ const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const stageEl = document.getElementById('stage') as HTMLElement;
 
 let save = loadSave();
-let current: { course: CourseId; genre: string; stageId: string; focusMode: boolean; revengeMode: boolean } | null = null;
+let current: { course: CourseId; genre: string; stageId: string; focusMode: boolean; revengeMode: boolean; examMode: ExamMode; examTier: ExamTier; stretchMode: boolean } | null = null;
+/** 直近に読み込んだ問題バンク（finish 時のリベンジ復元用） */
+let lastBank: QuestionBank = {};
+let loading = false;
 let running = false;
 let lastTime = 0;
 
@@ -50,14 +53,16 @@ const title = createTitleScreen({
     save = s;
     writeSave(save);
   },
-  onStart: (course, genre, stageId, focusMode, revengeMode) => startGame(course, genre, stageId, focusMode, revengeMode),
+  onStart: (course, genre, stageId, focusMode, revengeMode, adv) => void startGame(course, genre, stageId, focusMode, revengeMode, adv),
 });
 const result = createResultScreen(
   () => {
     const n = current ? nextStage(current.stageId) : null;
-    if (current && n) startGame(current.course, current.genre, n.id, current.focusMode, current.revengeMode);
+    if (current && n) void startGame(current.course, current.genre, n.id, current.focusMode, current.revengeMode, current);
   },
-  () => current && startGame(current.course, current.genre, current.stageId, current.focusMode, current.revengeMode),
+  () => {
+    if (current) void startGame(current.course, current.genre, current.stageId, current.focusMode, current.revengeMode, current);
+  },
   () => backToTitle(),
 );
 
@@ -65,12 +70,40 @@ function stageOf(id: string): StageDef {
   return getStage(id) ?? ALL_STAGES[0];
 }
 
-function startGame(course: CourseId, genre: string, stageId: string, focusMode: boolean, revengeMode: boolean): void {
+let startTicket = 0;
+
+async function startGame(course: CourseId, genre: string, stageId: string, focusMode: boolean, revengeMode: boolean, adv: AdvancedSelection): Promise<void> {
+  if (loading) return;
+  loading = true;
+  const ticket = ++startTicket;
+  title.setBusy(true);
+  title.setError(null);
+  let bank: QuestionBank;
+  try {
+    bank = await loadQuestionBank(course, { examMode: adv.examMode, stretchMode: adv.stretchMode });
+  } catch {
+    loading = false;
+    title.setBusy(false);
+    if (!title.isVisible()) {
+      result.hide();
+      backToTitle();
+    }
+    title.setError('もんだいの よみこみに しっぱいしました。もういちど おしてね');
+    return;
+  }
+  loading = false;
+  title.setBusy(false);
+  if (ticket !== startTicket) return; // 読込中にタイトルへ戻った → 開始しない
+  lastBank = bank;
   const stage = stageOf(stageId);
-  current = { course, genre, stageId: stage.id, focusMode, revengeMode };
-  save = setLastSelection(save, course, genre, stage.id, focusMode, revengeMode);
+  current = { course, genre, stageId: stage.id, focusMode, revengeMode, examMode: adv.examMode, examTier: adv.examTier, stretchMode: adv.stretchMode };
+  save = setLastSelection(save, course, genre, stage.id, focusMode, revengeMode, { examMode: adv.examMode, examTier: adv.examTier, stretchMode: adv.stretchMode });
   writeSave(save);
-  const questions = buildQuestionSet(course, genre, QUESTION_BANK, Math.random, focusMode, getRevengePool(save, course), revengeMode);
+  const questions = buildQuestionSet(course, genre, bank, Math.random, focusMode, getRevengePool(save, course), revengeMode, {
+    examMode: adv.examMode,
+    examTier: adv.examTier,
+    stretchMode: adv.stretchMode,
+  });
   const state = createGame(course, questions, stage, genre);
   title.hide();
   result.hide();
@@ -93,7 +126,7 @@ function finish(state: GameState, outcome: 'win' | 'lose'): void {
   const comparison = compareResults(playResult, previous);
   save = recordPlay(save, playResult);
   // リベンジ記録は出題 OFF でも常に更新（間違いを追加・リベンジ正解で卒業）
-  save = applyRevengeRecords(save, state.course, state.records, allBankQuestions(state.course, QUESTION_BANK));
+  save = applyRevengeRecords(save, state.course, state.records, allBankQuestions(state.course, lastBank));
   if (outcome === 'win') save = markStageCleared(save, state.course, stage.id);
   writeSave(save);
   backdrop.resize();
@@ -101,6 +134,7 @@ function finish(state: GameState, outcome: 'win' | 'lose'): void {
 }
 
 function backToTitle(): void {
+  startTicket++;
   running = false;
   result.hide();
   hud.hide();

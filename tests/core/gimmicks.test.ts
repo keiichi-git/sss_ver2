@@ -17,7 +17,7 @@ import type { GameState, GimmickKind, RoadGimmick } from '../../src/core/types';
 import { makeStage, standardGates } from './helpers';
 
 function st(over: Partial<GameState> = {}): GameState {
-  return { ...createGame('elem4', standardGates(), makeStage()), crowd: 50, ...over };
+  return { ...createGame('e4', standardGates(), makeStage()), crowd: 50, ...over };
 }
 function g(kind: GimmickKind, power: number, lane: -1 | 0 | 1 = 0): RoadGimmick {
   return { id: 'x', afterGateIndex: 1, kind, lane, power };

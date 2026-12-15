@@ -260,6 +260,7 @@ export class RunnerScene implements BattleHost {
     const road = this.qIndex < ROAD_GATE_COUNT;
     return {
       isRevenge: q.isRevenge === true,
+      isStretch: q.isStretch === true,
       taunt: this.tauntFor(this.qIndex),
       prompt: q.prompt,
       bonus: road && q.difficulty === 'hard',

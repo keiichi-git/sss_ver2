@@ -31,6 +31,23 @@ const HARD: Row[] = [
   ['どうぶつ', 'シャチは何の仲間？', 'イルカの仲間', ['サメの仲間', 'アザラシの仲間', '魚の仲間']],
 ];
 
+const EXTRA_NORMAL: Row[] = [
+  ['うちゅう', '太陽系で一番大きい惑星は？', '木星', ['土星', '地球', '火星']],
+  ['うちゅう', '月は地球のまわりを回る何？', '衛星', ['恒星', '惑星', '彗星']],
+  ['どうぶつ', 'ハチミツを集める虫は？', 'ミツバチ', ['アリ', 'カブトムシ', 'チョウ']],
+  ['たべもの', 'のりは何からできている？', '海藻', ['魚', '貝', 'お米']],
+  ['のりもの', '最初に飛行機で飛んだ兄弟は？', 'ライト兄弟', ['マリオ兄弟', 'ダルク兄弟', 'ジョブズ兄弟']],
+  ['からだ', '心臓のはたらきは？', '血液を送る', ['空気を作る', '食べ物を砕く', '音を聞く']],
+  ['どうぶつ', 'ワニは何類？', 'は虫類', ['魚類', '両生類', '鳥類']],
+  ['せかい', '世界で一番大きい海は？', '太平洋', ['大西洋', 'インド洋', '日本海']],
+  ['せかい', '世界で一番高い山は？', 'エベレスト', ['富士山', 'モンブラン', 'キリマンジャロ']],
+];
+
+const EXTRA_HARD: Row[] = [
+  ['うちゅう', '太陽の光が地球に届くのは？', '約8分', ['約8秒', '約1時間', '約1日']],
+  ['どうぶつ', 'ミツバチが蜜の場所を伝える方法は？', '8の字ダンス', ['歌', '光', '手紙']],
+];
+
 const build = (rows: Row[], difficulty: Question['difficulty'], offset: number): Question[] =>
   rows.map(([topic, prompt, correct, distractors], i) => ({
     id: `trivia-${String(offset + i + 1).padStart(2, '0')}`,
@@ -45,4 +62,6 @@ const build = (rows: Row[], difficulty: Question['difficulty'], offset: number):
 export const FUN_TRIVIA: Question[] = [
   ...build(NORMAL, 'normal', 0),
   ...build(HARD, 'hard', NORMAL.length),
+  ...build(EXTRA_NORMAL, 'normal', NORMAL.length + HARD.length),
+  ...build(EXTRA_HARD, 'hard', NORMAL.length + HARD.length + EXTRA_NORMAL.length),
 ];

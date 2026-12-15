@@ -1,17 +1,18 @@
 // 出題セットの組み立て（純粋 TS）。
-import type { CourseId, Difficulty, GateQuestion, Question, QuestionBank, RevengeEntry, Rng, SubjectDef } from './types';
+import type { CourseId, Difficulty, ExamMode, ExamTier, GateQuestion, Question, QuestionBank, RevengeEntry, Rng, SubjectDef } from './types';
 import { GATE_COUNT, HARD_GATE_INDEXES, REVENGE_MAX_BOSS, REVENGE_MAX_ROAD, ROAD_GATE_COUNT } from './types';
 
 /** ⚡弱点突きゲートの位置（道中の hard） */
 const BONUS_GATE_INDEXES: readonly number[] = [3, 6];
 import { pickOne, shuffle } from './rng';
 import { splitGenre } from './genreSel';
+import { effectiveExamMode, examBankKey, mapSubject, stretchTarget } from './grades';
 import { generateMathQuestion } from './generator';
 import { COURSES } from '../data/courses';
 import { FUN_BANK, FUN_GENRES } from '../data/fun';
 
 /** 問題 1 つから、distractors を 1 つ選び左右にランダム配置した GateQuestion を作る */
-export function toGateQuestion(q: Question, rng: Rng): GateQuestion {
+export function toGateQuestion(q: Question, rng: Rng, isStretch: boolean = false): GateQuestion {
   const wrong = pickOne(q.distractors, rng);
   const correctOnLeft = rng() < 0.5;
   return {
@@ -24,12 +25,24 @@ export function toGateQuestion(q: Question, rng: Rng): GateQuestion {
     right: correctOnLeft ? wrong : q.correct,
     correctSide: correctOnLeft ? 'left' : 'right',
     correct: q.correct,
+    ...(isStretch ? { isStretch: true } : {}),
   };
 }
 
-/** そのコースで使える知識系の全問題（バンク＋お遊び）。リベンジ記録の「知識系／計算系」判定に使う */
-export function allBankQuestions(course: CourseId, bank: QuestionBank): Question[] {
-  return [...Object.values(bank[course] ?? {}).flat(), ...Object.values(FUN_BANK).flat()];
+/** 背伸びスロット（勝負どころ：⚡弱点突き 3・6 とボス 2〜3 問目 8・9） */
+const STRETCH_INDEXES: readonly number[] = [3, 6, 8, 9];
+/** 受験パックを優先して混ぜる確率（知識／計算スロットごと） */
+const EXAM_MIX_RATE = 0.5;
+
+export interface BuildOptions {
+  examMode?: ExamMode;
+  examTier?: ExamTier;
+  stretchMode?: boolean;
+}
+
+/** 読み込み済みの全バンク（学年・背伸び先・受験パック）の知識系全問題＋お遊び。リベンジ記録の「知識系／計算系」判定に使う */
+export function allBankQuestions(_course: CourseId, bank: QuestionBank): Question[] {
+  return [...Object.values(bank).flatMap((b) => Object.values(b ?? {}).flat()), ...Object.values(FUN_BANK).flat()];
 }
 
 /**
@@ -47,7 +60,11 @@ export function buildQuestionSet(
   focusMode: boolean = false,
   revengePool: readonly RevengeEntry[] = [],
   revengeEnabled: boolean = true,
+  opts?: BuildOptions,
 ): GateQuestion[] {
+  const examMode: ExamMode = opts ? effectiveExamMode(course, opts.examMode) : 'none';
+  const examTier: ExamTier = opts?.examTier ?? 'std';
+  const stretchOn = opts?.stretchMode === true;
   const def = COURSES[course];
   const allSubjects = def.subjects;
   // 弱点は複数選択可（'a+b'）。お遊び分野も同じ並びで混ぜられる。無効な ID は無視（全部無効＝ぜんぶ弱点）
@@ -70,18 +87,42 @@ export function buildQuestionSet(
   const usedPrompts = new Set<string>();
   let serial = 0;
 
-  const gen = (diff: Difficulty): Question => {
-    let q = generateMathQuestion(course, diff, rng, ++serial);
+  const gen = (diff: Difficulty, genCourse: CourseId = course, exam?: { mode: ExamMode; tier: ExamTier }): Question => {
+    let q = generateMathQuestion(genCourse, diff, rng, ++serial, exam);
     for (let t = 0; t < 8 && usedPrompts.has(q.prompt); t++) {
-      q = generateMathQuestion(course, diff, rng, ++serial);
+      q = generateMathQuestion(genCourse, diff, rng, ++serial, exam);
     }
     return q;
   };
   const fromBank = (subject: string, diff: Difficulty | null): Question | null => {
-    const pool = (FUN_BANK[subject] ?? bank[course][subject] ?? []).filter(
-      (q) => !used.has(q.id) && q.distractors.length > 0 && (diff === null || q.difficulty === diff),
+    const pool = (FUN_BANK[subject] ?? bank[course]?.[subject] ?? []).filter(
+      (q) => !used.has(q.id) && !usedPrompts.has(q.prompt) && q.distractors.length > 0 && (diff === null || q.difficulty === diff),
     );
     return pool.length > 0 ? pickOne(pool, rng) : null;
+  };
+
+  /** バンク（キー指定）から未使用問題を 1 つ。tier 指定時は一致優先（無ければ他の帯）。diff は優先条件 */
+  const fromKeyed = (key: CourseId | 'exam-junior' | 'exam-high', subject: string, diff: Difficulty, tier?: ExamTier): Question | null => {
+    const all = (bank[key]?.[subject] ?? []).filter((q) => !used.has(q.id) && !usedPrompts.has(q.prompt) && q.distractors.length > 0);
+    if (all.length === 0) return null;
+    const byTier = tier ? all.filter((q) => q.tier === tier) : [];
+    const base = byTier.length > 0 ? byTier : all;
+    const sameDiff = base.filter((q) => q.difficulty === diff);
+    return pickOne(sameDiff.length > 0 ? sameDiff : base, rng);
+  };
+  /** 背伸び問題（stretchTarget の学年。j3 は高校受験・難関）。作れなければ null（通常問題へ） */
+  const stretchQuestion = (subject: SubjectDef, diff: Difficulty): Question | null => {
+    if (FUN_BANK[subject.id]) return null; // お遊びは背伸びなし
+    const target = stretchTarget(course);
+    const mapped = mapSubject(subject.id, COURSES[target.course].subjects.map((x) => x.id));
+    if (mapped === null) return null;
+    const tDef = COURSES[target.course].subjects.find((x) => x.id === mapped);
+    if (tDef?.generated) return gen(diff, target.course, target.exam);
+    if (target.exam) {
+      const key = examBankKey(target.exam.mode);
+      return key ? fromKeyed(key, mapped, diff, target.exam.tier) : null;
+    }
+    return fromKeyed(target.course, mapped, diff);
   };
 
   // スロットごとの教科・難度を先に確定（リベンジ割り当てと本抽選で共有）
@@ -97,7 +138,8 @@ export function buildQuestionSet(
   // リベンジ出題：スロットの教科に一致する記録だけを、道中最大 2＋ボス最大 1 まで差し込む（難度一致を優先）
   const revengeAt = new Map<number, Question>();
   if (revengeEnabled && revengePool.length > 0) {
-    const bankPool = (subject: string): Question[] => FUN_BANK[subject] ?? bank[course][subject] ?? [];
+    const bankPool = (subject: string): Question[] =>
+      FUN_BANK[subject] ?? Object.values(bank).flatMap((b) => b?.[subject] ?? []); // 読み込み済みの全バンクから探す
     const toQuestion = (e: RevengeEntry): Question | null => {
       if (e.snapshot) {
         if (e.snapshot.distractors.length === 0) return null;
@@ -142,7 +184,23 @@ export function buildQuestionSet(
       continue;
     }
     let q: Question | null = null;
-    if (subject.generated) {
+    if (stretchOn && STRETCH_INDEXES.includes(i)) {
+      q = stretchQuestion(subject, diff);
+      if (q) {
+        used.add(q.id);
+        usedPrompts.add(q.prompt);
+        result.push(toGateQuestion(q, rng, true));
+        continue;
+      }
+    }
+    // 受験対策：知識／計算スロットで約 50%（exam ON のときだけ rng を消費）
+    if (examMode !== 'none' && !FUN_BANK[subject.id] && rng() < EXAM_MIX_RATE) {
+      const key = examBankKey(examMode);
+      q = subject.generated ? gen(diff, course, { mode: examMode, tier: examTier }) : key ? fromKeyed(key, subject.id, diff, examTier) : null;
+    }
+    if (q) {
+      // 受験問題を採用済み
+    } else if (subject.generated) {
       q = gen(diff);
     } else {
       q =
@@ -160,7 +218,7 @@ export function buildQuestionSet(
       if (!q && generatedSubject) q = gen(diff);
       if (!q) {
         // 最終手段: 既出を許容（id 重複はやむなし）。バンクが空の異常系のみ。
-        const any = allSubjects.flatMap((s) => bank[course][s.id] ?? []);
+        const any = allSubjects.flatMap((s) => bank[course]?.[s.id] ?? []);
         if (any.length === 0) throw new Error('buildQuestionSet: no questions available');
         q = pickOne(any, rng);
       }

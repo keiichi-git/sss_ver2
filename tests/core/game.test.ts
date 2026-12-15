@@ -26,7 +26,7 @@ function playRoad(state: GameState, picks: ('right' | 'left')[]): GameState {
 /** ボス戦直前の状態を直接組み立てる */
 function bossState(over: Partial<GameState> = {}, prideHp = 200): GameState {
   return {
-    ...createGame('elem4', standardGates(), makeStage(prideHp)),
+    ...createGame('e4', standardGates(), makeStage(prideHp)),
     phase: 'bossBattle',
     gateIndex: ROAD_GATE_COUNT,
     crowd: 100,
@@ -80,8 +80,8 @@ describe('createGame(course, questions, stage)', () => {
   it('初期状態', () => {
     const qs = standardGates();
     const stage = makeStage(180);
-    const s = createGame('jr3', qs, stage);
-    expect(s.course).toBe('jr3');
+    const s = createGame('j3', qs, stage);
+    expect(s.course).toBe('j3');
     expect(s.stageId).toBe(stage.id);
     expect(s.questions).toEqual(qs);
     expect(s.crowd).toBe(10);
@@ -98,15 +98,15 @@ describe('createGame(course, questions, stage)', () => {
   });
   it('bossHp はコース別の prideHp', () => {
     const stage = makeStage(100);
-    stage.boss.prideHp = { elem4: 120, jr3: 150 };
-    expect(createGame('elem4', standardGates(), stage).bossHp).toBe(120);
-    expect(createGame('jr3', standardGates(), stage).bossHp).toBe(150);
+    stage.boss.prideHp = { elem: 120, jr: 150 };
+    expect(createGame('e4', standardGates(), stage).bossHp).toBe(120);
+    expect(createGame('j3', standardGates(), stage).bossHp).toBe(150);
   });
 });
 
 describe('answerGate 通常ゲート', () => {
   it('最初の正解は +15+1*2=+17（10→27）', () => {
-    const s = createGame('elem4', standardGates(), makeStage());
+    const s = createGame('e4', standardGates(), makeStage());
     const r = answerGate(s, 'left');
     expect(r.isCorrect).toBe(true);
     expect(r.delta).toBe(17);
@@ -119,7 +119,7 @@ describe('answerGate 通常ゲート', () => {
     expect(r.state.phase).toBe('running');
   });
   it('連続正解で +17,19,（3連続目からフィーバー +5）26,28,30 と増え、+30 で頭打ち', () => {
-    let s = createGame('elem4', normalGates(10), makeStage());
+    let s = createGame('e4', normalGates(10), makeStage());
     const deltas: number[] = [];
     for (let i = 0; i < 7; i++) {
       const r = answerGate(s, 'left');
@@ -131,7 +131,7 @@ describe('answerGate 通常ゲート', () => {
     expect(s.combo).toBe(7);
   });
   it('不正解は -8 で combo リセット（maxCombo は保持）', () => {
-    let s = createGame('elem4', normalGates(10), makeStage());
+    let s = createGame('e4', normalGates(10), makeStage());
     s = answerGate(s, 'left').state;
     s = answerGate(s, 'left').state; // 10+17+19=46
     const r = answerGate(s, 'right');
@@ -143,18 +143,18 @@ describe('answerGate 通常ゲート', () => {
     expect(r.state.correctCount).toBe(2);
   });
   it('通常ゲートでも人数は上限 500', () => {
-    const s = { ...createGame('elem4', normalGates(10), makeStage()), crowd: 495 };
+    const s = { ...createGame('e4', normalGates(10), makeStage()), crowd: 495 };
     expect(answerGate(s, 'left').state.crowd).toBe(500);
   });
   it('records に選択が記録される', () => {
-    const s = createGame('elem4', standardGates(), makeStage());
+    const s = createGame('e4', standardGates(), makeStage());
     const r = answerGate(answerGate(s, 'left').state, 'right').state;
     expect(r.records).toHaveLength(2);
     expect(r.records[0]).toMatchObject({ questionId: 't-0', isCorrect: true, chosen: '正0', correct: '正0' });
     expect(r.records[1]).toMatchObject({ questionId: 't-1', isCorrect: false, chosen: '誤1', correct: '正1' });
   });
   it('入力 state を破壊しない', () => {
-    const s = createGame('elem4', standardGates(), makeStage());
+    const s = createGame('e4', standardGates(), makeStage());
     const snap = structuredClone(s);
     answerGate(s, 'left');
     expect(s).toEqual(snap);
@@ -164,7 +164,7 @@ describe('answerGate 通常ゲート', () => {
 describe('answerGate ⚡ボーナスゲート（道中 hard）', () => {
   // 特定の弱点（×2 / ÷2）。ぜんぶ弱点（×1.5 / ÷1.5）は weakness.test.ts で検証
   const atBonus = (crowd: number, combo = 0): GameState => ({
-    ...createGame('elem4', standardGates(), makeStage(), '算数'),
+    ...createGame('e4', standardGates(), makeStage(), '算数'),
     gateIndex: 3,
     crowd,
     combo,
@@ -204,45 +204,45 @@ describe('answerGate ⚡ボーナスゲート（道中 hard）', () => {
 
 describe('道中の終了・ゲームオーバー', () => {
   it('人数が 0 以下でその場 gameover（rank C・crowd 0）', () => {
-    const s = { ...createGame('elem4', normalGates(10), makeStage()), crowd: 8 };
+    const s = { ...createGame('e4', normalGates(10), makeStage()), crowd: 8 };
     const r = answerGate(s, 'right');
     expect(r.state.phase).toBe('gameover');
     expect(r.state.crowd).toBe(0);
     expect(r.state.rank).toBe('C');
   });
   it('ぴったり 0 でなくマイナスになる場合も crowd は 0', () => {
-    const s = { ...createGame('elem4', normalGates(10), makeStage()), crowd: 3 };
+    const s = { ...createGame('e4', normalGates(10), makeStage()), crowd: 3 };
     const r = answerGate(s, 'right');
     expect(r.state.phase).toBe('gameover');
     expect(r.state.crowd).toBe(0);
   });
   it('人数 9 で不正解なら 1 人残って継続', () => {
-    const s = { ...createGame('elem4', normalGates(10), makeStage()), crowd: 9 };
+    const s = { ...createGame('e4', normalGates(10), makeStage()), crowd: 9 };
     const r = answerGate(s, 'right');
     expect(r.state.phase).toBe('running');
     expect(r.state.crowd).toBe(1);
   });
   it('⚡不正解（÷2）で人数 1 なら gameover', () => {
-    const s = { ...createGame('elem4', standardGates(), makeStage(), '算数'), gateIndex: 3, crowd: 1 };
+    const s = { ...createGame('e4', standardGates(), makeStage(), '算数'), gateIndex: 3, crowd: 1 };
     const r = answerGate(s, 'right');
     expect(r.state.phase).toBe('gameover');
     expect(r.state.crowd).toBe(0);
     expect(r.state.rank).toBe('C');
   });
   it('7 問終えて生存なら bossBattle（gateIndex=7、ボスは未決着）', () => {
-    const s = playRoad(createGame('elem4', standardGates(), makeStage()), Array(7).fill('left'));
+    const s = playRoad(createGame('e4', standardGates(), makeStage()), Array(7).fill('left'));
     expect(s.phase).toBe('bossBattle');
     expect(s.gateIndex).toBe(7);
     expect(s.rank).toBeNull();
     expect(s.crowd).toBeGreaterThan(10);
   });
   it('6 問目まではまだ running', () => {
-    const s = playRoad(createGame('elem4', standardGates(), makeStage()), Array(6).fill('left'));
+    const s = playRoad(createGame('e4', standardGates(), makeStage()), Array(6).fill('left'));
     expect(s.phase).toBe('running');
     expect(s.gateIndex).toBe(6);
   });
   it('道中全問正解の人数は 300 台（特定弱点・SPEC 目安）', () => {
-    const s = playRoad(createGame('elem4', standardGates(), makeStage(), '算数'), Array(7).fill('left'));
+    const s = playRoad(createGame('e4', standardGates(), makeStage(), '算数'), Array(7).fill('left'));
     expect(s.crowd).toBeGreaterThanOrEqual(300);
     expect(s.crowd).toBeLessThanOrEqual(500); // フィーバーボーナス込み
   });
@@ -254,7 +254,7 @@ describe('道中の終了・ゲームオーバー', () => {
 
 describe('知恵レベル（道中）', () => {
   it('2 問正解で Lv2、leveledUp はその回だけ true', () => {
-    let s = createGame('elem4', normalGates(10), makeStage());
+    let s = createGame('e4', normalGates(10), makeStage());
     const ups: boolean[] = [];
     const lvs: number[] = [];
     for (let i = 0; i < 7; i++) {
@@ -267,7 +267,7 @@ describe('知恵レベル（道中）', () => {
     expect(ups).toEqual([false, true, false, true, false, true, false]);
   });
   it('不正解でレベルは下がらず leveledUp も false', () => {
-    let s = createGame('elem4', normalGates(10), makeStage());
+    let s = createGame('e4', normalGates(10), makeStage());
     s = answerGate(answerGate(s, 'left').state, 'left').state;
     expect(s.wisdomLevel).toBe(2);
     const r = answerGate(s, 'right');
@@ -526,7 +526,7 @@ describe('answerBossQuestion は bossBattle 以外では不変', () => {
 
 describe('通しプレイ', () => {
   it('道中全問正解でも 2 問以上の攻防を経て撃破（1 問では倒せない）', () => {
-    let s = playRoad(createGame('elem4', standardGates(), makeStage(200)), Array(7).fill('left'));
+    let s = playRoad(createGame('e4', standardGates(), makeStage(200)), Array(7).fill('left'));
     const first = answerBossQuestion(s, 'left');
     expect(first.outcome).toBeNull();
     expect(first.state.bossHp).toBeGreaterThan(0);

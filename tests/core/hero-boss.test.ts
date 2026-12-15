@@ -13,14 +13,14 @@ import type { GameState } from '../../src/core/types';
 import { makeStage, standardGates } from './helpers';
 
 const bossState = (over: Partial<GameState> = {}, prideHp = 1000): GameState => ({
-  ...createGame('elem4', standardGates(), makeStage(prideHp)),
+  ...createGame('e4', standardGates(), makeStage(prideHp)),
   phase: 'bossBattle',
   gateIndex: ROAD_GATE_COUNT,
   crowd: 100,
   ...over,
 });
 const roadState = (crowd: number, gateIndex = 0): GameState => ({
-  ...createGame('elem4', standardGates(), makeStage(), '算数'),
+  ...createGame('e4', standardGates(), makeStage(), '算数'),
   crowd,
   gateIndex,
 });

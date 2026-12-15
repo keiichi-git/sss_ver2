@@ -19,11 +19,11 @@ import {
   ROAD_GATE_COUNT,
 } from '../../src/core/types';
 import type { GameState, GateRecord, Question, RevengeEntry } from '../../src/core/types';
-import { QUESTION_BANK } from '../../src/data/index';
+import { QUESTION_BANK } from '../../src/data/allBanks';
 import { makeGate, makeStage, standardGates } from './helpers';
 
-const kanji = QUESTION_BANK.elem4['漢字'];
-const sci = QUESTION_BANK.elem4['理科'];
+const kanji = QUESTION_BANK.e4['漢字'];
+const sci = QUESTION_BANK.e4['理科'];
 
 const rec = (q: Question, isCorrect: boolean, over: Partial<GateRecord> = {}): GateRecord => ({
   questionId: q.id,
@@ -65,7 +65,7 @@ describe('定数', () => {
   });
 });
 
-describe('parseSave マイグレーション（→ v4）', () => {
+describe('parseSave マイグレーション（→ v5）', () => {
   const history = {
     elem4: {
       latest: {
@@ -91,14 +91,17 @@ describe('parseSave マイグレーション（→ v4）', () => {
   const v3 = { schemaVersion: 3, activeSlot: 1, slots: [null, slotV3, null, null, null] };
 
   for (const [name, raw] of [['v1', v1], ['v2', v2], ['v3', v3]] as const) {
-    it(`${name} → v4：revengePool 空・revengeMode true・履歴維持`, () => {
+    it(`${name} → v5：revengePool 空（9 学年キー）・revengeMode true・履歴維持（旧 ID→新 ID）`, () => {
       const s = parseSave(JSON.stringify(raw));
-      expect(s.schemaVersion).toBe(4);
+      expect(s.schemaVersion).toBe(5);
       const a = getActiveSlot(s);
-      expect(a.revengePool).toEqual({ elem4: [], jr3: [] });
+      expect(Object.keys(a.revengePool).sort()).toEqual(['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'j1', 'j2', 'j3']);
+      for (const c of Object.keys(a.revengePool)) expect(a.revengePool[c as keyof typeof a.revengePool]).toEqual([]);
+      expect(Object.keys(a.history)).toEqual(['e4']);
+      expect(a.history.e4?.latest?.course).toBe('e4');
       expect(a.lastSelection?.revengeMode).toBe(true);
-      expect(a.history.elem4?.latest?.remaining).toBe(42);
-      expect(getRevengePool(s, 'elem4')).toEqual([]);
+      expect(a.history.e4?.latest?.remaining).toBe(42);
+      expect(getRevengePool(s, 'e4')).toEqual([]);
     });
   }
 
@@ -107,17 +110,19 @@ describe('parseSave マイグレーション（→ v4）', () => {
     expect(s.activeSlot).toBe(1);
     const a = getActiveSlot(s);
     expect(a.name).toBe('ハナ');
-    expect(a.clearedStages).toEqual({ elem4: ['medieval-1'], jr3: ['medieval-1'] });
-    expect(a.lastSelection).toMatchObject({ course: 'elem4', genre: '漢字', focusMode: true });
+    expect(a.clearedStages).toMatchObject({ e4: ['medieval-1'], j3: ['medieval-1'], e1: [], e6: [] });
+    expect(Object.keys(a.clearedStages)).toHaveLength(9);
+    expect(Object.keys(a.clearedStages)).not.toContain('elem4');
+    expect(a.lastSelection).toMatchObject({ course: 'e4', genre: '漢字', focusMode: true });
   });
 
   it('v4 は往復できる（リベンジ記録・OFF 設定込み）', () => {
     let s = emptySave();
-    s = setLastSelection(s, 'elem4', '漢字', 'medieval-1', true);
-    s = applyRevengeRecords(s, 'elem4', [rec(kanji[0], false), calcRec('3 + 4 = ?', false)], kanji, 123);
+    s = setLastSelection(s, 'e4', '漢字', 'medieval-1', true);
+    s = applyRevengeRecords(s, 'e4', [rec(kanji[0], false), calcRec('3 + 4 = ?', false)], kanji, 123);
     const out = parseSave(JSON.stringify(s));
     expect(out).toEqual(s);
-    expect(getRevengePool(out, 'elem4')).toHaveLength(2);
+    expect(getRevengePool(out, 'e4')).toHaveLength(2);
   });
 
   it('v4 の壊れたリベンジ要素は個別に捨て、全体は落とさない', () => {
@@ -125,26 +130,26 @@ describe('parseSave マイグレーション（→ v4）', () => {
     const s = emptySave();
     const raw = structuredClone(s) as unknown as { slots: { revengePool: unknown }[] };
     raw.slots[0].revengePool = {
-      elem4: [good, null, 'x', 5, { id: 1 }, { id: 'a' }, { id: 'b', subject: '漢字', topic: 't', difficulty: 'zzz', missedAt: 1 }],
-      jr3: 'bad',
+      e4: [good, null, 'x', 5, { id: 1 }, { id: 'a' }, { id: 'b', subject: '漢字', topic: 't', difficulty: 'zzz', missedAt: 1 }],
+      j3: 'bad',
     };
     let out: ReturnType<typeof parseSave> | undefined;
     expect(() => {
       out = parseSave(JSON.stringify(raw));
     }).not.toThrow();
-    expect(out!.schemaVersion).toBe(4);
-    const pool = getRevengePool(out!, 'elem4');
+    expect(out!.schemaVersion).toBe(5);
+    const pool = getRevengePool(out!, 'e4');
     expect(pool).toContainEqual(good);
     expect(pool.every((e) => typeof e.id === 'string' && typeof e.missedAt === 'number')).toBe(true);
     expect(pool.length).toBeLessThan(7);
-    expect(getRevengePool(out!, 'jr3')).toEqual([]);
+    expect(getRevengePool(out!, 'j3')).toEqual([]);
   });
 
   it('v4 で revengePool 欠落でも空プールで復元', () => {
     const raw = structuredClone(emptySave()) as unknown as { slots: Record<string, unknown>[] };
     delete raw.slots[0].revengePool;
     const out = parseSave(JSON.stringify(raw));
-    expect(getActiveSlot(out).revengePool).toEqual({ elem4: [], jr3: [] });
+    expect(getActiveSlot(out).revengePool).toMatchObject({ e4: [], j3: [] });
   });
 });
 
@@ -226,30 +231,30 @@ describe('applyRevengeRecords / getRevengePool', () => {
   it('アクティブ枠の該当コースだけ更新・非破壊', () => {
     const base = createSlot(emptySave(), 1, 'B');
     const snap = structuredClone(base);
-    const s = applyRevengeRecords(base, 'elem4', [rec(kanji[0], false)], kanji, 10);
-    expect(getRevengePool(s, 'elem4').map((e) => e.id)).toEqual([kanji[0].id]);
-    expect(getRevengePool(s, 'jr3')).toEqual([]);
-    expect(s.slots[0]!.revengePool.elem4).toEqual([]);
+    const s = applyRevengeRecords(base, 'e4', [rec(kanji[0], false)], kanji, 10);
+    expect(getRevengePool(s, 'e4').map((e) => e.id)).toEqual([kanji[0].id]);
+    expect(getRevengePool(s, 'j3')).toEqual([]);
+    expect(s.slots[0]!.revengePool.e4).toEqual([]);
     expect(base).toEqual(snap);
   });
   it('正解で卒業', () => {
-    let s = applyRevengeRecords(emptySave(), 'elem4', [rec(kanji[0], false)], kanji, 10);
-    s = applyRevengeRecords(s, 'elem4', [rec(kanji[0], true)], kanji, 11);
-    expect(getRevengePool(s, 'elem4')).toEqual([]);
+    let s = applyRevengeRecords(emptySave(), 'e4', [rec(kanji[0], false)], kanji, 10);
+    s = applyRevengeRecords(s, 'e4', [rec(kanji[0], true)], kanji, 11);
+    expect(getRevengePool(s, 'e4')).toEqual([]);
   });
   it('コース別に独立', () => {
-    let s = applyRevengeRecords(emptySave(), 'elem4', [rec(kanji[0], false)], kanji, 10);
-    s = applyRevengeRecords(s, 'jr3', [calcRec('1+1=?', false, '数学')], [], 11);
-    expect(getRevengePool(s, 'elem4')).toHaveLength(1);
-    expect(getRevengePool(s, 'jr3')).toHaveLength(1);
-    expect(getActiveSlot(s).revengePool.jr3[0].id).toBe('calc:数学:1+1=?');
+    let s = applyRevengeRecords(emptySave(), 'e4', [rec(kanji[0], false)], kanji, 10);
+    s = applyRevengeRecords(s, 'j3', [calcRec('1+1=?', false, '数学')], [], 11);
+    expect(getRevengePool(s, 'e4')).toHaveLength(1);
+    expect(getRevengePool(s, 'j3')).toHaveLength(1);
+    expect(getActiveSlot(s).revengePool.j3[0].id).toBe('calc:数学:1+1=?');
   });
 });
 
 describe('answerGate のリベンジボーナス', () => {
   const stateAt = (revenge: boolean, crowd: number, idx = 0): GameState => {
     const qs = standardGates().map((g, i) => (i === idx ? { ...g, isRevenge: revenge || undefined } : g));
-    return { ...createGame('elem4', qs, makeStage()), gateIndex: idx, crowd };
+    return { ...createGame('e4', qs, makeStage()), gateIndex: idx, crowd };
   };
 
   it('正解：revengeCleared=true・bonus=5・通常正解より +5 人', () => {
@@ -302,7 +307,7 @@ describe('answerBossQuestion の revengeCleared', () => {
   const bossAt = (revenge: boolean): GameState => {
     const qs = standardGates().map((g, i) => (i === ROAD_GATE_COUNT ? { ...g, isRevenge: revenge || undefined } : g));
     return {
-      ...createGame('elem4', qs, makeStage(1000)),
+      ...createGame('e4', qs, makeStage(1000)),
       phase: 'bossBattle',
       gateIndex: ROAD_GATE_COUNT,
       crowd: 100,

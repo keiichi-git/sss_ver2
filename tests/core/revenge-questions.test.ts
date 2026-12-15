@@ -4,18 +4,18 @@ import { buildQuestionSet } from '../../src/core/questions';
 import { mulberry32 } from '../../src/core/rng';
 import { GATE_COUNT, MIX_GENRE, REVENGE_MAX_BOSS, REVENGE_MAX_ROAD, ROAD_GATE_COUNT } from '../../src/core/types';
 import type { CourseId, GateQuestion, Question, RevengeEntry } from '../../src/core/types';
-import { QUESTION_BANK } from '../../src/data/index';
+import { QUESTION_BANK } from '../../src/data/allBanks';
 
 const entry = (q: Question, missedAt = 1): RevengeEntry => ({
   id: q.id, subject: q.subject, topic: q.topic, difficulty: q.difficulty, missedAt,
 });
 const poolOf = (qs: Question[]) => qs.map((q, i) => entry(q, i + 1));
 const seeds = Array.from({ length: 40 }, (_, i) => i + 1);
-const kanji = QUESTION_BANK.elem4['漢字'];
-const sci = QUESTION_BANK.elem4['理科'];
-const soc = QUESTION_BANK.elem4['社会'];
+const kanji = QUESTION_BANK.e4['漢字'];
+const sci = QUESTION_BANK.e4['理科'];
+const soc = QUESTION_BANK.e4['社会'];
 const build = (
-  genre: string, seed: number, focus: boolean, pool: RevengeEntry[], enabled = true, course: CourseId = 'elem4',
+  genre: string, seed: number, focus: boolean, pool: RevengeEntry[], enabled = true, course: CourseId = 'e4',
 ) => buildQuestionSet(course, genre, QUESTION_BANK, mulberry32(seed), focus, pool, enabled);
 const rev = (set: GateQuestion[]) => set.filter((g) => g.isRevenge);
 const roadRev = (set: GateQuestion[]) => rev(set.slice(0, ROAD_GATE_COUNT));
@@ -43,18 +43,18 @@ describe('buildQuestionSet リベンジ', () => {
     for (const s of seeds) {
       const off = build('漢字', s, true, pool, false);
       expect(rev(off)).toHaveLength(0);
-      expect(off).toEqual(buildQuestionSet('elem4', '漢字', QUESTION_BANK, mulberry32(s), true));
+      expect(off).toEqual(buildQuestionSet('e4', '漢字', QUESTION_BANK, mulberry32(s), true));
     }
   });
 
   it('空プール：0 問・従来と同じ結果', () => {
     for (const s of seeds) {
-      expect(build('漢字', s, true, [])).toEqual(buildQuestionSet('elem4', '漢字', QUESTION_BANK, mulberry32(s), true));
+      expect(build('漢字', s, true, [])).toEqual(buildQuestionSet('e4', '漢字', QUESTION_BANK, mulberry32(s), true));
     }
   });
 
   it('プール未指定でも動く（後方互換）', () => {
-    const set = buildQuestionSet('elem4', MIX_GENRE, QUESTION_BANK, mulberry32(3));
+    const set = buildQuestionSet('e4', MIX_GENRE, QUESTION_BANK, mulberry32(3));
     expect(set).toHaveLength(GATE_COUNT);
     expect(rev(set)).toHaveLength(0);
   });
@@ -110,7 +110,7 @@ describe('buildQuestionSet リベンジ', () => {
   });
 
   it('他コースの問題 id（バンクに無い知識系 id）は無視される', () => {
-    const foreign: RevengeEntry[] = QUESTION_BANK.jr3['英語'].slice(0, 10).map((q, i) => entry(q, i + 1));
+    const foreign: RevengeEntry[] = QUESTION_BANK.j3['英語'].slice(0, 10).map((q, i) => entry(q, i + 1));
     const ghost: RevengeEntry[] = [
       { id: 'no-such-id', subject: '漢字', topic: 'x', difficulty: 'normal', missedAt: 1 },
     ];

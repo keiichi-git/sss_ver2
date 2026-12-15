@@ -4,7 +4,7 @@ import { mulberry32 } from '../../src/core/rng';
 import { MIX_GENRE } from '../../src/core/types';
 import type { CourseId } from '../../src/core/types';
 import { COURSES } from '../../src/data/courses';
-import { QUESTION_BANK } from '../../src/data/index';
+import { QUESTION_BANK } from '../../src/data/allBanks';
 
 const FUN = ['ネットミーム', '雑学'];
 const seeds = Array.from({ length: 30 }, (_, i) => i + 1);
@@ -13,7 +13,7 @@ const NORMAL = [0, 1, 2, 4, 5];
 const run = (course: CourseId, genre: string, focus: boolean, seed: number) =>
   buildQuestionSet(course, genre, QUESTION_BANK, mulberry32(seed), focus);
 
-for (const course of ['elem4', 'jr3'] as CourseId[]) {
+for (const course of ['e4', 'j3'] as CourseId[]) {
   const subjects = COURSES[course].subjects.map((s) => s.id);
   const [a, b] = subjects.filter((s) => !COURSES[course].subjects.find((x) => x.id === s)?.generated);
 

@@ -45,7 +45,27 @@ const build = (rows: Row[], difficulty: Question['difficulty'], offset: number):
     difficulty,
   }));
 
+const EXTRA_NORMAL: Row[] = [
+  ['英単語', '「経験」を英語で！', 'experience', ['experiment', 'expert', 'express']],
+  ['英単語', '「約束」を英語で！', 'promise', ['problem', 'provide', 'protect']],
+  ['不規則動詞', 'make の過去形は？', 'made', ['maked', 'maid', 'makes']],
+  ['不規則動詞', 'take の過去分詞は？', 'taken', ['took', 'taked', 'takes']],
+  ['熟語', 'get up の意味は？', '起きる', ['乗る', '着く', '立ち去る']],
+  ['熟語', 'be interested in の意味は？', '~に興味がある', ['~に入っている', '~に興奮する', '~に参加する']],
+  ['文法', 'I ( ) lunch now.', 'am eating', ['eat', 'eaten', 'ate']],
+  ['文法', '( ) you like cats?', 'Do', ['Are', 'Does', 'Is']],
+];
+
+const EXTRA_HARD: Row[] = [
+  ['不規則動詞', 'swim の過去形は？', 'swam', ['swum', 'swimmed', 'swimed']],
+  ['熟語', 'run out of の意味は？', '~を使い果たす', ['~から逃げる', '~を走り抜ける', '~に出くわす']],
+  ['文法', 'I have ( ) here for ages.', 'lived', ['live', 'living', 'lives']],
+  ['文法', 'The book ( ) I bought.', 'that', ['what', 'who', 'whose']],
+];
+
 export const JR3_ENGLISH: Question[] = [
   ...build(NORMAL, 'normal', 0),
   ...build(HARD, 'hard', NORMAL.length),
+  ...build(EXTRA_NORMAL, 'normal', NORMAL.length + HARD.length),
+  ...build(EXTRA_HARD, 'hard', NORMAL.length + HARD.length + EXTRA_NORMAL.length),
 ];

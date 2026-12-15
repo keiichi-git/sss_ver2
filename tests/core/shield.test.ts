@@ -6,7 +6,7 @@ import { makeStage, standardGates } from './helpers';
 
 function road(over: Partial<GameState> = {}, idx = 0): GameState {
   return {
-    ...createGame('elem4', standardGates(), makeStage(200)),
+    ...createGame('e4', standardGates(), makeStage(200)),
     crowd: 30,
     gateIndex: idx,
     ...over,
@@ -14,7 +14,7 @@ function road(over: Partial<GameState> = {}, idx = 0): GameState {
 }
 function boss(over: Partial<GameState> = {}): GameState {
   return {
-    ...createGame('elem4', standardGates(), makeStage(200)),
+    ...createGame('e4', standardGates(), makeStage(200)),
     phase: 'bossBattle',
     gateIndex: ROAD_GATE_COUNT,
     crowd: 100,
@@ -24,7 +24,7 @@ function boss(over: Partial<GameState> = {}): GameState {
 
 describe('createGame', () => {
   it('shieldActive は初期 false', () => {
-    expect(createGame('elem4', standardGates(), makeStage()).shieldActive).toBe(false);
+    expect(createGame('e4', standardGates(), makeStage()).shieldActive).toBe(false);
   });
 });
 
