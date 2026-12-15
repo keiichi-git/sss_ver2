@@ -203,3 +203,11 @@
 - **ボス本気必殺技**：`isBossUltimate(state)`＝ bossBattle 中で `bossHp<=bossMaxHp*0.5` または `gateIndex===9`。`bossTimeLimitFor(state)`＝ 通常 `BOSS_TIME_LIMIT=5.0`／本気 `BOSS_ULTIMATE_TIME_LIMIT=4.5`。本気ターンの誤答・時間切れは盾なしで `crowdLost=min(crowd, max(10, floor(crowd*0.5)))`、盾ありはノーダメージ（`shieldBlocked`）。`BossAnswerResult.ultimate`。
 - **データ**：`WorldUiTheme.feverLabel`（中世＝「革命フィーバー！」）、`BossDef.ultimateName` / `ultimateLine`（`{name}` 置換）。中世 5 体に設定済み。
 - **演出**：道中＝発動ポップアップ 0.85 秒・左右フチの金光・群衆／リーダーの金オーラ・粉砕「💥粉砕！」＋ヒットストップ（`runnerScene.ts` / `crowd.ts`）。ボス戦＝本気時の赤紫オーラ・赤金リボン「🔥 必殺！技名」・決めセリフ・攻撃 1.6 倍＆発光・制限ゲージ発光・「🛡️必殺ガード！！」、会心＝白フラッシュ＋「⚡会心の論破！！」バナー＋雷撃（`bossBattle.ts` / `bosses/attacks.ts` / `ui/hud.ts`）。
+
+## ステップ 2.2.1 追加仕様（ゲート文字の視認性・ギミック余裕時間）
+
+純粋ロジックは `src/core/pacing.ts`（テスト: `tests/core/pacing.test.ts`）。
+- **群衆透過**：手前のアクティブゲートまでの距離 `d` が 6.0 以上で不透明 1.0、`6.0 → 3.5` で滑らかに **0.4** まで下がり、通過（`d<=0`／次ゲートへ切替）で約 0.15 秒かけて 1.0 に戻る（`crowdAlphaTarget` / `stepCrowdAlpha`）。対象は群衆・勇者リーダー・盾バリア・フィーバーオーラ。人数バッジは常に不透明。描画順は変更しない（ゲート→群衆）。
+- **ゲート文字位置**：`SPR.portalCy` 0.66 → 0.60。
+- **ギミック先行描画**：アクティブゲート通過前から、直後のギミックを `d = gz(i) + GIMMICK_LEAD - travel` に描画（距離 42 から 6 かけてフェードイン）。描画順＝奥のギミック → ゲート → 手前のギミック → 群衆。当たり判定・「突破せよ！」・HUD 非表示は通過後のアクティブ区間のみ。
+- **余裕時間**：`GIMMICK_LEAD` 4.4 → **6.2**。ギミック区間 1 つごとに以降のゲートを `ACTION_EXTRA_DIST = 3.75`（1.5 秒ぶん）奥へずらす（`gateExtraOffset`）。ゲート間隔 11.25（問題を読む約 4.5 秒）は削らない。ボス位置は `gz(最終ゲート) + BOSS_GAP` なので自然に連動。ボス戦バランスは変更なし。
