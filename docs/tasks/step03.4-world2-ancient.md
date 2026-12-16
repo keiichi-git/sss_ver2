@@ -94,11 +94,13 @@
   - `ancient-camel-knight`（ラクダに乗った砂漠の騎士：`leader-skin-camel-knight.webp`、条件：古代の全 5 ボス撃破）
 - **ステップ 3.3.5 連動（古代固有デバフ ＆ 時代を超えた相関合体）**：
   - `ANCIENT.bossDebuff = 'curse'`（黄金のファラオ撃破で次ステージの制限時間がすべて **0.9 倍** になる固有デバフ「呪い」を付与）。
-  - `src/data/bossRelations.ts` に **中世×古代の時代を超えた相関ペア 4 組** を登録し、ボス戦での合体攻撃／変わり身援軍を解禁する：
-    1. `elite-student` ⇄ `ancient-scribe`（時代を超えたガリ勉ライバル）
+  - `src/data/bossRelations.ts` に **中世×古代の時代を超えた相関ペア 5 組＋古代内 3 組** を登録し、ボス戦での合体攻撃／変わり身援軍＆図鑑タグを解禁する：
+    1. `elite-student` ⇄ `ancient-scribe`（時空のガリ勉・文通仲間）
     2. `local-lord` ⇄ `ancient-charioteer`（強欲＆豪快の悪友コンビ）
-    3. `noble` ⇄ `ancient-queen`（美意識バチバチの教養ライバル）
-    4. `king` ⇄ `ancient-pharaoh`（玉座を背負う好敵手）
+    3. `noble` ⇄ `ancient-queen`（美意識バチバチの扇子ライバル）
+    4. `royal-prince` ⇄ `ancient-dancer`（ひみつの推し＆スター関係）
+    5. `king` ⇄ `ancient-pharaoh`（玉座を背負う好敵手）
+    6. 古代内：`ancient-queen` ⇄ `ancient-pharaoh`（砂漠帝国の王室タッグ）／`ancient-dancer` ⇄ `ancient-queen`（宮廷の華・師弟コンビ）／`ancient-scribe` ⇄ `ancient-charioteer`（頭脳とパワーの凸凹コンビ）
 
 ---
 
