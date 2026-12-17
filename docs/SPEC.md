@@ -332,3 +332,8 @@
 - ごほうび：神話スキン 4 種（翼のメッセンジャー＝Stage1／神話の大賢者＝Stage3／星海の深淵ローブ＝Stage4／ペガサスの天界騎士＝全 5 体撃破）。
 - BGM：`audio/themes/myth.ts`（D メジャー）。ボス攻撃演出 5 種（hermes/anubis/athena/cthulhu/zeus）を `ATTACK_DRAWERS` に登録。顔アイコンは `bossIcon.ts` に切り出し位置・背景色を登録。
 - 未検証：神話ボス戦・攻撃演出の実画面確認、BGM の聴感、実機 60fps。
+
+## ステップ4.3 今日のミッション（デイリー目標）
+- `core/dailyMissions.ts`（日付文字列から決定的に 3 枠＝やさしい／ふつう／ちょうせん＋全クリボーナスを生成、`applyPlayToDaily` で進捗・二重付与防止）、データは `data/dailyMissions.ts`。報酬は達成した瞬間に自動でストックへ（上限 5 個は `addItemToSave` が丸める）。実在 ID：`magnifier`／`shield`／`reviveOrb`（旧仕様書の `magnify`／`greatShield`／`revive` はこれらに対応）。
+- `SaveSlot.daily?`（schema v6 のまま任意項目。別の日付・破損は当日の初期状態）。エンドレスはウェーブごとに加算（`state.endless` で判定）。
+- UI：タイトルに被せる `ui/dailyModal.ts`（日付が変わった／未確認のとき 1 日 1 回）、きろくに「🗓 きょう」タブ（タブ名「📖 ボス図鑑」は「📖 ずかん」に短縮）、リザルトに達成バナー。

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createGame } from '../../src/core/game';
 import { applyPlayOutcome, hasNewRewards, rewardIdSet, stageOf } from '../../src/core/playOutcome';
-import { emptySave, getActiveSlot } from '../../src/core/save';
+import { emptySave as baseEmptySave, getActiveSlot, setDaily } from '../../src/core/save';
+import { todayKey } from '../../src/core/dailyMissions';
 import { worldFinalBossId } from '../../src/core/debuffs';
 import { ALL_STAGES, WORLDS } from '../../src/data/worlds';
 import { ITEM_IDS } from '../../src/data/items';
@@ -15,6 +16,8 @@ const finalStage = ALL_STAGES.find((s) => s.boss.id === worldFinalBossId(WORLDS[
 function played(stage = firstStage, over: Partial<GameState> = {}): GameState {
   return { ...createGame('e4', standardGates(), stage), crowd: 30, ...over };
 }
+/** 今日のミッションを全部達成済みにした save（既存テストのアイテム数を乱さないため） */
+const emptySave = () => setDaily(baseEmptySave(), { date: todayKey(new Date(12345)), seenBanner: true, progress: [9, 9, 9], completed: [true, true, true], allClearClaimed: true });
 const ctx = (over = {}) => ({ genre: 'ミックス', bank: {}, now: 12345, rng: fixed(0), ...over });
 
 describe('stageOf', () => {
@@ -111,5 +114,16 @@ describe('applyPlayOutcome', () => {
   it('時代が新しく解放されなければ worldUnlocked は undefined', () => {
     const o = applyPlayOutcome(emptySave(), played(), 'win', true, ctx());
     expect(o.worldUnlocked).toBeUndefined();
+  });
+});
+
+describe('applyPlayOutcome × 今日のミッション', () => {
+  it('1 プレイで達成したミッションのアイテムが付き、報告に入る。二度目は付かない', () => {
+    const o = applyPlayOutcome(baseEmptySave(), played(), 'lose', true, ctx());
+    expect(o.daily.missions.length).toBeGreaterThan(0);
+    const total = (o2: typeof o) => Object.values(getActiveSlot(o2.save).items).reduce((a, b) => a + b, 0);
+    expect(total(o)).toBeGreaterThanOrEqual(1);
+    const o2 = applyPlayOutcome(o.save, played(), 'lose', true, ctx());
+    expect(o2.daily.missions.filter((m) => m.text === o.daily.missions[0].text)).toHaveLength(0);
   });
 });

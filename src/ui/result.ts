@@ -23,6 +23,8 @@ export interface ResultData {
   gotItems?: string[];
   /** 今回あたらしく解放された時代（例：『古代：砂漠帝国への逆襲』）。無ければ省略 */
   worldUnlocked?: string;
+  /** 今回あたらしく達成した今日のミッション */
+  daily?: { missions: { icon: string; text: string; reward: string }[]; allClear: boolean; allClearReward: string };
   endless?: { streak: number; newRecord: boolean; triumph: boolean };
 }
 
@@ -121,13 +123,18 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
   }
 
   return {
-    show({ state, result, comparison, stage, outcome, next, playerName, title, newRewards, endless, gotItems, worldUnlocked }) {
+    show({ state, result, comparison, stage, outcome, next, playerName, title, newRewards, endless, gotItems, worldUnlocked, daily }) {
       const worldEl = $('result-world');
       worldEl.textContent = worldUnlocked ? `🌍 新たな時代『${worldUnlocked}』が解放された！！` : '';
       worldEl.classList.toggle('hidden', !worldUnlocked);
       const itemsEl = $('result-items');
       itemsEl.textContent = gotItems && gotItems.length > 0 ? `🎒 アイテム ゲット！ ${gotItems.join(' ・ ')}` : '';
       itemsEl.classList.toggle('hidden', !gotItems || gotItems.length === 0);
+      const dailyEl = $('result-daily');
+      dailyEl.textContent = '';
+      for (const m of daily?.missions ?? []) dailyEl.appendChild(el('div', 'daily-row', `🗓 ミッション達成！ ${m.icon} 🎁 ${m.reward} ゲット！`));
+      if (daily?.allClear) dailyEl.appendChild(el('div', 'daily-row all', `🌟 今日のミッション全クリ！ 🎁 ${daily.allClearReward}`));
+      dailyEl.classList.toggle('hidden', dailyEl.childElementCount === 0);
       rewardsEl.classList.toggle('hidden', !newRewards);
       titleEl.textContent = title ? `🏅 ${title}` : '';
       titleEl.classList.toggle('hidden', !title);

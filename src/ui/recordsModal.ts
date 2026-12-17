@@ -9,6 +9,9 @@ import { getPlayerName } from '../core/save';
 import { SKINS, TITLES } from '../data/rewards';
 import { equipSkin, equipTitle, markRewardsSeen, unlockedSkinIds, unlockedTitleIds } from '../core/rewards';
 import { assetUrl } from '../render/assets';
+import { todayKey } from '../core/dailyMissions';
+import { getDaily } from '../core/save';
+import { buildMissionList, shortDate } from './dailyModal';
 import type { BossDef, SaveData, SaveSlot, WorldDef } from '../core/types';
 
 export interface RecordsModalOptions {
@@ -72,6 +75,15 @@ function statsTab(body: HTMLElement, { slot }: TabCtx): void {
     body.appendChild(b);
   }
   if (s.plays === 0) body.appendChild(el('p', 'rec-empty', 'まだ ぼうけんの きろくは ないよ。さいしょの ボスに ちょうせんしよう！'));
+}
+
+function dailyTab(body: HTMLElement, { save }: TabCtx): void {
+  const date = todayKey(new Date());
+  const st = getDaily(save, date);
+  body.appendChild(el('div', 'modal-label', `🗓 きょうの ミッション　${shortDate(date)}`));
+  body.appendChild(buildMissionList(date, st));
+  const n = st.completed.filter(Boolean).length;
+  body.appendChild(el('p', 'rec-empty', n >= 3 ? 'ぜんぶ たっせい！ あしたも あたらしい ミッションが くるよ！' : `きょうは ${n} / 3 たっせい！ あそんで ゲットしよう！`));
 }
 
 function worldHeading(w: WorldDef): string {
@@ -174,8 +186,9 @@ export function createRecordsModal(opts: RecordsModalOptions): { open(): void; c
   let tab = 'stats';
   const TABS: TabDef[] = [
     { id: 'stats', label: '📊 せんせき', render: (b, c) => statsTab(b, c) },
-    { id: 'dex', label: '📖 ボス図鑑', render: (b, c) => renderDex(b, c) },
+    { id: 'dex', label: '📖 ずかん', render: (b, c) => renderDex(b, c) },
     { id: 'rewards', label: '🎁 ごほうび', render: (b, c) => renderRewards(b, c) },
+    { id: 'daily', label: '🗓 きょう', render: (b, c) => dailyTab(b, c) },
   ];
 
   const change = (s: SaveData): void => {

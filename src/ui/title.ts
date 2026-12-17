@@ -10,7 +10,9 @@ import { createHowToModal } from './howToModal';
 import { createSettingsModal, genreLabel } from './settingsModal';
 import type { AdvancedSelection } from './settingsModal';
 import { createSlotModal } from './slotModal';
-import { getActiveSlot, getPlayerName } from '../core/save';
+import { getActiveSlot, getPlayerName, getDaily, markDailyBannerSeen } from '../core/save';
+import { todayKey } from '../core/dailyMissions';
+import { createDailyModal } from './dailyModal';
 import { formatBossLine } from '../core/lines';
 import { bossIconDataUrl } from '../render/bossIcon';
 import type { CourseId, SaveData, StageDef, WorldDef } from '../core/types';
@@ -102,8 +104,19 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
         renderSummary();
         renderFoe();
       }
+      maybeShowDaily();
     },
   });
+
+  const dailyModal = createDailyModal();
+  /** 今日のミッションを未確認なら、タイトルに被せて表示（初回起動・日付切替・枠切替で呼ぶ） */
+  function maybeShowDaily(): void {
+    if (dailyModal.isOpen() || root.classList.contains('hidden')) return;
+    const date = todayKey(new Date());
+    const st = getDaily(opts.getSave(), date);
+    if (st.seenBanner) return;
+    dailyModal.show(date, st, () => opts.onSaveChange(markDailyBannerSeen(opts.getSave(), date)));
+  }
 
   const worldOpen = (w: WorldDef = world): boolean => isWorldUnlocked(getActiveSlot(opts.getSave()), w, ALL_STAGES);
   const nextStageId = (): string => (worldOpen() ? nextChallengeStage(getActiveSlot(opts.getSave()), world).id : world.stages[0].id);
@@ -262,6 +275,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   startBtn.addEventListener('click', start);
 
   renderAll();
+  maybeShowDaily(); // 起動直後のタイトル
 
   return {
     show(preferStageId) {
@@ -274,6 +288,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
       stageId = pref && worldOpen() && isStageUnlocked(slot, world, pref.index) ? pref.id : nextStageId();
       renderAll();
       root.classList.remove('hidden');
+      maybeShowDaily();
     },
     hide: () => root.classList.add('hidden'),
     isVisible: () => !root.classList.contains('hidden'),

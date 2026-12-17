@@ -9,7 +9,8 @@ import { addItemToSave, awardStageItem, awardTreasureItem, setActiveDebuff } fro
 import { isWorldUnlocked } from './progression';
 import { allBankQuestions } from './questions';
 import { unlockedSkinIds, unlockedTitleIds } from './rewards';
-import { applyPlayStats, applyRevengeRecords, getActiveSlot, getPrevious, markStageCleared, recordPlay } from './save';
+import { applyPlayToDaily, dailyPlanFor, todayKey } from './dailyMissions';
+import { applyPlayStats, getDaily, setDaily, applyRevengeRecords, getActiveSlot, getPrevious, markStageCleared, recordPlay } from './save';
 
 /** ステージ ID → 定義（未知の ID は先頭ステージへフォールバック） */
 export function stageOf(id: string): StageDef {
@@ -36,6 +37,8 @@ export interface PlayOutcome {
   gotItems: string[];
   /** 今回新しく解放された時代（先頭 1 件）。なければ undefined */
   worldUnlocked: string | undefined;
+  /** 今回新しく達成した今日のミッション（なければ空） */
+  daily: { missions: { icon: string; text: string; reward: string }[]; allClear: boolean; allClearReward: string };
 }
 
 export interface PlayOutcomeContext {
@@ -81,7 +84,30 @@ export function applyPlayOutcome(
     for (let i = 0; i < (state.treasures ?? 0); i++) got.push(awardTreasureItem(ctx.rng));
     for (const id of got) next = addItemToSave(next, id);
   }
+  // 今日のミッション：達成したぶんのアイテムを即付与（所持上限は addItemToSave が丸める）
+  const dateKey = todayKey(new Date(ctx.now));
+  const du = applyPlayToDaily(getDaily(next, dateKey), dateKey, {
+    cleared: outcome === 'win',
+    endless: !!state.endless,
+    rank: playResult.rank,
+    correct: playResult.correct,
+    remaining: playResult.remaining,
+    maxCombo: playResult.maxCombo,
+    feverCount: state.counters?.feverCount ?? 0,
+    weaknessWins: state.counters?.weaknessWins ?? 0,
+    revengeWins: state.records.filter((r) => r.isRevenge && r.isCorrect).length,
+    criticalWins: state.counters?.criticalWins ?? 0,
+  });
+  next = setDaily(next, du.state);
+  for (const id of du.rewards) next = addItemToSave(next, id);
+  const plan = dailyPlanFor(dateKey);
+  const itemLabel = (id: ItemId): string => `${getItemDef(id)?.icon ?? ''} ${getItemDef(id)?.name ?? id}`;
+  const daily = {
+    missions: du.newlyCompleted.map((i) => ({ icon: plan.missions[i].def.icon, text: plan.missions[i].def.text, reward: itemLabel(plan.missions[i].reward) })),
+    allClear: du.allClearNow,
+    allClearReward: itemLabel(plan.allClearReward),
+  };
   const gotItems = got.map((id) => `${getItemDef(id)?.icon ?? ''} ${getItemDef(id)?.name ?? id}`);
   const worldUnlocked = WORLDS.filter((w) => isWorldUnlocked(getActiveSlot(next), w, ALL_STAGES) && !worldsBefore.includes(w.id)).map((w) => `${w.name}：${w.subtitle}`)[0];
-  return { save: next, stage, playResult, comparison, rewardIdsBefore, gotItems, worldUnlocked };
+  return { save: next, stage, playResult, comparison, rewardIdsBefore, gotItems, worldUnlocked, daily };
 }
