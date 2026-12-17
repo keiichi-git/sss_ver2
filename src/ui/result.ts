@@ -4,6 +4,7 @@ import { genreLabel } from './title';
 import { buildAiAnswerUrl, buildGeminiQuery, formatBossLine } from '../core/lines';
 import { worldOfStage } from '../data/worlds';
 import { isFunGenre } from '../data/fun';
+import { createMiniReview, isAllReviewed, isAnswerShown, showToggle, toggleFlip, toggleHidden, type MiniReviewState } from '../core/miniReview';
 
 export interface ResultData {
   state: GameState;
@@ -73,6 +74,8 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
   const comboEl = $('stat-combo');
   const changes = $('result-changes');
   const memo = $('result-memo');
+  const memoToggle = $<HTMLButtonElement>('memo-toggle');
+  const memoPraise = $('memo-praise');
   const nextBtn = $<HTMLButtonElement>('next-btn');
   const retryBtn = $<HTMLButtonElement>('retry-btn');
   const backBtn = $<HTMLButtonElement>('back-btn');
@@ -82,6 +85,30 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
   backBtn.addEventListener('click', onBack);
 
   let canNext = false;
+  let review: MiniReviewState = createMiniReview(0);
+  let missRows: { row: HTMLElement; prompt: string; correct: string }[] = [];
+
+  function renderReview(): void {
+    memoToggle.textContent = review.hidden ? '👀 答えをぜんぶ見る' : '🙈 答えをかくす';
+    memoToggle.setAttribute('aria-pressed', String(review.hidden));
+    missRows.forEach((m, i) => {
+      const shown = isAnswerShown(review, i);
+      m.row.textContent = '';
+      m.row.appendChild(el('span', 'memo-q', `${m.prompt} → `));
+      m.row.appendChild(shown ? el('span', 'memo-a', m.correct) : el('span', 'memo-chip', 'タップで答えを見る'));
+      m.row.classList.toggle('flippable', review.hidden);
+      m.row.classList.toggle('hiding', review.hidden && !shown);
+      if (review.hidden) m.row.setAttribute('aria-label', shown ? 'タップで答えをかくす' : 'タップで答えを見る');
+      else m.row.removeAttribute('aria-label');
+    });
+    memoPraise.classList.toggle('hidden', !isAllReviewed(review));
+  }
+
+  memoToggle.addEventListener('click', () => {
+    review = toggleHidden(review);
+    renderReview();
+    memoToggle.blur();
+  });
 
   function confetti(): void {
     const box = el('div', 'confetti');
@@ -195,9 +222,18 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
       if (state.records.every((x) => x.isCorrect)) {
         memo.appendChild(el('p', 'perfect', 'パーフェクト論破！'));
       }
-      for (const m of misses) {
-        memo.appendChild(el('p', 'memo-row', `${m.prompt} → ${m.correct}`));
-      }
+      review = createMiniReview(misses.length);
+      missRows = misses.map((m, i) => {
+        const row = el('p', 'memo-row');
+        row.addEventListener('click', () => {
+          review = toggleFlip(review, i);
+          renderReview();
+        });
+        memo.appendChild(row);
+        return { row, prompt: m.prompt, correct: m.correct };
+      });
+      memoToggle.classList.toggle('hidden', !showToggle(review));
+      renderReview();
       if (fun.length > 0) {
         memo.appendChild(el('p', 'memo-sub', '今回出たお遊びネタ'));
         for (const f of fun) {

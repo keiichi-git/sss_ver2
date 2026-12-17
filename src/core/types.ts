@@ -457,6 +457,8 @@ export interface PlayerStats {
   revengeWins: number;
   criticalWins: number;
   endlessBestStreak: number;
+  /** 今日のミッション全クリ回数（旧セーブは未設定＝0 扱い） */
+  dailyAllClears?: number;
   subjectStats: Record<string, { asked: number; correct: number }>;
 }
 

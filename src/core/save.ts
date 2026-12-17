@@ -173,6 +173,7 @@ function parseStats(raw: unknown): PlayerStats {
     revengeWins: nonNeg(raw.revengeWins),
     criticalWins: nonNeg(raw.criticalWins),
     endlessBestStreak: nonNeg(raw.endlessBestStreak),
+    ...(raw.dailyAllClears !== undefined ? { dailyAllClears: nonNeg(raw.dailyAllClears) } : {}),
     subjectStats,
   };
 }
@@ -288,6 +289,11 @@ function withActive(save: SaveData, fn: (s: SaveSlot) => SaveSlot): SaveData {
   const slots = [...save.slots];
   slots[save.activeSlot] = fn(getActiveSlot(save));
   return { ...save, slots };
+}
+
+/** アクティブ枠の累計戦績を書き換える */
+export function withStats(save: SaveData, fn: (s: PlayerStats) => PlayerStats): SaveData {
+  return withActive(save, (slot) => ({ ...slot, stats: fn(slot.stats) }));
 }
 
 /** アクティブ枠の今日のミッション状態（別の日付・未設定は当日の初期状態） */

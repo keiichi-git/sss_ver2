@@ -422,3 +422,13 @@ img { -webkit-user-drag: none; user-drag: none; }
 .result-daily { display: flex; flex-direction: column; gap: 4px; }
 .daily-row { font-weight: 900; font-size: 14px; color: #14532D; text-align: center; background: linear-gradient(180deg, #D1FAE5, #A7F3D0); border: 3px solid #16A34A; border-radius: 12px; padding: 6px 10px; box-shadow: 0 0 10px rgba(22,163,74,.45); }
 .daily-row.all { color: #7C2D12; background: linear-gradient(180deg, #FEF3C7, #FDE047); border-color: #F59E0B; box-shadow: 0 0 14px rgba(245,158,11,.7); }
+
+/* ミニ復習：かくす／めくる */
+.memo-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.memo-head .block-title { margin: 4px 0 0; }
+.memo-toggle { flex: none; font-weight: 900; font-size: 13px; color: var(--brown); background: #FFFBEB; border: 2px solid var(--brown); border-radius: 999px; padding: 6px 12px; min-height: 40px; box-shadow: 0 2px 0 #B45309; touch-action: manipulation; user-select: none; }
+.memo-toggle:active { transform: translateY(1px); box-shadow: none; }
+.memo-row.flippable { cursor: pointer; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; touch-action: manipulation; user-select: none; }
+.memo-chip { display: inline-block; font-size: 13px; font-weight: 900; color: #7C2D12; background: #FDE68A; border: 2px dashed #B45309; border-radius: 999px; padding: 4px 12px; }
+.memo-a { color: #B91C1C; }
+.memo-praise { margin: 6px 0 0; text-align: center; font-size: 14px; font-weight: 900; color: #15803D; }
