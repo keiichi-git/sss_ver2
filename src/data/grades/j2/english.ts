@@ -343,7 +343,7 @@ const EXTRA: Row[] = [
   N('単語', 'child の複数形は？', 'children', ['childs', 'childes']),
   H('単語', 'man の複数形は？', 'men', ['mans', 'manes']),
   N('命令文', '「静かにして」は？', 'Be quiet.', ['Is quiet.', 'Being quiet.']),
-  N('命令文', '「走らないで」は？', 'Don\'t run.', ['Not run.', 'No running.']),
+  N('命令文', '「走らないで」は？', 'Don\'t run.', ['Not run.', 'Running.']),
   H('不定詞', 'It is too hot ( ) play.', 'to', ['for', 'of']),
   H('感嘆文', '( ) a big dog!', 'What', ['How', 'Which']),
 ];

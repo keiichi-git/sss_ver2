@@ -133,7 +133,7 @@ Claude Code チームは、将来の拡張で手戻りが起きないよう本�
 - [x] **ステップ 4.3.5**：デバフ名「神の試練」変更 ＆ 合体技・助っ人「隣に並んで参戦」演出（[step04.3.5-trial-name-and-assist-visuals.md](tasks/step04.3.5-trial-name-and-assist-visuals.md)）
 - [x] **ステップ 4.4**：やり込み称号の大幅拡充 ＆ リザルト「ミニ復習」強化（[step04.4-titles-and-review.md](tasks/step04.4-titles-and-review.md)）
   - やり込み新称号 8 種を追加し、リザルトの「おしかった問題」に答えを隠して 1 問ずつタップでめくれるミニ復習機能を追加
-- [-] **ステップ 4.5**：お遊び新ジャンル追加 ＆ 問題バンク 2 周目拡充（[step04.5-fun-genres-and-questions.md](tasks/step04.5-fun-genres-and-questions.md)）
+- [x] **ステップ 4.5**：お遊び新ジャンル追加 ＆ 問題バンク 2 周目拡充（[step04.5-fun-genres-and-questions.md](tasks/step04.5-fun-genres-and-questions.md)）
   - お遊びに `いきもの`・`せかいのふしぎ`（各 80 問以上）を追加し、小 4〜中 3・受験パックの問題数を 2 周目拡充
 - 以降（新ワールド追加時）：**原始 → 地底 → 未来 → 宇宙 → EX カオス（夢の中の子ども落書きタッチ世界）** へ順次拡張（詳細は `docs/FUTURE_WORLDS.md`）
 

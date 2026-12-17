@@ -488,7 +488,7 @@ ROWS.push(
   ['std', '文法', 'Ken and I ( ) friends.', 'are', ['is', 'am', 'be']],
   ['std', '英単語', '「月曜日」を英語で！', 'Monday', ['Sunday', 'Tuesday', 'Friday']],
   ['std', '熟語', 'come in の意味は？', '入る', ['出る', '座る', '帰る']],
-  ['std', '文法', 'Look ( ) the sky!', 'at', ['to', 'on', 'of']],
+  ['std', '文法', 'Look ( ) the sky!', 'at', ['for', 'on', 'of']],
   ['std', '英単語', 'big の反対の語は？', 'small', ['tall', 'long', 'high']],
   ['mid', '文法', 'This book ( ) by Soseki.', 'was written', ['wrote', 'is writing', 'writes']],
   ['mid', '語形変化', 'tall の最上級は？', 'tallest', ['most tall', 'tallist', 'more tall']],

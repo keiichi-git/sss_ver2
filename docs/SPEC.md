@@ -346,3 +346,7 @@
 ## ステップ4.4 やり込み称号＆ミニ復習
 - 称号 8 種追加（計 17）：`UnlockCondition` に `allWorldsCleared`／`sRankBossCount`／`maxCombo`／`weaknessWins`／`unlockedLoreCount`／`dailyAllClears` を追加。`PlayerStats.dailyAllClears?`（任意・未設定は 0 扱い）は今日のミッション全クリ時に `applyPlayOutcome` が加算。
 - リザルト「おしかった知恵メモ」：`🙈 答えをかくす`⇄`👀 答えをぜんぶ見る`。状態管理は純粋関数 `core/miniReview.ts`。初期は答え表示、0 件ならボタン非表示、全問めくると称賛文。
+
+## ステップ4.5 お遊び新ジャンル＆問題バンク2周目拡充
+- お遊びジャンル `いきもの`（`data/fun/animals.ts`、約90問）・`せかいのふしぎ`（`data/fun/wonders.ts`、約100問）を追加。`FUN_GENRES` / `FUN_BANK` に登録するだけで設定チップ・出題・集中モード・リベンジに連動する。
+- 問題バンク追記（既存行は不変、末尾追記のみ）：小4〜6・中1〜3 の主要教科各 +25 問前後、中学受験・高校受験の各教科 +24 問（std/mid/top 各 8）。AI による事実・答えの一意性レビュー済み（人間の目視確認は未実施）。
