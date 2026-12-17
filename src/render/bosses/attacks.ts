@@ -76,6 +76,11 @@ export const ATTACK_DRAWERS: Record<string, AttackDrawer> = {
   athena: (a) => drawAegisFlash(a),
   cthulhu: (a) => drawCosmicWave(a),
   zeus: (a) => drawSkyThunder(a),
+  hunter: (a) => drawAxeShock(a),
+  tamer: (a) => drawLeafWind(a),
+  shaman: (a) => drawTotemRing(a),
+  mammoth: (a) => drawGlacierCrush(a),
+  tyranno: (a) => drawLavaEruption(a),
 };
 
 /** 未登録種別のフォールバック：白金色のエネルギー波が迫る */
@@ -745,4 +750,203 @@ function drawSkyThunder({ ctx, v, g, sx, y, k, e, time: t }: AttackArgs): void {
     ctx.lineWidth = Math.max(1.5, 5 * k);
     ctx.stroke();
   }
+}
+
+// ───────── World 4：原始 ─────────
+
+/** hunter: 石斧の衝撃波が広がり、岩のかけらが飛び散る */
+function drawAxeShock({ ctx, v, g, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const f = (e * 1.1 + i * 0.22) % 1;
+    const r = (30 + 160 * f) * u * (0.6 + k * 0.5);
+    ctx.strokeStyle = `rgba(253,186,116,${0.9 * (1 - f)})`;
+    ctx.lineWidth = Math.max(3, 9 * k * (1 - f * 0.5));
+    ctx.beginPath();
+    ctx.ellipse(sx, y, r, r * 0.4, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // 大石斧（回転しながら迫る）
+  ctx.translate(sx, y);
+  ctx.rotate(Math.sin(t * 9) * 0.5);
+  ctx.scale(k, k);
+  ctx.fillStyle = '#92400E';
+  ctx.fillRect(-4, -42, 8, 84);
+  ctx.fillStyle = '#9CA3AF';
+  ctx.strokeStyle = '#374151';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(4, -42);
+  ctx.lineTo(44, -34);
+  ctx.lineTo(36, -2);
+  ctx.lineTo(4, -12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  // 飛散する岩
+  ctx.fillStyle = '#A8A29E';
+  for (let i = 0; i < 9; i++) {
+    const f = (t * 1.6 + i / 9) % 1;
+    const a = i * 2.3;
+    const px = sx + Math.cos(a) * 130 * u * f * (0.5 + e);
+    const py = y - 40 * u * Math.sin(f * Math.PI) + f * 50 * u + Math.sin(a) * 20 * u;
+    ctx.globalAlpha = 1 - f * 0.6;
+    ctx.beginPath();
+    ctx.arc(px, py, Math.max(2.5, 8 * k * (1 - f * 0.4)), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  void g;
+}
+
+/** tamer: 緑のリーフウィンドが渦を巻いて突進し、葉っぱが舞う */
+function drawLeafWind({ ctx, v, sx, sy, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(134,239,172,0.6)';
+  ctx.lineWidth = Math.max(2, 6 * k);
+  for (let i = 0; i < 6; i++) {
+    const f = (t * 1.8 + i / 6) % 1;
+    const yy = lerp(sy, y + 20 * u, f);
+    const w = (20 + 110 * f) * u * (0.5 + e);
+    ctx.globalAlpha = 1 - f * 0.7;
+    ctx.beginPath();
+    ctx.ellipse(sx, yy, w, w * 0.3, 0, Math.PI * 0.1, Math.PI * 1.6);
+    ctx.stroke();
+  }
+  ctx.restore();
+  for (let i = 0; i < 12; i++) {
+    const f = (t * 1.4 + i / 12) % 1;
+    const a = i * 1.9 + t * 4;
+    const px = sx + Math.cos(a) * 110 * u * f * (0.4 + e);
+    const py = lerp(sy, y, f) + Math.sin(a) * 26 * u;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(a);
+    ctx.globalAlpha = 1 - f * 0.5;
+    ctx.fillStyle = i % 2 ? '#22C55E' : '#86EFAC';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, Math.max(4, 15 * k), Math.max(2, 6 * k), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/** shaman: オレンジの炎のトーテムリングが重なって迫る */
+function drawTotemRing({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 4; i++) {
+    const f = (e * 1.1 + i * 0.2) % 1;
+    const r = (28 + 140 * f) * u * (0.6 + k * 0.5);
+    ctx.strokeStyle = `rgba(${i % 2 ? '251,146,60' : '250,204,21'},${0.9 * (1 - f)})`;
+    ctx.lineWidth = Math.max(3, 10 * k);
+    ctx.beginPath();
+    ctx.ellipse(sx, y - 20 * u * f, r, r * 0.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // ゆらめく炎の舌
+  for (let i = 0; i < 10; i++) {
+    const f = (t * 1.5 + i / 10) % 1;
+    const a = i * 0.63 + t;
+    const px = sx + Math.cos(a) * 100 * u * (0.4 + e);
+    const py = y + Math.sin(a) * 35 * u - f * 60 * u;
+    ctx.globalAlpha = 1 - f;
+    ctx.fillStyle = f < 0.5 ? '#FDE047' : '#F97316';
+    ctx.beginPath();
+    ctx.ellipse(px, py, Math.max(3, 9 * k * (1 - f * 0.5)), Math.max(5, 16 * k * (1 - f * 0.4)), 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** mammoth: 氷青の氷河クラッシュ波が地面を走り、氷柱が突き出す */
+function drawGlacierCrush({ ctx, v, g, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const w = (70 + 220 * e) * u;
+  const gr = ctx.createLinearGradient(sx - w, 0, sx + w, 0);
+  gr.addColorStop(0, 'rgba(186,230,253,0)');
+  gr.addColorStop(0.5, 'rgba(125,211,252,0.7)');
+  gr.addColorStop(1, 'rgba(186,230,253,0)');
+  ctx.fillStyle = gr;
+  ctx.beginPath();
+  ctx.ellipse(sx, y + 10 * u, w, w * 0.22, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const n = 7;
+  for (let i = 0; i < n; i++) {
+    const f = (i - (n - 1) / 2) / ((n - 1) / 2);
+    const px = sx + f * w * 0.85;
+    const h = (40 + 90 * e) * u * (1 - Math.abs(f) * 0.5) * (0.85 + 0.15 * Math.sin(t * 8 + i));
+    const bw = Math.max(5, 16 * k);
+    const by = y + 14 * u + Math.abs(f) * 10 * u;
+    ctx.fillStyle = i % 2 ? '#E0F2FE' : '#7DD3FC';
+    ctx.strokeStyle = '#0369A1';
+    ctx.lineWidth = Math.max(1.5, 3 * k * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(px - bw, by);
+    ctx.lineTo(px, by - h);
+    ctx.lineTo(px + bw, by);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#FFFFFF';
+  for (let i = 0; i < 10; i++) {
+    const f = (t * 1.2 + i / 10) % 1;
+    ctx.globalAlpha = 1 - f;
+    ctx.fillRect(sx + Math.cos(i * 2.4) * w * 0.9 * f, y - f * 90 * u + Math.sin(i) * 20 * u, Math.max(2, 5 * k), Math.max(2, 5 * k));
+  }
+  ctx.globalAlpha = 1;
+  void g;
+}
+
+/** tyranno: 火山の噴火。溶岩弾が降り、炎の波が迫る */
+function drawLavaEruption({ ctx, v, g, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const topY = g.groundY - 360 * u * g.scale;
+  const R = (110 + 220 * e) * u;
+  const rg = ctx.createRadialGradient(sx, topY, 8 * u, sx, topY, R);
+  rg.addColorStop(0, 'rgba(254,240,138,0.85)');
+  rg.addColorStop(0.5, 'rgba(249,115,22,0.45)');
+  rg.addColorStop(1, 'rgba(220,38,38,0)');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.arc(sx, topY, R, 0, Math.PI * 2);
+  ctx.fill();
+  // 降り注ぐ溶岩弾
+  for (let i = 0; i < 11; i++) {
+    const f = (t * 1.1 + i / 11) % 1;
+    const px = sx + (((i * 0.37) % 1) - 0.5) * 300 * u * (0.4 + e) + Math.sin(t * 3 + i) * 10 * u;
+    const py = lerp(topY, y + 30 * u, f * f);
+    const r = Math.max(4, (9 + (i % 3) * 4) * k);
+    ctx.fillStyle = '#FDE047';
+    ctx.beginPath();
+    ctx.arc(px, py, r * 1.5, 0, Math.PI * 2);
+    ctx.globalAlpha = 0.5;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = i % 2 ? '#EF4444' : '#F97316';
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // 手前に走る炎の波
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 3; i++) {
+    const f = (e * 1.1 + i * 0.25) % 1;
+    const r = (40 + 190 * f) * u * (0.6 + k * 0.4);
+    ctx.strokeStyle = `rgba(251,146,60,${0.9 * (1 - f)})`;
+    ctx.lineWidth = Math.max(3, 11 * k * (1 - f * 0.4));
+    ctx.beginPath();
+    ctx.ellipse(sx, y + 10 * u, r, r * 0.3, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
 }

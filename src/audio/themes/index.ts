@@ -1,6 +1,7 @@
 // 時代別 BGM テーマのレジストリ。新しい時代は themes/ に曲を足してここへ登録するだけ。
 import { ancient } from './ancient';
 import { myth } from './myth';
+import { prehistoric } from './prehistoric';
 import { medieval } from './medieval';
 import type { BgmTheme } from './types';
 
@@ -12,6 +13,7 @@ const THEMES: Record<string, BgmTheme> = {
   medieval,
   ancient,
   myth,
+  prehistoric,
 };
 
 /** 未知 ID・未指定は medieval にフォールバック */

@@ -519,6 +519,6 @@ describe('nextUnclearedStage', () => {
     let s = emptySave();
     for (const st of ALL_STAGES) s = markStageCleared(s, 'j3', st.id);
     expect(idOf(nextUnclearedStage(s, 'j3'))).toBe(lastId);
-    expect(lastId).toBe('myth-5');
+    expect(lastId).toBe('prehistoric-5');
   });
 });
