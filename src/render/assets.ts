@@ -74,8 +74,9 @@ export const getGimmickImage = (kind: GimmickSpriteKind, world = getRenderTheme(
  * 未指定・未読込・失敗時は標準 leader-hero、それも無ければ null（Canvas 仮描画）。
  */
 export const getLeaderImage = (world = getRenderTheme().assetDir, skinFile?: string | null): HTMLImageElement | null => {
-  const file = skinFile ?? (activeSkin && activeSkin.world === world ? activeSkin.file : null);
-  return (file ? getImage(world, file) : null) ?? getImage(world, LEADER_FILE);
+  // 装備中スキンは時代をまたいで着る（スキン自身の素材ディレクトリから読む）
+  const skin = skinFile ? getImage(world, skinFile) : activeSkin ? getImage(activeSkin.world, activeSkin.file) : null;
+  return skin ?? getImage(world, LEADER_FILE);
 };
 
 /** 装備中スキン（描画側が getLeaderImage() で自動参照する）。null＝標準リーダー */

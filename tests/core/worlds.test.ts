@@ -83,14 +83,16 @@ describe('getStage / nextStage', () => {
   it('getStage で ID から引ける', () => {
     for (const id of ids) expect(getStage(id)?.id).toBe(id);
   });
-  it('nextStage の連鎖: 1→2→3→4→5→null', () => {
+  it('nextStage の連鎖: 中世1〜5→古代1〜5→null', () => {
     let cur: ReturnType<typeof nextStage> = getStage('medieval-1') ?? null;
     const seen: string[] = [];
     while (cur) {
       seen.push(cur.id);
       cur = nextStage(cur.id);
     }
-    expect(seen).toEqual(ids);
-    expect(nextStage('medieval-5')).toBeNull();
+    // 中世 5 → 古代 1〜5 とつながり、古代 5 が最後
+    expect(seen).toEqual([...ids, 'ancient-1', 'ancient-2', 'ancient-3', 'ancient-4', 'ancient-5']);
+    expect(nextStage('medieval-5')?.id).toBe('ancient-1');
+    expect(nextStage('ancient-5')).toBeNull();
   });
 });

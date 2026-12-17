@@ -4,7 +4,8 @@ import { answerBossQuestion, answerGate, createGame } from '../../src/core/game'
 import type { CourseId, GameState, GateQuestion, Side } from '../../src/core/types';
 import { bossLevel } from '../../src/core/grades';
 import { GATE_COUNT, HARD_GATE_INDEXES, MIX_GENRE, ROAD_GATE_COUNT } from '../../src/core/types';
-import { ALL_STAGES } from '../../src/data/worlds';
+import { MEDIEVAL } from '../../src/data/worlds/medieval';
+const ALL_STAGES = MEDIEVAL.stages;
 
 const COURSES: CourseId[] = ['e4', 'j3'];
 // 弱点モード：特定の弱点（⚡×2/÷2）とぜんぶ弱点（⚡×1.5/÷1.5）の両方で検証する

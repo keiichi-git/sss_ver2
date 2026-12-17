@@ -4,6 +4,8 @@
 import type { WorldUiTheme } from '../core/types';
 
 export interface DashButton {
+  /** 時代が変わったときに文言・アイコンを差し替える */
+  setUi(ui: WorldUiTheme): void;
   setVisible(visible: boolean): void;
   dispose(): void;
 }
@@ -49,6 +51,11 @@ export function createDashButton(stage: HTMLElement, ui: WorldUiTheme, onHold: (
   btn.addEventListener('contextmenu', (e) => e.preventDefault());
 
   return {
+    setUi(next: WorldUiTheme): void {
+      btn.setAttribute('aria-label', next.dashLabel);
+      (btn.querySelector('.dash-ico img') as HTMLImageElement).src = `./assets/${next.assetDir}/${next.dashIconSrc}`;
+      (btn.querySelector('.dash-cap') as HTMLElement).textContent = next.dashLabel;
+    },
     setVisible(visible: boolean): void {
       btn.classList.toggle('hidden', !visible);
       if (!visible) set(false);

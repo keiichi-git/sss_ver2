@@ -298,3 +298,12 @@
 - **ストックアイテム 10 種**（`src/data/items.ts`・`src/core/items.ts`）：各最大 5 個、持ち込み 1 枠（`equippedItem`）。自動系（きよめの水・黄金の大盾・時の砂時計）は出陣時に適用して消費、💎不思議な玉は敗北時に 1 回だけ「そのバトルの最初から」復活して消費（※開始時点への巻き戻し）。任意系（角笛 +25 人・たいまつ・虫眼鏡・秘伝書＝分身＋攻撃 2 倍・敵の弱みメモ・オーパーツ＝ランダム発動）はプレイ中、突撃ボタン上の 1 ボタンで使用し消費。入手＝クリア報酬 1 個（S ランクはレア確率アップ）＋道中ギミック `treasure`（🎁 お宝袋）を拾って勝利したぶん。
 - **相関・合体援軍**（`src/data/bossRelations.ts`・`src/core/comboAssist.ts`）：相関ペアは中世 3 組（prince⇄king／local-lord⇄noble／elite-student⇄prince）。ボス戦の各ターン開始に、敵側（30%・1 バトル最大 1 回）で合体攻撃（誤答時の損耗 ×1.2）／変わり身（正解ダメージ ×0.8）、味方側＝撃破済みの改心ボス（25%・最大 1 回）で合体突撃（×1.2）／身代わりガード（損耗 ×0.8）。同ターンは敵側優先。ボス図鑑の詳細に「🤝 つながり」を表示。
 - **UI**：タイトルに `🎒 もちもの` チップ（デバフ中バッジ付き）とモーダル（全 10 種・持ち込み・きよめ）、プレイ HUD にデバフバッジと任意アイテム 1 ボタン、あそびかた 4 枚目カード、リザルトに「🎒 アイテム ゲット！」。
+
+## ステップ 3.4 追加仕様（World 2 古代）
+- `src/data/worlds/ancient.ts`：`ANCIENT`（5 ステージ・ボス 5 体：書記官／戦車隊長／踊り子／女王／ファラオ、`bossDebuff: 'curse'`）。`prideHp` は小4 120→235／中3 125→240 で単調増加。バランス検証は `tests/core/ancient.test.ts`（road 5/7 正解で 2〜3 問、全弱点モードのステージ5はやや厳しめで最大 3 問）。
+- 解放：`WorldDef.unlock.requiresStageId`（`medieval-5` クリア）。判定は `isWorldUnlocked(slot, world, allStages)`（core/progression.ts）。`WORLDS=[MEDIEVAL, ANCIENT]`、`worldOfStage(stageId)`。ステージ順次解放は従来どおり。`nextStage('medieval-5')` は `ancient-1`。
+- 相関データ `bossRelations` は 11 組（中世 3＋時代またぎ 5＋古代 3）。`relationsOf(id, relations?)`。
+- ごほうび：古代スキン 4 種（旅人／神官／ファラオ／ラクダ騎士）＋称号 1。リーダー画像は装備スキンの `assetWorld` から読み込む（時代をまたいで使用可）。
+- BGM：`audio/themes/ancient.ts`（D フリジアン・ドミナント）。ボス攻撃演出 5 種は `ATTACK_DRAWERS` に登録。
+- エンドレスの出題プールは解放済み時代のステージすべて。リザルトに時代解放バナー。
+- 未検証：古代ボス攻撃演出の実機確認、BGM の聴感、実機 60fps。
