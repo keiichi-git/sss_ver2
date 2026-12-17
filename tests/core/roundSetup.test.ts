@@ -33,4 +33,24 @@ describe('roundSetupFor', () => {
     const s = { ...emptySlot(), activeDebuff: { kind: 'curse', sourceBossId: 'x' } };
     expect(roundSetupFor(s as never, stage, WORLDS).debuff).toBe('curse');
   });
+  it('chaosDream は過去 7 種のいずれかに展開され chaosExpanded が立つ', () => {
+    const PAST7 = ['pressure', 'curse', 'divinePunishment', 'wildRoar', 'darkness', 'hacking', 'highGravity'];
+    const s = { ...emptySlot(), activeDebuff: { kind: 'chaosDream', sourceBossId: 'x' } };
+    for (let i = 0; i < 30; i++) {
+      const r = roundSetupFor(s as never, stage, WORLDS);
+      expect(PAST7).toContain(r.debuff);
+      expect(r.chaosExpanded).toBe(true);
+    }
+  });
+  it('通常のデバフでは chaosExpanded は立たない', () => {
+    const s = { ...emptySlot(), activeDebuff: { kind: 'curse', sourceBossId: 'x' } };
+    expect(roundSetupFor(s as never, stage, WORLDS).chaosExpanded).toBeFalsy();
+  });
+  it('きよめの水を持つと chaosDream ごと浄化される', () => {
+    const s = { ...emptySlot(), equippedItem: 'purify', items: { purify: 1 }, activeDebuff: { kind: 'chaosDream', sourceBossId: 'x' } };
+    const r = roundSetupFor(s as never, stage, WORLDS);
+    expect(r.itemId).toBe('purify');
+    expect(r.debuff).toBeUndefined();
+    expect(r.chaosExpanded).toBeFalsy();
+  });
 });

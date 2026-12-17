@@ -60,7 +60,7 @@ export function createEndlessWave(
   weakness: string,
   prev: GameState | null,
   recentIds: string[] = [],
-  extra: Pick<CreateGameOptions, 'debuff' | 'partner' | 'allies' | 'itemFx'> = {},
+  extra: Pick<CreateGameOptions, 'debuff' | 'partner' | 'allies' | 'itemFx' | 'layout'> = {},
 ): GameState {
   const sc = endlessScaling(wave);
   const base = createGame(course, questions, stage, weakness, {

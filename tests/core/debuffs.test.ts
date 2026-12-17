@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEBUFF_KINDS,
+  applyDebuffToLayout,
+  gimmickExtraPower,
+  gravityMoveMultiplier,
+  isDarknessDebuff,
+  isHackingDebuff,
+  resolveEffectiveDebuff,
   DEBUFF_SHATTER_BONUS,
   MIN_BOSS_TIME,
   applyBossTimeDebuff,
@@ -9,7 +16,9 @@ import {
   worldFinalBossId,
 } from '../../src/core/debuffs';
 import { answerGate, bossTimeLimitFor, createGame } from '../../src/core/game';
-import { ROAD_GATE_COUNT } from '../../src/core/types';
+import { ENDLESS_LAYOUT, ROAD_GATE_COUNT, STANDARD_LAYOUT } from '../../src/core/types';
+import { mulberry32 } from '../../src/core/rng';
+import { DEBUFF_INFO } from '../../src/data/debuffs';
 import type { GameState } from '../../src/core/types';
 import { WORLDS } from '../../src/data/worlds';
 import { makeStage, standardGates } from './helpers';
@@ -119,5 +128,85 @@ describe('革命フィーバーで打ち砕き', () => {
     const r = answerGate(road({ combo: 2 }), 'left');
     expect(r.feverStarted).toBe(true);
     expect(r.debuffShattered).toBeFalsy();
+  });
+});
+
+describe('全 8 種のデバフ（Phase 4 土台）', () => {
+  const ALL = ['pressure', 'curse', 'divinePunishment', 'wildRoar', 'darkness', 'hacking', 'highGravity', 'chaosDream'];
+  const PAST7 = ALL.filter((k) => k !== 'chaosDream');
+
+  it('DEBUFF_KINDS に 8 種すべて含まれ、DEBUFF_INFO に表示定義がある', () => {
+    expect(DEBUFF_KINDS).toHaveLength(8);
+    for (const k of ALL) {
+      expect(DEBUFF_KINDS).toContain(k);
+      const info = (DEBUFF_INFO as Record<string, { icon: string; label: string; desc: string }>)[k];
+      expect(info).toBeDefined();
+      expect(info.icon).toBeTruthy();
+      expect(info.label).toBeTruthy();
+      expect(info.desc).toBeTruthy();
+    }
+  });
+  it('gimmickExtraPower は wildRoar のみ 3', () => {
+    expect(gimmickExtraPower('wildRoar')).toBe(3);
+    for (const k of ALL.filter((x) => x !== 'wildRoar')) expect(gimmickExtraPower(k as never)).toBe(0);
+    expect(gimmickExtraPower(undefined)).toBe(0);
+  });
+  it('isDarknessDebuff / isHackingDebuff', () => {
+    expect(isDarknessDebuff('darkness')).toBe(true);
+    expect(isHackingDebuff('hacking')).toBe(true);
+    for (const k of ALL.filter((x) => x !== 'darkness')) expect(isDarknessDebuff(k as never)).toBe(false);
+    for (const k of ALL.filter((x) => x !== 'hacking')) expect(isHackingDebuff(k as never)).toBe(false);
+    expect(isDarknessDebuff(undefined)).toBe(false);
+    expect(isHackingDebuff(undefined)).toBe(false);
+  });
+  it('applyDebuffToLayout: hacking で bonusIndexes が 1 増え、元を破壊しない（通常）', () => {
+    const before = JSON.stringify(STANDARD_LAYOUT);
+    const r = applyDebuffToLayout(STANDARD_LAYOUT, 'hacking');
+    expect(r.bonusIndexes).toHaveLength(STANDARD_LAYOUT.bonusIndexes.length + 1);
+    expect(r.bonusIndexes).toContain(1);
+    expect(r.hardIndexes).toContain(1);
+    expect(JSON.stringify(STANDARD_LAYOUT)).toBe(before);
+    expect(r).not.toBe(STANDARD_LAYOUT);
+  });
+  it('applyDebuffToLayout: エンドレスでも動作（index 0 が追加される）', () => {
+    const before = JSON.stringify(ENDLESS_LAYOUT);
+    const r = applyDebuffToLayout(ENDLESS_LAYOUT, 'hacking');
+    expect(r.bonusIndexes).toHaveLength(ENDLESS_LAYOUT.bonusIndexes.length + 1);
+    expect(r.bonusIndexes).toContain(0);
+    expect(r.hardIndexes).toContain(0);
+    expect(JSON.stringify(ENDLESS_LAYOUT)).toBe(before);
+  });
+  it('applyDebuffToLayout: すでに bonus にある場合は空きから 1 つ追加（重複なし）', () => {
+    const l = { ...STANDARD_LAYOUT, hardIndexes: [...STANDARD_LAYOUT.hardIndexes, 1], bonusIndexes: [1, 3, 6] };
+    const r = applyDebuffToLayout(l, 'hacking');
+    expect(r.bonusIndexes).toHaveLength(4);
+    expect(new Set(r.bonusIndexes).size).toBe(4);
+    for (const i of r.bonusIndexes) expect(r.hardIndexes).toContain(i);
+  });
+  it('applyDebuffToLayout: hacking 以外はレイアウト不変', () => {
+    for (const k of ALL.filter((x) => x !== 'hacking')) {
+      expect(applyDebuffToLayout(STANDARD_LAYOUT, k as never).bonusIndexes).toEqual(STANDARD_LAYOUT.bonusIndexes);
+    }
+    expect(applyDebuffToLayout(STANDARD_LAYOUT, undefined).bonusIndexes).toEqual(STANDARD_LAYOUT.bonusIndexes);
+  });
+  it('gravityMoveMultiplier: highGravity は 0.62、他は 1', () => {
+    expect(gravityMoveMultiplier('highGravity')).toBeLessThan(1);
+    expect(gravityMoveMultiplier('highGravity')).toBeCloseTo(0.62, 5);
+    for (const k of ALL.filter((x) => x !== 'highGravity')) expect(gravityMoveMultiplier(k as never)).toBe(1);
+    expect(gravityMoveMultiplier(undefined)).toBe(1);
+  });
+  it('resolveEffectiveDebuff: chaosDream は過去 7 種のいずれか（自身は返さない）', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const r = resolveEffectiveDebuff('chaosDream', mulberry32(seed));
+      expect(PAST7).toContain(r);
+      seen.add(r as string);
+    }
+    expect(seen.size).toBe(7);
+  });
+  it('resolveEffectiveDebuff: それ以外はそのまま', () => {
+    const rng = mulberry32(1);
+    for (const k of PAST7) expect(resolveEffectiveDebuff(k as never, rng)).toBe(k);
+    expect(resolveEffectiveDebuff(undefined, rng)).toBeUndefined();
   });
 });

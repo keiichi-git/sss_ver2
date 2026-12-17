@@ -249,7 +249,15 @@ export interface GameState {
   treasures?: number;
 }
 
-export type StageDebuffKind = 'pressure' | 'curse' | 'divinePunishment';
+export type StageDebuffKind =
+  | 'pressure'
+  | 'curse'
+  | 'divinePunishment'
+  | 'wildRoar'
+  | 'darkness'
+  | 'hacking'
+  | 'highGravity'
+  | 'chaosDream';
 export type BattleDebuffKind = 'stagger';
 export type TurnAssistKind = 'comboAttack' | 'substitute' | 'allyCombo' | 'allyGuard';
 

@@ -3,7 +3,7 @@ import './dash.css';
 import { loadQuestionBank } from './data/loader';
 import { ALL_STAGES, DEFAULT_WORLD, WORLDS, getStage, nextStage, worldOfStage } from './data/worlds';
 import { isWorldUnlocked } from './core/progression';
-import { debuffAfterPlay, forcesStretch } from './core/debuffs';
+import { applyDebuffToLayout, debuffAfterPlay, forcesStretch } from './core/debuffs';
 import { roundSetupFor, type RoundSetup } from './core/roundSetup';
 import { addItemToSave, applyStartItem, awardStageItem, awardTreasureItem, consumeEquippedItem, setActiveDebuff, useTapItem } from './core/items';
 import { getItemDef, type ItemId } from './data/items';
@@ -11,7 +11,7 @@ import type { WorldDef } from './core/types';
 import { allBankQuestions, buildQuestionSet } from './core/questions';
 import { createGame } from './core/game';
 import { carryOverCrowd, createEndlessWave, endlessStageFor, streakAtEnd } from './core/endless';
-import { ENDLESS_LAYOUT } from './core/types';
+import { ENDLESS_LAYOUT, STANDARD_LAYOUT } from './core/types';
 import { compareResults, summarizeGame } from './core/history';
 import { getPlayerName, getPrevious, markStageCleared, recordPlay, setLastSelection, getActiveSlot, getRevengePool, applyRevengeRecords, applyPlayStats, recordEndlessStreak } from './core/save';
 import type { CourseId, ExamMode, ExamTier, GameState, QuestionBank, SaveData, StageDef } from './core/types';
@@ -28,6 +28,7 @@ import { createHud } from './ui/hud';
 import { createResultScreen } from './ui/result';
 import { createDashButton } from './ui/dashButton';
 import { createWaveModal } from './ui/waveModal';
+import { DEBUFF_INFO } from './data/debuffs';
 import { toast } from './ui/toast';
 import { setupSoundUi } from './ui/soundUi';
 import { sound } from './audio/sound';
@@ -115,7 +116,12 @@ function stageOf(id: string): StageDef {
 let startTicket = 0;
 
 function roundSetup(stage: StageDef): RoundSetup {
-  return roundSetupFor(getActiveSlot(save), stage, WORLDS);
+  const setup = roundSetupFor(getActiveSlot(save), stage, WORLDS);
+  if (setup.chaosExpanded && setup.debuff) {
+    const info = DEBUFF_INFO[setup.debuff];
+    toast(`🌀 ゆめうつつ → ${info.icon} ${info.label} がはつどう！`);
+  }
+  return setup;
 }
 
 /** 持ち込みアイテムの出陣時処理：自動系を適用して消費。任意発動系はプレイ中ボタンへ */
@@ -209,12 +215,12 @@ function startWave(): void {
     examMode: current.examMode,
     examTier: current.examTier,
     stretchMode: current.stretchMode,
-    layout: ENDLESS_LAYOUT,
+    layout: applyDebuffToLayout(ENDLESS_LAYOUT, setup.debuff),
     avoidIds: run.recentIds,
     allStretch: forcesStretch(setup.debuff),
   });
   const state = applyItemAtStart(
-    createEndlessWave(current.course, questions, stage, run.wave, current.genre, run.prev, run.recentIds, { debuff: setup.debuff, partner: setup.partner, allies: setup.allies }),
+    createEndlessWave(current.course, questions, stage, run.wave, current.genre, run.prev, run.recentIds, { debuff: setup.debuff, layout: applyDebuffToLayout(ENDLESS_LAYOUT, setup.debuff), partner: setup.partner, allies: setup.allies }),
     setup.itemId,
   );
   waveModal.hide();
@@ -345,9 +351,10 @@ async function startGame(course: CourseId, genre: string, stageId: string, focus
     examTier: adv.examTier,
     stretchMode: adv.stretchMode,
     allStretch: forcesStretch(setup.debuff),
+    layout: applyDebuffToLayout(STANDARD_LAYOUT, setup.debuff),
   });
   const state = applyItemAtStart(
-    createGame(course, questions, stage, genre, { debuff: setup.debuff, partner: setup.partner, allies: setup.allies }),
+    createGame(course, questions, stage, genre, { debuff: setup.debuff, layout: applyDebuffToLayout(STANDARD_LAYOUT, setup.debuff), partner: setup.partner, allies: setup.allies }),
     setup.itemId,
   );
   title.hide();

@@ -1,7 +1,21 @@
 // 時代大将のステージ跨ぎデバフ（純粋 TS）。重圧＝ボス戦時間 −0.7 秒／呪い＝時間 ×0.9／神罰＝全問背伸び。
-import type { StageDebuffKind, WorldDef } from './types';
+import type { Rng, RoundLayout, StageDebuffKind, WorldDef } from './types';
+import { pickOne } from './rng';
 
-export const DEBUFF_KINDS: readonly StageDebuffKind[] = ['pressure', 'curse', 'divinePunishment'];
+export const DEBUFF_KINDS: readonly StageDebuffKind[] = [
+  'pressure',
+  'curse',
+  'divinePunishment',
+  'wildRoar',
+  'darkness',
+  'hacking',
+  'highGravity',
+  'chaosDream',
+];
+/** ゆめうつつ（chaosDream）が展開する先＝過去 7 時代のデバフ */
+export const CHAOS_POOL: readonly StageDebuffKind[] = ['pressure', 'curse', 'divinePunishment', 'wildRoar', 'darkness', 'hacking', 'highGravity'];
+export const WILD_ROAR_EXTRA_POWER = 3;
+export const GRAVITY_MOVE_MULT = 0.62;
 export const PRESSURE_TIME_DELTA = 0.7;
 export const CURSE_TIME_MULT = 0.9;
 /** 打ち砕き（革命フィーバー）の逆転ボーナス人数 */
@@ -47,4 +61,48 @@ export function debuffAfterPlay(
   if (!won) return null;
   const w = worlds.find((x) => worldFinalBossId(x) === bossId);
   return w?.bossDebuff ? { kind: w.bossDebuff, sourceBossId: bossId } : null;
+}
+
+/** 野生の咆哮：道中の衛兵・障害物に足す追加パワー */
+export function gimmickExtraPower(kind: StageDebuffKind | undefined | null): number {
+  return kind === 'wildRoar' ? WILD_ROAR_EXTRA_POWER : 0;
+}
+
+/** 暗闇：道中の周囲を暗くするか */
+export function isDarknessDebuff(kind: StageDebuffKind | undefined | null): boolean {
+  return kind === 'darkness';
+}
+
+/** ハッキング：サイバー演出＆⚡ゲート追加か */
+export function isHackingDebuff(kind: StageDebuffKind | undefined | null): boolean {
+  return kind === 'hacking';
+}
+
+/** 高重力：左右移動の追従速度倍率 */
+export function gravityMoveMultiplier(kind: StageDebuffKind | undefined | null): number {
+  return kind === 'highGravity' ? GRAVITY_MOVE_MULT : 1;
+}
+
+/** デバフがレイアウトを変える場合の新しい RoundLayout（非破壊）。ハッキング＝通常は index 1／エンドレス（道中 5 問以下）は index 0 を⚡化。既に⚡なら空きの先頭へ */
+export function applyDebuffToLayout(layout: RoundLayout, kind: StageDebuffKind | undefined | null): RoundLayout {
+  if (kind !== 'hacking') return layout;
+  const preferred = layout.roadGates <= 5 ? 0 : 1;
+  let idx = preferred;
+  if (layout.bonusIndexes.includes(idx)) {
+    idx = -1;
+    for (let i = 0; i < layout.roadGates; i++) {
+      if (!layout.bonusIndexes.includes(i)) {
+        idx = i;
+        break;
+      }
+    }
+  }
+  if (idx < 0) return layout;
+  const add = (a: readonly number[]) => (a.includes(idx) ? [...a] : [...a, idx].sort((x, y) => x - y));
+  return { ...layout, hardIndexes: add(layout.hardIndexes), bonusIndexes: add(layout.bonusIndexes) };
+}
+
+/** ゆめうつつを過去 7 種のどれかへ展開（他はそのまま） */
+export function resolveEffectiveDebuff(kind: StageDebuffKind | undefined, rng: Rng): StageDebuffKind | undefined {
+  return kind === 'chaosDream' ? pickOne(CHAOS_POOL, rng) : kind;
 }
