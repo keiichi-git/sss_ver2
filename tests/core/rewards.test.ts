@@ -102,6 +102,12 @@ describe('title unlock boundaries', () => {
     expect(titles(withDex(dex(BOSSES.slice(0, 4))))).not.toContain('title-medieval-hero');
     expect(titles(withDex(dex(BOSSES)))).toContain('title-medieval-hero');
   });
+  it('myth-hero: all 5 myth bosses', () => {
+    const MYTH = ['myth-hermes', 'myth-anubis', 'myth-athena', 'myth-cthulhu', 'myth-zeus'];
+    expect(titles(withDex(dex(MYTH.slice(0, 4))))).not.toContain('title-myth-hero');
+    expect(titles(withDex(dex(MYTH)))).toContain('title-myth-hero');
+    expect(titles(withDex(dex(BOSSES)))).not.toContain('title-myth-hero');
+  });
   it('s-rank: any S', () => {
     expect(titles(withDex(dex(['king'], 'A')))).not.toContain('title-s-rank');
     expect(titles(withDex(dex(['king'], 'S')))).toContain('title-s-rank');

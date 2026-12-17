@@ -10,7 +10,7 @@ import {
 import { followAxis } from '../core/dragControl';
 import { FOLLOW_RATE, FOLLOW_MAX_SPEED } from '../data/controls';
 import { answerGate, gateRewardLabel, multiplierText, isFeverActive, DASH_SPEED, roadGatesOf } from '../core/game';
-import { roadSpeedMultiplier } from '../core/debuffs';
+import { gimmickExtraPower, gravityMoveMultiplier, isDarknessDebuff, isHackingDebuff, roadSpeedMultiplier } from '../core/debuffs';
 import { endlessScaling } from '../core/endless';
 import { buildRoadGimmicks, resolveGimmickHit, gimmickHit } from '../core/gimmicks';
 import type { RoadGimmick } from '../core/types';
@@ -22,7 +22,7 @@ import { View, makeView, yAt, clamp, lerp } from './view';
 import { getRenderTheme } from './theme';
 import { drawBackground, drawCastleGate } from './background';
 import { getBackground } from './assets';
-import { drawGate, GatePass, PASS_FADE } from './gates';
+import { drawCyberNoise, drawGate, GatePass, PASS_FADE } from './gates';
 import { drawGimmick, drawSmashedGuard } from './gimmicks';
 import { drawCrowd, setLeaderClone, drawShieldBarrier, drawBadge, badgeCenterY, crowdRadiusX, levelColor, MAX_DRAWN } from './crowd';
 import { BossBattle, type BattleHost, type Phase } from './bossBattle';
@@ -169,7 +169,7 @@ export class RunnerScene implements BattleHost {
     this.finished = false;
     this.hudSig = '';
     this.taunts.clear();
-    this.gimmicks = buildRoadGimmicks(stage.index, Math.random, state.layout, state.endless ? endlessScaling(state.endless.wave).gimmickBonus : 0, true);
+    this.gimmicks = buildRoadGimmicks(stage.index, Math.random, state.layout, (state.endless ? endlessScaling(state.endless.wave).gimmickBonus : 0) + gimmickExtraPower(state.debuff), true);
     this.zoneGates = this.gimmicks.map((g) => g.afterGateIndex);
     this.crowdAlpha = 1;
     this.zone = null;
@@ -713,7 +713,8 @@ export class RunnerScene implements BattleHost {
 
     if (this.phase === 'run' || this.phase === 'approach') {
       const target = clamp(this.input.axis, -1, 1);
-      this.crowdX = followAxis(this.crowdX, target, dt, FOLLOW_RATE, FOLLOW_MAX_SPEED);
+      const gm = gravityMoveMultiplier(this.state?.debuff);
+      this.crowdX = followAxis(this.crowdX, target, dt, FOLLOW_RATE * gm, FOLLOW_MAX_SPEED * gm);
     } else {
       this.crowdX += (0 - this.crowdX) * (1 - Math.exp(-5 * dt));
     }
@@ -801,6 +802,7 @@ export class RunnerScene implements BattleHost {
     ctx.translate(sh.x, sh.y);
     drawBackground(ctx, v, this.travel, this.time, this.stageDef?.index ?? 1);
     const s = this.state;
+    this.drawDarkness(ctx, v, s);
     if (s && this.phase !== 'idle') this.renderWorld(ctx, v, s);
     ctx.restore();
     this.fx.drawFlash(ctx, v);
@@ -893,6 +895,27 @@ export class RunnerScene implements BattleHost {
     ctx.restore();
   }
 
+  /** 暗闇デバフ：リーダー中心のランタン光だけ残して背景を暗く覆う（ゲート文字・HUD・バッジは上に描くので常に鮮明）。打ち砕くと 0.4 秒でパッと明るく */
+  private darkMix = 0;
+  private drawDarkness(ctx: CanvasRenderingContext2D, v: View, s: GameState | null): void {
+    const on = !!s && isDarknessDebuff(s.debuff) && (this.phase === 'run' || this.phase === 'approach');
+    const target = on ? 1 : 0;
+    const rate = on ? 0.08 : 0.25; // 消えるときは速く
+    this.darkMix += (target - this.darkMix) * rate;
+    if (this.darkMix < 0.01) return;
+    const cp = this.crowdPos();
+    const cy = cp.y - 40 * v.u;
+    const r = Math.max(v.w, v.h) * 0.42;
+    const g = ctx.createRadialGradient(cp.x, cy, r * 0.12, cp.x, cy, r);
+    g.addColorStop(0, 'rgba(8,10,28,0)');
+    g.addColorStop(0.55, `rgba(8,10,28,${0.45 * this.darkMix})`);
+    g.addColorStop(1, `rgba(8,10,28,${0.72 * this.darkMix})`);
+    ctx.save();
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, v.w, v.h);
+    ctx.restore();
+  }
+
   private renderWorld(ctx: CanvasRenderingContext2D, v: View, s: GameState): void {
     const bd = this.bossZ() - this.travel;
     // ボス城門
@@ -916,6 +939,7 @@ export class RunnerScene implements BattleHost {
         textAlpha: j === s.gateIndex ? (this.zone ? 0 : this.activeFade) : 1,
         ...(j === s.gateIndex && s.itemFx?.magnify ? { magnify: q.correctSide } : {}),
       });
+      if (j === s.gateIndex && !pass && isHackingDebuff(s.debuff)) drawCyberNoise(ctx, v, d, this.time);
     }
     this.renderGimmicks(ctx, v);
     // 群衆

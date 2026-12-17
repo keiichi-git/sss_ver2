@@ -229,3 +229,38 @@ function drawGatePair(
   }
   drawReward(ctx, v, opts, k, hw, top, dh, bottom, time);
 }
+
+/** ハッキング：ゲート枠まわりのシアン＆マゼンタ走査線（軽いサイバーノイズ。文字は読めるよう線は細く薄く） */
+export function drawCyberNoise(ctx: CanvasRenderingContext2D, v: View, d: number, time: number): void {
+  const s = scaleAt(d);
+  const k = s * v.u;
+  const hw = halfWAt(v, d);
+  const y = yAt(v, d);
+  const panelW = hw - 3 * k;
+  const bottom = y + 2 * k;
+  const top = bottom - panelW * (SPR.sh / SPR.sw);
+  const a = clamp((40 - d) / 12, 0, 1);
+  if (a <= 0) return;
+  ctx.save();
+  const jx = Math.sin(time * 37) * 2 * k * (Math.sin(time * 5) > 0.7 ? 2 : 0.5); // たまに横ぶれ
+  ctx.lineWidth = Math.max(1, 2 * k);
+  ctx.globalAlpha = 0.75 * a;
+  ctx.strokeStyle = '#22D3EE';
+  ctx.strokeRect(v.cx - hw + jx, top, hw * 2, bottom - top);
+  ctx.strokeStyle = '#E879F9';
+  ctx.strokeRect(v.cx - hw - jx, top + 1.5 * k, hw * 2, bottom - top);
+  // 流れる走査線（細く薄い）
+  ctx.lineWidth = Math.max(1, 1.2 * k);
+  const n = 5;
+  for (let i = 0; i < n; i++) {
+    const f = (time * 0.7 + i / n) % 1;
+    const yy = top + f * (bottom - top);
+    ctx.globalAlpha = 0.28 * a * Math.sin(f * Math.PI);
+    ctx.strokeStyle = i % 2 ? '#22D3EE' : '#E879F9';
+    ctx.beginPath();
+    ctx.moveTo(v.cx - hw, yy);
+    ctx.lineTo(v.cx + hw, yy);
+    ctx.stroke();
+  }
+  ctx.restore();
+}

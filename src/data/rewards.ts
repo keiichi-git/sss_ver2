@@ -59,5 +59,6 @@ export const TITLES: TitleDef[] = [
   { id: 'title-revenge', label: '不屈のリベンジャー', condition: { type: 'revengeWins', n: 5 }, hint: '🔥リベンジに 5かい せいこうする' },
   { id: 'title-medieval-hero', label: '王都解放の英雄', condition: { type: 'worldCleared', worldId: 'medieval' }, hint: '中世の ボス5人を ぜんいん たおす' },
   { id: 'title-ancient-hero', label: '砂漠帝国の解放者', condition: { type: 'worldCleared', worldId: 'ancient' }, hint: '古代の ボス5人を ぜんいん たおす' },
+  { id: 'title-myth-hero', label: '天空と深淵の覇者', condition: { type: 'worldCleared', worldId: 'myth' }, hint: '神話の ボス5人を ぜんいん たおす' },
   { id: 'title-s-rank', label: '伝説のSランカー', condition: { type: 'anyRankS' }, hint: 'どれかの ボスに ランクSで かつ' },
 ];
