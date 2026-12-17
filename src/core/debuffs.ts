@@ -16,6 +16,9 @@ export const DEBUFF_KINDS: readonly StageDebuffKind[] = [
 export const CHAOS_POOL: readonly StageDebuffKind[] = ['pressure', 'curse', 'divinePunishment', 'wildRoar', 'darkness', 'hacking', 'highGravity'];
 export const WILD_ROAR_EXTRA_POWER = 3;
 export const GRAVITY_MOVE_MULT = 0.62;
+/** 暗闇：ゲートまでの距離（道のり単位）がこれ以下で文字が見え始め、FULL 以下で 100% はっきり読める（調整用） */
+export const DARKNESS_REVEAL_START = 10;
+export const DARKNESS_REVEAL_FULL = 5;
 export const PRESSURE_TIME_DELTA = 0.7;
 export const CURSE_TIME_MULT = 0.9;
 /** 打ち砕き（革命フィーバー）の逆転ボーナス人数 */
@@ -71,6 +74,13 @@ export function gimmickExtraPower(kind: StageDebuffKind | undefined | null): num
 /** 暗闇：道中の周囲を暗くするか */
 export function isDarknessDebuff(kind: StageDebuffKind | undefined | null): boolean {
   return kind === 'darkness';
+}
+
+/** 暗闇：ゲートの選択肢文字の見えやすさ 0〜1。遠いうちは 0（読めない）、START で見え始め、FULL 以下で 1。暗闇でないときは常に 1 */
+export function darknessTextVisibility(kind: StageDebuffKind | undefined | null, distance: number): number {
+  if (!isDarknessDebuff(kind)) return 1;
+  const t = (DARKNESS_REVEAL_START - distance) / (DARKNESS_REVEAL_START - DARKNESS_REVEAL_FULL);
+  return Math.min(1, Math.max(0, t));
 }
 
 /** ハッキング：サイバー演出＆⚡ゲート追加か */

@@ -14,6 +14,9 @@ import {
   forcesStretch,
   roadSpeedMultiplier,
   worldFinalBossId,
+  darknessTextVisibility,
+  DARKNESS_REVEAL_START,
+  DARKNESS_REVEAL_FULL,
 } from '../../src/core/debuffs';
 import { answerGate, bossTimeLimitFor, createGame } from '../../src/core/game';
 import { ENDLESS_LAYOUT, ROAD_GATE_COUNT, STANDARD_LAYOUT } from '../../src/core/types';
@@ -208,5 +211,50 @@ describe('全 8 種のデバフ（Phase 4 土台）', () => {
     const rng = mulberry32(1);
     for (const k of PAST7) expect(resolveEffectiveDebuff(k as never, rng)).toBe(k);
     expect(resolveEffectiveDebuff(undefined, rng)).toBeUndefined();
+  });
+});
+
+describe('darknessTextVisibility', () => {
+  it('constants are ordered: START(10) > FULL(5) > 0', () => {
+    expect(DARKNESS_REVEAL_START).toBe(10);
+    expect(DARKNESS_REVEAL_FULL).toBe(5);
+    expect(DARKNESS_REVEAL_START).toBeGreaterThan(DARKNESS_REVEAL_FULL);
+    expect(DARKNESS_REVEAL_FULL).toBeGreaterThan(0);
+  });
+
+  it('returns 1 for non-darkness kinds at any distance', () => {
+    for (const k of [...DEBUFF_KINDS.filter((x) => x !== 'darkness'), undefined, null]) {
+      for (const d of [-5, 0, 3, 7, 100]) {
+        expect(darknessTextVisibility(k as never, d)).toBe(1);
+      }
+    }
+  });
+
+  it('darkness: 0 at/after START, 1 at/before FULL, clamped', () => {
+    expect(darknessTextVisibility('darkness', DARKNESS_REVEAL_START)).toBe(0);
+    expect(darknessTextVisibility('darkness', DARKNESS_REVEAL_START + 50)).toBe(0);
+    expect(darknessTextVisibility('darkness', DARKNESS_REVEAL_FULL)).toBe(1);
+    expect(darknessTextVisibility('darkness', 0)).toBe(1);
+    expect(darknessTextVisibility('darkness', -10)).toBe(1);
+  });
+
+  it('darkness: linear and monotonic between START and FULL', () => {
+    const mid = (DARKNESS_REVEAL_START + DARKNESS_REVEAL_FULL) / 2;
+    const v = darknessTextVisibility('darkness', mid);
+    expect(v).toBeGreaterThan(0);
+    expect(v).toBeLessThan(1);
+    expect(v).toBeCloseTo(0.5, 5);
+    let prev = 0;
+    for (let d = DARKNESS_REVEAL_START; d >= DARKNESS_REVEAL_FULL; d -= 0.25) {
+      const x = darknessTextVisibility('darkness', d);
+      expect(x).toBeGreaterThanOrEqual(prev);
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x).toBeLessThanOrEqual(1);
+      prev = x;
+    }
+  });
+
+  it('DEBUFF_INFO.darkness.desc mentions ゲート', () => {
+    expect(DEBUFF_INFO.darkness.desc).toContain('ゲート');
   });
 });

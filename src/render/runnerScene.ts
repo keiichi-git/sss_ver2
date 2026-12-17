@@ -10,7 +10,7 @@ import {
 import { followAxis } from '../core/dragControl';
 import { FOLLOW_RATE, FOLLOW_MAX_SPEED } from '../data/controls';
 import { answerGate, gateRewardLabel, multiplierText, isFeverActive, DASH_SPEED, roadGatesOf } from '../core/game';
-import { gimmickExtraPower, gravityMoveMultiplier, isDarknessDebuff, isHackingDebuff, roadSpeedMultiplier } from '../core/debuffs';
+import { darknessTextVisibility, gimmickExtraPower, gravityMoveMultiplier, isDarknessDebuff, isHackingDebuff, roadSpeedMultiplier } from '../core/debuffs';
 import { endlessScaling } from '../core/endless';
 import { buildRoadGimmicks, resolveGimmickHit, gimmickHit } from '../core/gimmicks';
 import type { RoadGimmick } from '../core/types';
@@ -936,7 +936,7 @@ export class RunnerScene implements BattleHost {
         reward: gateRewardLabel(q, j, s.weakness),
         bonus: q.difficulty === 'hard',
         far: j > s.gateIndex,
-        textAlpha: j === s.gateIndex ? (this.zone ? 0 : this.activeFade) : 1,
+        textAlpha: j === s.gateIndex ? (this.zone ? 0 : this.activeFade) * darknessTextVisibility(s.debuff, d) : 1,
         ...(j === s.gateIndex && s.itemFx?.magnify ? { magnify: q.correctSide } : {}),
       });
       if (j === s.gateIndex && !pass && isHackingDebuff(s.debuff)) drawCyberNoise(ctx, v, d, this.time);
