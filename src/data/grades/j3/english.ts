@@ -449,6 +449,34 @@ const GRAMMAR_MISC: RowD[] = [
   h('文法', 'I enjoyed ( ) with her.', 'talking', ['to talk', 'talk', 'talked']),
 ];
 
+const ADDED_TASK_0405: RowD[] = [
+  n('英単語', '「発明」を英語で！', 'invention', ['invitation', 'inspection', 'intention']),
+  n('英単語', '「交通」を英語で！', 'traffic', ['trouble', 'trade', 'track']),
+  h('英単語', '「伝説」を英語で！', 'legend', ['ledger', 'legion', 'lesson']),
+  h('英単語', '「温度」を英語で！', 'temperature', ['temple', 'tempo', 'temper']),
+  n('英単語', '「習慣」を英語で！', 'habit', ['hobby', 'habitat', 'hunger']),
+  n('英単語', '「才能」を英語で！', 'talent', ['talk', 'tablet', 'tailor']),
+  n('英単語', '「ごみ」を英語で！', 'garbage', ['garden', 'garage', 'gadget']),
+  h('英単語', '「国際的な」を英語で！', 'international', ['internet', 'interview', 'interest']),
+  n('英単語', 'ability の意味は？', '能力', ['責任', '天気', '機会']),
+  n('英単語', 'attention の意味は？', '注意', ['意図', '緊張', '出席']),
+  n('英単語', 'quiet の意味は？', '静かな', ['安全な', 'いそがしい', '失礼な']),
+  n('熟語', 'be going to の意味は？', '~するつもりだ', ['~に行ったことがある', '~し続ける', '~しなければならない']),
+  n('熟語', 'such as の意味は？', '~のような', ['~だけれども', '~の代わりに', '~のおかげで']),
+  n('熟語', 'a few の意味は？', '少しの', ['たくさんの', 'ひとつもない', '最近の']),
+  n('熟語', 'at the same time の意味は？', '同時に', ['同じ場所で', 'その時間に', 'ときどき']),
+  n('熟語', 'try on の意味は？', '試着する', ['~を身につけている', '~を脱ぐ', '~を買う']),
+  h('熟語', 'on the other hand の意味は？', '一方', ['その上', 'ところで', 'たとえば']),
+  n('文法', 'I ( ) it yesterday.', 'did', ['do', 'does', 'done']),
+  n('文法', 'He ( ) TV when I called.', 'was watching', ['watches', 'has watched', 'watch']),
+  n('文法', 'I will ( ) you tomorrow.', 'call', ['calls', 'called', 'calling']),
+  h('文法', 'A girl ( ) hair is long.', 'whose', ['who', 'which', 'whom']),
+  n('文法', 'Which is ( ), A or B?', 'better', ['good', 'best', 'more good']),
+  n('文法', 'I think ( ) he is kind.', 'that', ['what', 'which', 'whom']),
+  n('文法', 'It is loved ( ) kids.', 'by', ['at', 'in', 'with']),
+  n('文法', 'He is the best ( ) us.', 'of', ['in', 'at', 'to']),
+];
+
 const ADDED: RowD[] = [
   ...IRREGULAR_ROWS,
   ...VOCAB_EN,
@@ -460,6 +488,7 @@ const ADDED: RowD[] = [
   ...INDIRECT,
   ...SUBJUNCTIVE,
   ...GRAMMAR_MISC,
+  ...ADDED_TASK_0405,
 ];
 
 const BASE_COUNT = NORMAL.length + HARD.length + EXTRA_NORMAL.length + EXTRA_HARD.length;
