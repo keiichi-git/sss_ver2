@@ -440,6 +440,44 @@ addRaw('表現', [
   '!See you tomorrow. の意味は？|また明日|おはよう|ごちそうさま',
 ]);
 
+// ---- step04.5 追記分（お遊び：動物・乗り物・自然・遊び）----
+addJE('動物', [
+  'ライオン|lion|line|lemon',
+  'ゾウ|elephant|elevator|eagle',
+  'ペンギン|penguin|pigeon|pencil',
+  'イルカ|dolphin|doll|donkey',
+  'サル|monkey|money|mouse',
+  '!キリン|giraffe|graph|gorilla',
+  '!カンガルー|kangaroo|koala|cockroach',
+  '!ウサギ|rabbit|robot|rocket',
+]);
+
+addJE('乗り物', [
+  '飛行機|airplane|airport|train',
+  '船|ship|sheep|shop',
+  '!ロケット|rocket|pocket|racket',
+  '自転車|bicycle|motorcycle|tricycle',
+]);
+
+addJE('自然', [
+  '虹|rainbow|rain|snowman',
+  '山|mountain|fountain|moon',
+  '星|star|stair|start',
+  '!火山|volcano|valley|island',
+  '雲|cloud|clown|clock',
+]);
+
+addRaw('表現', [
+  'Look at the rainbow!|虹を見て！|星を見て！|山を見て！',
+  'I like lions.|ライオンが好きだ|ゾウが好きだ|サルが好きだ',
+  'I can swim fast.|速く泳げる|速く走れる|高くとべる',
+  "Let's play a game.|ゲームをしよう|歌を歌おう|海へ行こう",
+  'I want to ride a ship.|船に乗りたい|飛行機に乗りたい|馬に乗りたい',
+  '!What animal do you like?|何の動物が好き？|何の色が好き？|何の教科が好き？',
+  "!Let's go to the zoo.|動物園に行こう|水族館に行こう|公園に行こう",
+  '!I want to see a volcano.|火山が見たい|山にのぼりたい|海で泳ぎたい',
+]);
+
 export const ELEM6_ENGLISH: Question[] = ROWS.map(([difficulty, topic, prompt, correct, distractors], i) => ({
   id: `e6-eng-${String(i + 1).padStart(3, '0')}`,
   subject: '英語',

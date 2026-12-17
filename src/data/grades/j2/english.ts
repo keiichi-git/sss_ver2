@@ -319,6 +319,33 @@ const EXTRA: Row[] = [
   H('単語', 'abroad の意味は？', '外国に', ['外国の', '海辺で']),
   H('単語', 'important の意味は？', '重要な', ['簡単な', '親切な']),
   H('単語', 'enough の意味は？', '十分な', ['少し', 'とても']),
+
+  // ---- Step 4.5 追加分 ----
+  N('There is/are', '( ) is a cat on the sofa.', 'There', ['They', 'Here are']),
+  N('There is/are', 'There ( ) two dogs here.', 'are', ['is', 'am']),
+  N('There is/are', 'There ( ) a pen here.', 'is', ['are', 'be']),
+  H('There is/are', 'There ( ) any milk left.', 'isn\'t', ['aren\'t', 'don\'t']),
+  N('前置詞', 'I get up ( ) seven.', 'at', ['on', 'in']),
+  N('前置詞', 'I was born ( ) May.', 'in', ['on', 'at']),
+  N('前置詞', 'We meet ( ) Sunday.', 'on', ['in', 'at']),
+  N('前置詞', 'The cat is ( ) the box.', 'in', ['at', 'of']),
+  H('前置詞', 'I go to school ( ) bus.', 'by', ['in', 'on']),
+  H('前置詞', 'She is good ( ) tennis.', 'at', ['on', 'to']),
+  N('疑問詞', '( ) is your birthday?', 'When', ['Who', 'Where']),
+  N('疑問詞', '( ) is that boy?', 'Who', ['What', 'Where']),
+  N('疑問詞', '( ) do you live?', 'Where', ['When', 'Who']),
+  N('疑問詞', '( ) do you go to school?', 'How', ['Who', 'Whose']),
+  H('疑問詞', '( ) pen is this?', 'Whose', ['Who', 'Where']),
+  N('単語', 'hot の反対の意味は？', 'cold', ['warm', 'wet']),
+  N('単語', 'open の反対の意味は？', 'close', ['stand', 'begin']),
+  N('単語', 'young の反対の意味は？', 'old', ['new', 'tall']),
+  H('単語', 'win の反対の意味は？', 'lose', ['wine', 'wait']),
+  N('単語', 'child の複数形は？', 'children', ['childs', 'childes']),
+  H('単語', 'man の複数形は？', 'men', ['mans', 'manes']),
+  N('命令文', '「静かにして」は？', 'Be quiet.', ['Is quiet.', 'Being quiet.']),
+  N('命令文', '「走らないで」は？', 'Don\'t run.', ['Not run.', 'No running.']),
+  H('不定詞', 'It is too hot ( ) play.', 'to', ['for', 'of']),
+  H('感嘆文', '( ) a big dog!', 'What', ['How', 'Which']),
 ];
 
 ROWS.push(...EXTRA);
