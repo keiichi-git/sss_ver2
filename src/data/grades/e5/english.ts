@@ -111,7 +111,7 @@ NUMS.forEach((n) => {
   const hard = n >= 13;
   const [a, b] = near(n);
   const wa = NUM_WORDS[a] ?? String(a);
-  const wb = NUM_WORDS[b] ?? String(b);
+  const wb = NUM_WORDS[b] ?? (b === 1000 ? 'one thousand' : String(b));
   EXTRA.push(mk(hard ? 'hard' : 'normal', '数', `「${n}」を英語で！`, NUM_WORDS[n], [wa, wb]));
   if (n >= 13 || n === 6 || n === 9) {
     EXTRA.push(mk('hard', '数', `${NUM_WORDS[n]} の数字は？`, String(n), [String(a), String(b)]));

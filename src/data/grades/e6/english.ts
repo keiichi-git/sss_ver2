@@ -153,14 +153,14 @@ addRaw('国', [
   '!Because it is beautiful.|きれいだから|きれいですか？|きれいになった',
   'Pandas live in China.|パンダは中国にすむ|パンダを中国で見た|中国へ行きたい',
   '!Skiing is fun in Canada.|カナダはスキーが楽しい|カナダでスキーをした|カナダへ行く',
-  '!Eat pasta in Italy.|イタリアでパスタを食べよう|イタリアでパスタを作った|イタリアが好き',
+  '!Let\'s eat pasta in Italy.|イタリアでパスタを食べよう|イタリアでパスタを作った|イタリアが好き',
   '!Koalas are in Australia.|オーストラリアにコアラがいる|オーストラリアでコアラを見た|オーストラリアへ行く',
 ]);
 
 addJE('行事', [
   '運動会|sports day|sports shop|school day',
   '!学芸会|school play|school plan|school game',
-  '!式典|ceremony|cemetery|century',
+  '!式典|ceremony|century|celery',
   '卒業|graduation|generation|invitation',
   '遠足|field trip|school party|summer camp',
   '修学旅行|school trip|school lunch|school party',
@@ -184,8 +184,8 @@ addJE('行事', [
   '冬休み|winter vacation|summer vacation|spring vacation',
   '春休み|spring vacation|summer vacation|winter vacation',
   '給食|school lunch|school bus|school lesson',
-  '!マラソン大会|marathon event|marathon shop|music event',
-  '!合唱コンクール|chorus contest|chorus room|choir bus',
+  '!マラソン大会|marathon race|marathon shop|marathon room',
+  '!合唱コンクール|chorus contest|chorus room|chorus bus',
   '!水泳大会|swimming meet|swimming pool|sleeping meet',
 ]);
 
@@ -303,7 +303,6 @@ addJE('表現', [
   'ごめんなさい|I\'m sorry.|I\'m hungry.|I\'m happy.',
   'こんにちは|Hello.|Good night.|Good-bye.',
   'またね|See you.|Good night.|Good luck.',
-  'おめでとう|Congrats!|Good luck!|Thank you!',
   'がんばって|Good luck!|Good night!|Good job!',
   'おなかがすいた|I\'m hungry.|I\'m angry.|I\'m thirsty.',
   'のどがかわいた|I\'m thirsty.|I\'m hungry.|I\'m tired.',
@@ -382,7 +381,7 @@ addJE('学校・身の回り', [
   'ハンカチ|handkerchief|handbag|handle',
   'リュックサック|backpack|bookshelf|bagpipe',
   '水とう|water bottle|water bucket|water bath',
-  'えんぴつ|pencil|pen case|pencil sharp',
+  'えんぴつ|pencil|pen case|pen',
   '!のり|glue|globe|clue',
 ]);
 
