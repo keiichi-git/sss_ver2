@@ -21,8 +21,8 @@ const ELEM = [120, 145, 170, 200, 235];
 const JR = [125, 150, 180, 210, 240];
 
 describe('WORLDS / worldOfStage', () => {
-  it('WORLDS = [medieval, ancient]', () => {
-    expect(WORLDS.map((w) => w.id)).toEqual(['medieval', 'ancient']);
+  it('WORLDS = [medieval, ancient, myth]', () => {
+    expect(WORLDS.map((w) => w.id)).toEqual(['medieval', 'ancient', 'myth']);
     expect(WORLDS[0]).toBe(MEDIEVAL);
     expect(WORLDS[1]).toBe(ANCIENT);
   });
@@ -106,9 +106,9 @@ describe('BOSS_RELATIONS', () => {
   });
   it('relationsOf は古代 ID で動く（どちら側でも）', () => {
     const p = (id: string) => relationsOf(id).map((r) => r.partnerId).sort();
-    expect(p('ancient-scribe')).toEqual(['ancient-charioteer', 'elite-student']);
-    expect(p('ancient-queen')).toEqual(['ancient-dancer', 'ancient-pharaoh', 'noble']);
-    expect(p('ancient-pharaoh')).toEqual(['ancient-queen', 'king']);
+    expect(p('ancient-scribe')).toEqual(['ancient-charioteer', 'elite-student', 'myth-cthulhu']);
+    expect(p('ancient-queen')).toEqual(['ancient-dancer', 'ancient-pharaoh', 'myth-athena', 'noble']);
+    expect(p('ancient-pharaoh')).toEqual(['ancient-queen', 'king', 'myth-anubis', 'myth-zeus']);
     expect(p('king')).toContain('ancient-pharaoh');
     expect(relationsOf('ancient-queen').every((r) => !!r.rel.tag && !!r.rel.enemyLine)).toBe(true);
   });

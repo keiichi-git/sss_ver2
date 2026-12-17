@@ -2,8 +2,9 @@
 import type { StageDef, WorldDef } from '../../core/types';
 import { MEDIEVAL } from './medieval';
 import { ANCIENT } from './ancient';
+import { MYTH } from './myth';
 
-export const WORLDS: WorldDef[] = [MEDIEVAL, ANCIENT];
+export const WORLDS: WorldDef[] = [MEDIEVAL, ANCIENT, MYTH];
 export const DEFAULT_WORLD: WorldDef = MEDIEVAL;
 
 /** 全ワールドのステージを並び順に平坦化したもの */

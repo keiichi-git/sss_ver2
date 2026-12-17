@@ -21,4 +21,13 @@ export const BOSS_RELATIONS: BossRelation[] = [
   { a: 'ancient-queen', b: 'ancient-pharaoh', tag: '砂漠帝国の王室タッグ', enemyLine: '王室の 名にかけて 加勢するわ！' },
   { a: 'ancient-dancer', b: 'ancient-queen', tag: '宮廷の華・師弟コンビ', enemyLine: '師匠の ためにも 見せ場ですわ！' },
   { a: 'ancient-scribe', b: 'ancient-charioteer', tag: '頭脳とパワーの凸凹コンビ', enemyLine: 'ここは 頭脳と パワーで いこう！' },
+  // 神話（時代を超えた相関）
+  { a: 'king', b: 'myth-zeus', tag: '玉座と王冠のビッグ3', enemyLine: '玉座を 背負う 者どうし、加勢するぞ！' },
+  { a: 'ancient-pharaoh', b: 'myth-zeus', tag: '玉座と王冠のビッグ3', enemyLine: '太陽と 雷の 名にかけて 助太刀だ！' },
+  { a: 'ancient-scribe', b: 'myth-cthulhu', tag: '禁断の古文書オタク仲間', enemyLine: 'ふぉっふぉっ、古文書仲間の ピンチじゃな！' },
+  { a: 'ancient-queen', b: 'myth-athena', tag: '美と知恵の女神会議', enemyLine: '女神会議の 出番ね。加勢するわ！' },
+  { a: 'ancient-pharaoh', b: 'myth-anubis', tag: 'エジプトの旧友タッグ', enemyLine: '旧友の 頼みだ。天秤を 持ってきたぞ！' },
+  // 神話内
+  { a: 'myth-hermes', b: 'myth-zeus', tag: '天空の伝令＆主神タッグ', enemyLine: '伝令より 速く 駆けつけたぞ！' },
+  { a: 'myth-athena', b: 'myth-zeus', tag: 'オリンポスの知恵と雷タッグ', enemyLine: 'お父様、知恵と 雷で いきましょう！' },
 ];

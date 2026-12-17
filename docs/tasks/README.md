@@ -40,7 +40,7 @@ Claude Code に次のように伝えるだけで、順番に実装を進めら�
 - [x] **ステップ 3.4**：[step03.4-world2-ancient.md](step03.4-world2-ancient.md) — World 2「古代（砂漠帝国への逆襲）」追加 ＆ ワールド切替 UI・オリエンタル調 BGM・古代着せ替え 4 種
 
 ### Phase 4（さらなる時代拡張）
-- [ ] **ステップ 4.1**：[step04.1-world3-myth.md](step04.1-world3-myth.md) — World 3「神話（天空と深淵の試練）」追加（アセット全 28 枚完備・神罰デバフ・神話 BGM・ペガサス騎乗含む着せ替え 4 種）
+- [x] **ステップ 4.1**：[step04.1-world3-myth.md](step04.1-world3-myth.md) — World 3「神話（天空と深淵の試練）」追加（アセット全 28 枚完備・神罰デバフ・神話 BGM・ペガサス騎乗含む着せ替え 4 種）
 
 ---
 
