@@ -128,7 +128,7 @@ Claude Code チームは、将来の拡張で手戻りが起きないよう本�
   - World 4〜8 の時代大将デバフ残り 5 種（野生の咆哮・暗闇・ハッキング・高重力・ゆめうつつ）の純粋ロジック＆描画／操作フックを先に整備し、神話全 5 ボス撃破称号（`天空と深淵の覇者`）を追加
 - [x] **ステップ 4.2**：コード大掃除 ＆ 土台ダイエット（[step04.2-code-cleanup-refactor.md](tasks/step04.2-code-cleanup-refactor.md)）
   - 肥大化した `main.ts`・`runnerScene.ts`・`bossBattle.ts`・`title.ts` を動作不変で責務分割し、今後の機能追加を安全・高速に保つ
-- [-] **ステップ 4.3**：「🗓 今日のミッション（デイリー目標）」実装（[step04.3-daily-missions.md](tasks/step04.3-daily-missions.md)）
+- [x] **ステップ 4.3**：「🗓 今日のミッション（デイリー目標）」実装（[step04.3-daily-missions.md](tasks/step04.3-daily-missions.md)）
   - 毎日 0 時に自動で 3 つの目標（やさしめ・ふつう・挑戦）＋全クリボーナスを生成。初回タイトル表示時にタイトルへ被せて派手なオーバーレイを表示し、OK で通常タイトルへ。再確認は `📜 きろく → 🗓 きょう` タブ
 - [ ] **ステップ 4.4**：やり込み称号の大幅拡充 ＆ リザルト「ミニ復習」強化（[step04.4-titles-and-review.md](tasks/step04.4-titles-and-review.md)）
   - やり込み新称号 8 種を追加し、リザルトの「おしかった問題」に答えを隠して 1 問ずつタップでめくれるミニ復習機能を追加

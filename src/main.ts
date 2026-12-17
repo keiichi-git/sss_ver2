@@ -278,12 +278,12 @@ function finish(state: GameState, outcome: 'win' | 'lose'): void {
   scene.stop();
   hud.hide();
   if (endless.onFinish(state, outcome, () => persistPlay(state, outcome, false))) return;
-  const { stage, playResult, comparison, rewardIdsBefore, gotItems, worldUnlocked } = persistPlay(state, outcome, true);
+  const { stage, playResult, comparison, rewardIdsBefore, gotItems, worldUnlocked, daily } = persistPlay(state, outcome, true);
   writeSave(save);
   backdrop.resize();
   sound.jingle(outcome, state.rank ?? playResult.rank);
   const slotNow = getActiveSlot(save);
-  result.show({ state, result: playResult, comparison, stage, outcome, next: nextStage(stage.id), playerName: getPlayerName(save), title: equippedTitleLabel(slotNow), newRewards: hasNewRewards(slotNow, rewardIdsBefore), gotItems, worldUnlocked });
+  result.show({ state, result: playResult, comparison, stage, outcome, next: nextStage(stage.id), playerName: getPlayerName(save), title: equippedTitleLabel(slotNow), newRewards: hasNewRewards(slotNow, rewardIdsBefore), gotItems, worldUnlocked, daily });
 }
 
 function backToTitle(): void {

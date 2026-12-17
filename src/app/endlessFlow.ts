@@ -161,7 +161,7 @@ export function createEndlessFlow(d: EndlessDeps) {
     onFinish(state: GameState, outcome: 'win' | 'lose', persist: () => PlayOutcome): boolean {
       if (!run || !state.endless) return false;
       const p = persist();
-      run.got = [...run.got, ...p.gotItems];
+      run.got = [...run.got, ...p.gotItems, ...p.daily.missions.map((m) => m.reward), ...(p.daily.allClear ? [p.daily.allClearReward] : [])];
       d.writeSave();
       if (outcome === 'win') {
         // 凱旋チェック：続ける or ここで凱旋

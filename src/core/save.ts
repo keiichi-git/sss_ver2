@@ -1,9 +1,10 @@
 // 保存データの構造操作と検証（純粋 TS。localStorage は storage/ 側）。
-import type { BossDexEntry, PlayCounters, PlayerRewards, PlayerStats, Rank, CourseId, Difficulty, ExamMode, ExamTier, LastSelection, PlayResult, Question, RevengeEntry, SaveData, SaveSlot, GateRecord } from './types';
+import type { BossDexEntry, PlayCounters, PlayerRewards, PlayerStats, Rank, CourseId, Difficulty, ExamMode, ExamTier, LastSelection, PlayResult, Question, RevengeEntry, SaveData, SaveSlot, GateRecord, DailyMissionState } from './types';
 import { MAX_REVENGE_PER_COURSE } from './types';
 import { COURSE_IDS, migrateCourseId } from './grades';
 import { updateRevengePool } from './revenge';
 import { applyEndlessStreak, applyPlayToStats, emptyStats } from './stats';
+import { normalizeDaily } from './dailyMissions';
 import { markBossesSeen, markLoreSeen } from './progression';
 import { ALL_STAGES } from '../data/worlds';
 
@@ -142,6 +143,7 @@ function parseSlot(data: Record<string, unknown>, name: string, hasCleared: bool
     items: parseItems(data.items),
     equippedItem: typeof data.equippedItem === 'string' ? data.equippedItem : null,
     activeDebuff: parseDebuff(data.activeDebuff),
+    ...(isObj(data.daily) && typeof data.daily.date === 'string' ? { daily: normalizeDaily(data.daily, data.daily.date) } : {}),
   };
 }
 
@@ -286,6 +288,20 @@ function withActive(save: SaveData, fn: (s: SaveSlot) => SaveSlot): SaveData {
   const slots = [...save.slots];
   slots[save.activeSlot] = fn(getActiveSlot(save));
   return { ...save, slots };
+}
+
+/** アクティブ枠の今日のミッション状態（別の日付・未設定は当日の初期状態） */
+export function getDaily(save: SaveData, date: string): DailyMissionState {
+  return normalizeDaily(getActiveSlot(save).daily, date);
+}
+
+export function setDaily(save: SaveData, daily: DailyMissionState): SaveData {
+  return withActive(save, (s) => ({ ...s, daily }));
+}
+
+/** タイトルのオーバーレイを確認済みにする */
+export function markDailyBannerSeen(save: SaveData, date: string): SaveData {
+  return setDaily(save, { ...getDaily(save, date), seenBanner: true });
 }
 
 export function setActiveSlot(save: SaveData, index: number): SaveData {

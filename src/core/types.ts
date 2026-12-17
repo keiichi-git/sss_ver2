@@ -430,6 +430,17 @@ export interface SaveSlot {
   equippedItem: string | null;
   /** ステージ跨ぎデバフ */
   activeDebuff: { kind: string; sourceBossId?: string } | null;
+  /** 今日のミッション（v6 のまま任意項目。別の日付は読み出し時に初期化） */
+  daily?: DailyMissionState;
+}
+
+export interface DailyMissionState {
+  date: string; // 'YYYY-MM-DD'
+  /** その日のタイトルオーバーレイを確認（OK 押下）済みか */
+  seenBanner: boolean;
+  progress: number[];
+  completed: boolean[];
+  allClearClaimed: boolean;
 }
 
 export interface PlayerStats {
