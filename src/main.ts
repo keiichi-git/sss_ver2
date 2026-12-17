@@ -390,13 +390,16 @@ async function startGame(course: CourseId, genre: string, stageId: string, focus
 }
 
 function finish(state: GameState, outcome: 'win' | 'lose'): void {
-  // 💎不思議な玉：力尽きても一度だけ、そのバトルの最初から復活
+  // 💎不思議な玉：力尽きても一度だけ、ボス戦の直前から復活（道中で力尽きた場合のみラウンドの最初へ）
   if (outcome === 'lose' && state.itemFx?.revive && startSnap && getActiveSlot(save).equippedItem === 'reviveOrb') {
     save = consumeEquippedItem(save);
     writeSave(save);
-    const snap: GameState = { ...startSnap, itemFx: { ...startSnap.itemFx, revive: false } };
+    const bossSnap = scene.bossSnapshot();
+    const base = bossSnap ?? startSnap;
+    const snap: GameState = { ...base, itemFx: { ...base.itemFx, revive: false } };
     startSnap = snap;
-    scene.start(snap, stageOf(snap.stageId), getPlayerName(save));
+    if (bossSnap) scene.startAtBoss(snap, stageOf(snap.stageId), getPlayerName(save));
+    else scene.start(snap, stageOf(snap.stageId), getPlayerName(save));
     toast('💎 不思議な玉で ふっかつ！ もういちど！');
     return;
   }

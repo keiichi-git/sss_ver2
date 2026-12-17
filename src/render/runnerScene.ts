@@ -136,6 +136,7 @@ export class RunnerScene implements BattleHost {
 
   start(state: GameState, stage: StageDef, playerName: string = ''): void {
     this.playerName = playerName;
+    this.bossSnap = null;
     this.resize();
     this.state = state;
     this.stageDef = stage;
@@ -192,6 +193,27 @@ export class RunnerScene implements BattleHost {
     const cp = this.crowdPos();
     this.fx.popup(text, cp.x, cp.y - 190 * this.v.u, 40 * this.v.u, color, stroke, 1.5);
     this.fx.pulseRing(cp.x, cp.y - 30 * this.v.u, this.v.u, color);
+  }
+
+  private bossSnap: GameState | null = null;
+
+  /** ボス戦に入った瞬間の GameState（蘇生で「ボス戦の直前」へ戻すため）。道中で力尽きた場合は null */
+  bossSnapshot(): GameState | null {
+    return this.state?.phase === 'gameover' ? this.bossSnap : null;
+  }
+
+  /** ボス戦の直前（群衆・コンボなどボス到達時点）から再開する */
+  startAtBoss(state: GameState, stage: StageDef, playerName: string = ''): void {
+    this.start(state, stage, playerName);
+    this.opening.skip();
+    this.phase = 'approach';
+    this.travel = Math.max(0, this.bossZ() - BOSS_STOP_D - 3);
+    this.hudPhase = 'bossBattle';
+    this.qIndex = state.gateIndex;
+    this.bossSnap = state;
+    sound.setBgmMode({ fever: false });
+    sound.playBgm('boss', getRenderTheme().bgmTheme);
+    this.emitHud();
   }
 
   /** 進行中の GameState（撤退時の集計用） */
@@ -443,6 +465,7 @@ export class RunnerScene implements BattleHost {
       this.fx.popup('力つきた…', v.cx, v.h * 0.36, 56 * v.u, '#F87171', '#7F1D1D', 1.6);
       this.fx.burstMen(cp.x, cp.y - 20 * v.u, 16, v.u, '#64748B');
     } else if (res.state.phase === 'bossBattle') {
+      this.bossSnap = res.state;
       this.phase = 'approach';
       sound.setBgmMode({ fever: false });
       sound.playBgm('boss', getRenderTheme().bgmTheme);
