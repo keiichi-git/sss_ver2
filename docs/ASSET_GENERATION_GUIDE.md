@@ -1,14 +1,14 @@
 # GCP Vertex AI アセット一括生成ガイド
 
 『モブラッシュ！』のワールド用イラスト（28 枚セット）を、**Google Cloud Vertex AI（Gemini 画像生成モデル）＋ 2×2 グリッド自動切り出し**で低コストかつ画風を統一して生成するための手順書です。  
-別セッションの AI エージェント（Antigravity / Claude Code）やローカル環境からそのまま再利用できます。
+※**イラストアセットの生成・検品・配置は Antigravity（企画・アート担当）側が行います**（Claude Code は配置済みアセットの組み込みのみ担当します）。
 
 ---
 
 ## 1. 事前準備
 
-### GCP 設定（設定済み）
-- **使用プロジェクト ID**：`project-7a6d50dc-59dd-4a14-b8c`（課金有効・Vertex AI API `aiplatform.googleapis.com` 有効化済み）
+### GCP 設定
+- **使用プロジェクト ID**：環境変数 `GCP_PROJECT_ID` または `--project <YOUR_GCP_PROJECT_ID>` で指定（課金有効・Vertex AI API `aiplatform.googleapis.com` 有効化済みのプロジェクト）
 - **リージョン**：`global`
 - **推奨モデル**：`gemini-3.1-flash-image`（高速・低コスト・2K/4K対応・画風一貫性◎）
   - ※ネイティブ透過や 8K が必要な場合は `gemini-nano-banana-3` を指定可能
@@ -62,7 +62,7 @@ python3 scripts/generate_assets.py scripts/presets/prehistoric.json batch1_boss_
 ### 別モデル・別プロジェクトで実行する場合
 ```bash
 python3 scripts/generate_assets.py scripts/presets/underground.json \
-  --project project-7a6d50dc-59dd-4a14-b8c \
+  --project <YOUR_GCP_PROJECT_ID> \
   --model gemini-3.1-flash-image
 ```
 

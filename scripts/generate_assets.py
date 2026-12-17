@@ -35,7 +35,7 @@ from google import genai
 from google.genai import types
 from google.oauth2.credentials import Credentials
 
-DEFAULT_PROJECT_ID = os.environ.get("GCP_PROJECT_ID", "project-7a6d50dc-59dd-4a14-b8c")
+DEFAULT_PROJECT_ID = os.environ.get("GCP_PROJECT_ID", "")
 DEFAULT_LOCATION = os.environ.get("GCP_LOCATION", "global")
 DEFAULT_MODEL = os.environ.get("GEN_MODEL", "gemini-3.1-flash-image")
 ANTIGRAVITY_TOKEN_PATH = "/opt/antigravity/tokens/google-cloud-agy-remote-beta/access_token"
@@ -54,6 +54,8 @@ COMMON_GRID_RULES = (
 
 def get_client(project_id: str, location: str) -> genai.Client:
     """Antigravity リモートトークンまたはローカル ADC で Vertex AI クライアントを初期化。"""
+    if not project_id:
+        raise ValueError("GCP プロジェクト ID が未指定です。環境変数 GCP_PROJECT_ID または --project を指定してください。")
     token_file = os.environ.get("CLOUDSDK_AUTH_ACCESS_TOKEN_FILE")
     if not token_file and Path(ANTIGRAVITY_TOKEN_PATH).is_file():
         token_file = ANTIGRAVITY_TOKEN_PATH

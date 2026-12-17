@@ -1,7 +1,7 @@
 # CLAUDE.md — Claude Code 向け実装ガイドライン
 
 このリポジトリは、ブラウザで動作する知恵×群衆ランナーゲーム **『モブラッシュ！ 〜知恵の大逆襲〜』** のプロジェクトです。
-実装・改修を行う際は、必ず先に `docs/WORLD_DESIGN.md`、`docs/SPEC.md`、`docs/ROADMAP.md`（画面や UI を扱う場合は `docs/UI_DESIGN.md`、イラストアセットを生成する場合は `docs/ASSET_GENERATION_GUIDE.md` と `scripts/generate_assets.py`）を読み込み、本ファイルのルールを遵守してください。
+実装・改修を行う際は、必ず先に `docs/WORLD_DESIGN.md`、`docs/SPEC.md`、`docs/ROADMAP.md`（画面や UI を扱う場合は `docs/UI_DESIGN.md`）を読み込み、本ファイルのルールを遵守してください。
 
 ---
 
