@@ -1,7 +1,8 @@
 // 「🎒 もちもの」モーダル：全 10 種のストック一覧・持ち込み選択・デバフのきよめ。
 import { getActiveSlot } from '../core/save';
 import { equipItem, isItemId, purifyDebuff } from '../core/items';
-import { DEBUFF_INFO, isDebuffKind } from '../core/debuffs';
+import { isDebuffKind } from '../core/debuffs';
+import { DEBUFF_INFO } from '../data/debuffs';
 import { ITEMS, getItemDef } from '../data/items';
 import type { SaveData } from '../core/types';
 

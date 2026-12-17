@@ -1,7 +1,8 @@
 import type { HudInfo } from '../render/hudInfo';
 import { bossIconDataUrl } from '../render/bossIcon';
 import type { Side, StageDef } from '../core/types';
-import { DEBUFF_INFO, isDebuffKind } from '../core/debuffs';
+import { isDebuffKind } from '../core/debuffs';
+import { DEBUFF_INFO } from '../data/debuffs';
 import { wrapChoice } from '../core/textWrap';
 
 export interface Hud {

@@ -9,12 +9,6 @@ export const DEBUFF_SHATTER_BONUS = 10;
 /** デバフを受けてもこれより短くはしない（ボス戦制限時間の下限・秒） */
 export const MIN_BOSS_TIME = 2.5;
 
-export const DEBUFF_INFO: Record<StageDebuffKind, { icon: string; label: string; desc: string }> = {
-  pressure: { icon: '⚠️', label: '重圧', desc: 'ボス戦の せいげん時間が 0.7びょう みじかい' },
-  curse: { icon: '☠️', label: '呪い', desc: 'ぜんぶの 制限時間が 0.9ばいに！' },
-  divinePunishment: { icon: '⚡', label: '神罰', desc: 'もんだいが ぜんぶ せのび もんだいに！' },
-};
-
 export function isDebuffKind(v: unknown): v is StageDebuffKind {
   return typeof v === 'string' && (DEBUFF_KINDS as readonly string[]).includes(v);
 }

@@ -7,7 +7,8 @@ import { allClearedStageIds, hasNewRecords, isStageUnlocked, isWorldUnlocked, ne
 import { equippedSkinDef, equippedTitleLabel, newlyUnlockedRewardIds } from '../core/rewards';
 import { assetUrl } from '../render/assets';
 import { createItemsModal, equippedItemLabel } from './itemsModal';
-import { DEBUFF_INFO, isDebuffKind } from '../core/debuffs';
+import { isDebuffKind } from '../core/debuffs';
+import { DEBUFF_INFO } from '../data/debuffs';
 import { createRecordsModal } from './recordsModal';
 import { createHowToModal } from './howToModal';
 import {
