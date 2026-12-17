@@ -45,6 +45,10 @@ export const SKINS: SkinDef[] = [
   { id: 'ancient-priest', name: '星読みの古代神官', assetWorld: 'ancient', file: 'leader-skin-priest', auraColor: '#6366F1', condition: { type: 'bossDefeated', bossId: 'ancient-dancer' }, hint: '古代 ステージ3の 踊り子を たおす' },
   { id: 'ancient-pharaoh', name: '黄金ファラオの装束', assetWorld: 'ancient', file: 'leader-skin-pharaoh', auraColor: '#FACC15', condition: { type: 'bossDefeated', bossId: 'ancient-pharaoh' }, hint: '古代 ステージ5の ファラオを たおす' },
   { id: 'ancient-camel-knight', name: 'ラクダの砂漠騎士', assetWorld: 'ancient', file: 'leader-skin-camel-knight', auraColor: '#0EA5E9', condition: { type: 'worldCleared', worldId: 'ancient' }, hint: '古代の ボス5人を ぜんいん たおす' },
+  { id: 'myth-messenger', name: '翼のメッセンジャー', assetWorld: 'myth', file: 'leader-skin-messenger', auraColor: '#38BDF8', condition: { type: 'bossDefeated', bossId: 'myth-hermes' }, hint: '神話 ステージ1の 翼の使者を たおす' },
+  { id: 'myth-sage', name: '神話の大賢者', assetWorld: 'myth', file: 'leader-skin-sage', auraColor: '#10B981', condition: { type: 'bossDefeated', bossId: 'myth-athena' }, hint: '神話 ステージ3の 知恵の女神を たおす' },
+  { id: 'myth-abyss', name: '星海の深淵ローブ', assetWorld: 'myth', file: 'leader-skin-abyss', auraColor: '#7C3AED', condition: { type: 'bossDefeated', bossId: 'myth-cthulhu' }, hint: '神話 ステージ4の 深淵の古き神を たおす' },
+  { id: 'myth-pegasus-knight', name: 'ペガサスの天界騎士', assetWorld: 'myth', file: 'leader-skin-pegasus-knight', auraColor: '#FDE047', condition: { type: 'worldCleared', worldId: 'myth' }, hint: '神話の ボス5人を ぜんいん たおす' },
 ];
 
 export const TITLES: TitleDef[] = [

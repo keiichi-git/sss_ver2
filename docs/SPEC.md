@@ -317,3 +317,11 @@
 
 ## 仕様確認：エンドレス中のデバフ
 - エンドレスの途中で時代の大将（各時代の最終ボス）を倒した場合も、通常ステージと同じく次の 1 戦にデバフが付く（エンドレスの緊張感のための意図した仕様。オーナー承認済み）。デバフは 1 戦で消える。
+
+## ステップ 4.1 追加仕様（World 3 神話「天空と深淵の試練」）
+- `src/data/worlds/myth.ts`：`MYTH`（5 ステージ・ボス 5 体：翼の使者／アヌビス審判官／知恵の女神／深淵の古き神／天空の主神、`bossDebuff: 'divinePunishment'`＝神罰）。`prideHp` は小4 125→240／中3 130→245。バランス検証は `tests/core/myth.test.ts`。
+- 解放：`ancient-5`（黄金のファラオ）クリア。`WORLDS=[MEDIEVAL, ANCIENT, MYTH]`。`nextStage('ancient-5')` は `myth-1`、`myth-5` が最終。解放時のリザルト祝福バナーは既存の汎用処理（`worldUnlocked`）を再利用。
+- 相関データ `bossRelations` は 18 組（時代またぎ＋神話 7 組を追加）。
+- ごほうび：神話スキン 4 種（翼のメッセンジャー＝Stage1／神話の大賢者＝Stage3／星海の深淵ローブ＝Stage4／ペガサスの天界騎士＝全 5 体撃破）。
+- BGM：`audio/themes/myth.ts`（D メジャー）。ボス攻撃演出 5 種（hermes/anubis/athena/cthulhu/zeus）を `ATTACK_DRAWERS` に登録。顔アイコンは `bossIcon.ts` に切り出し位置・背景色を登録。
+- 未検証：神話ボス戦・攻撃演出の実画面確認、BGM の聴感、実機 60fps。

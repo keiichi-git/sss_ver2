@@ -19,6 +19,11 @@ const CROP: Record<string, [number, number, number]> = {
   dancer: [256, 115, 260],
   queen: [256, 110, 260],
   pharaoh: [256, 100, 260],
+  hermes: [256, 115, 260],
+  anubis: [256, 105, 260],
+  athena: [256, 115, 260],
+  cthulhu: [256, 110, 270],
+  zeus: [256, 100, 260],
 };
 
 const BG: Record<string, [string, string]> = {
@@ -32,6 +37,11 @@ const BG: Record<string, [string, string]> = {
   dancer: ['#FBCFE8', '#F59E0B'],
   queen: ['#BFDBFE', '#2563EB'],
   pharaoh: ['#FEF08A', '#CA8A04'],
+  hermes: ['#BAE6FD', '#0EA5E9'],
+  anubis: ['#FDE68A', '#78350F'],
+  athena: ['#A7F3D0', '#059669'],
+  cthulhu: ['#DDD6FE', '#6D28D9'],
+  zeus: ['#FEF9C3', '#38BDF8'],
 };
 
 /** ボスの顔アップの dataURL（同じ kind/size はキャッシュ）。DOM 非対応環境では空文字 */

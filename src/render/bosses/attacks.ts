@@ -71,6 +71,11 @@ export const ATTACK_DRAWERS: Record<string, AttackDrawer> = {
   dancer: (a) => drawGoldRibbons(a),
   queen: (a) => drawCobraSand(a),
   pharaoh: (a) => drawPyramidThunder(a),
+  hermes: (a) => drawWingRings(a),
+  anubis: (a) => drawGoldScale(a),
+  athena: (a) => drawAegisFlash(a),
+  cthulhu: (a) => drawCosmicWave(a),
+  zeus: (a) => drawSkyThunder(a),
 };
 
 /** 未登録種別のフォールバック：白金色のエネルギー波が迫る */
@@ -543,6 +548,200 @@ function drawPyramidThunder({ ctx, v, g, sx, y, k, e, time: t }: AttackArgs): vo
     ctx.lineWidth = Math.max(3, 14 * k);
     ctx.stroke();
     ctx.strokeStyle = '#FFFBEB';
+    ctx.lineWidth = Math.max(1.5, 5 * k);
+    ctx.stroke();
+  }
+}
+
+// ───────── World 3：神話 ─────────
+
+/** hermes: 空色の音速リングが連なって迫り、白い羽根が舞う */
+function drawWingRings({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineWidth = Math.max(2, 7 * k);
+  for (let i = 0; i < 4; i++) {
+    const f = (e * 1.2 + i * 0.18) % 1;
+    const r = (30 + 150 * f) * u * (0.6 + k * 0.5);
+    ctx.strokeStyle = `rgba(125,211,252,${0.85 * (1 - f)})`;
+    ctx.beginPath();
+    ctx.ellipse(sx, y - 10 * u * f, r, r * 0.45, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.fillStyle = '#FFFFFF';
+  for (let i = 0; i < 8; i++) {
+    const f = (t * 1.3 + i / 8) % 1;
+    const a = i * 2.1 + t * 3;
+    const px = sx + Math.cos(a) * 120 * u * f * (0.5 + e);
+    const py = y - 30 * u + Math.sin(a) * 50 * u * f;
+    ctx.save();
+    ctx.globalAlpha = 1 - f;
+    ctx.translate(px, py);
+    ctx.rotate(a);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, Math.max(3, 14 * k), Math.max(1.5, 4.5 * k), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/** anubis: 巨大な黄金の天秤が迫り、金の衝撃波が走る */
+function drawGoldScale({ ctx, v, g, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const topY = g.groundY - 330 * u * g.scale;
+  const cy = lerp(topY, y, 0.45 + 0.5 * e);
+  const w = (50 + 90 * e) * u;
+  const tilt = Math.sin(t * 7) * 0.18;
+  ctx.save();
+  ctx.translate(sx, cy);
+  ctx.rotate(tilt);
+  ctx.strokeStyle = '#FDE68A';
+  ctx.fillStyle = 'rgba(251,191,36,0.85)';
+  ctx.lineWidth = Math.max(3, 8 * k);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-w, 0);
+  ctx.lineTo(w, 0);
+  ctx.stroke();
+  for (const dir of [-1, 1]) {
+    const px = dir * w;
+    ctx.lineWidth = Math.max(1.5, 3 * k);
+    ctx.beginPath();
+    ctx.moveTo(px, 0);
+    ctx.lineTo(px - 22 * u, 38 * u);
+    ctx.moveTo(px, 0);
+    ctx.lineTo(px + 22 * u, 38 * u);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(px, 40 * u, 26 * u, 8 * u, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const R = (50 + 190 * e) * u;
+  ctx.strokeStyle = `rgba(253,224,71,${0.8 * (1 - e * 0.5)})`;
+  ctx.lineWidth = Math.max(2, 8 * k);
+  ctx.beginPath();
+  ctx.ellipse(sx, y + 20 * u, R, R * 0.35, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** athena: エメラルドと金の盾の閃光が放射状に広がる */
+function drawAegisFlash({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const R = (60 + 230 * e) * u;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const gr = ctx.createRadialGradient(sx, y, R * 0.05, sx, y, R);
+  gr.addColorStop(0, 'rgba(255,255,255,0.95)');
+  gr.addColorStop(0.35, 'rgba(52,211,153,0.6)');
+  gr.addColorStop(1, 'rgba(16,185,129,0)');
+  ctx.fillStyle = gr;
+  ctx.beginPath();
+  ctx.arc(sx, y, R, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(253,224,71,0.85)';
+  ctx.lineWidth = Math.max(1.5, 4 * k);
+  const rays = 10;
+  for (let i = 0; i < rays; i++) {
+    const a = (i / rays) * Math.PI * 2 + t * 1.5;
+    ctx.beginPath();
+    ctx.moveTo(sx + Math.cos(a) * R * 0.25, y + Math.sin(a) * R * 0.25);
+    ctx.lineTo(sx + Math.cos(a) * R * 0.95, y + Math.sin(a) * R * 0.95);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // 中央の小さな盾
+  ctx.fillStyle = '#FDE68A';
+  ctx.strokeStyle = '#059669';
+  ctx.lineWidth = Math.max(2, 4 * k);
+  const sw = (14 + 20 * e) * u;
+  ctx.beginPath();
+  ctx.moveTo(sx - sw, y - sw);
+  ctx.lineTo(sx + sw, y - sw);
+  ctx.lineTo(sx + sw, y + sw * 0.2);
+  ctx.quadraticCurveTo(sx, y + sw * 1.4, sx - sw, y + sw * 0.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+/** cthulhu: 紫と金のギャラクシー渦と瞬く星 */
+function drawCosmicWave({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const R = (60 + 220 * e) * u;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const gr = ctx.createRadialGradient(sx, y, R * 0.05, sx, y, R);
+  gr.addColorStop(0, 'rgba(233,213,255,0.9)');
+  gr.addColorStop(0.5, 'rgba(124,58,237,0.5)');
+  gr.addColorStop(1, 'rgba(76,29,149,0)');
+  ctx.fillStyle = gr;
+  ctx.beginPath();
+  ctx.ellipse(sx, y, R, R * 0.7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // 渦の腕
+  for (let arm = 0; arm < 3; arm++) {
+    ctx.strokeStyle = arm % 2 ? 'rgba(253,224,71,0.8)' : 'rgba(196,181,253,0.85)';
+    ctx.lineWidth = Math.max(1.5, 5 * k);
+    ctx.beginPath();
+    for (let i = 0; i <= 24; i++) {
+      const f = i / 24;
+      const a = arm * 2.09 + f * 4 + t * 2.5;
+      const r = R * 0.9 * f;
+      const px = sx + Math.cos(a) * r;
+      const py = y + Math.sin(a) * r * 0.7;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#FFFFFF';
+  for (let i = 0; i < 12; i++) {
+    const a = i * 2.4;
+    const r = R * (0.2 + 0.8 * ((i * 0.37 + t * 0.4) % 1));
+    ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 8 + i);
+    ctx.beginPath();
+    ctx.arc(sx + Math.cos(a) * r, y + Math.sin(a) * r * 0.7, Math.max(1.5, 3.5 * k), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** zeus: 天空から金とシアンの巨大な雷が何本も落ちる */
+function drawSkyThunder({ ctx, v, g, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const topY = g.groundY - 380 * u * g.scale;
+  const R = (130 + 250 * e) * u;
+  const rg = ctx.createRadialGradient(sx, topY, 10 * u, sx, topY, R);
+  rg.addColorStop(0, 'rgba(165,243,252,0.85)');
+  rg.addColorStop(1, 'rgba(56,189,248,0)');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.arc(sx, topY, R, 0, Math.PI * 2);
+  ctx.fill();
+  const seg = 9;
+  const bolts = e > 0.6 ? 4 : 3;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (let b = 0; b < bolts; b++) {
+    const bx = sx + (b - (bolts - 1) / 2) * 62 * u * (0.4 + e);
+    const endY = lerp(topY, y + 40 * u, 0.4 + 0.6 * e);
+    ctx.beginPath();
+    ctx.moveTo(bx, topY);
+    for (let i = 1; i <= seg; i++) {
+      const f = i / seg;
+      const jx = Math.sin(t * 40 + i * 2.3 + b * 5) * 28 * u * (0.5 + e);
+      ctx.lineTo(bx + jx * (i < seg ? 1 : 0.4), lerp(topY, endY, f));
+    }
+    ctx.strokeStyle = b % 2 ? 'rgba(34,211,238,0.9)' : 'rgba(250,204,21,0.9)';
+    ctx.lineWidth = Math.max(3, 15 * k);
+    ctx.stroke();
+    ctx.strokeStyle = '#FFFFFF';
     ctx.lineWidth = Math.max(1.5, 5 * k);
     ctx.stroke();
   }
