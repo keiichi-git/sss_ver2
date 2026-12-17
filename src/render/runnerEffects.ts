@@ -1,7 +1,7 @@
 // ランナー場面の周辺演出（バッジの弾み／フィーバー縁取り／スピード線）。状態は持たず、値を受け取って描くだけ。
 import type { GameState, WisdomLevel } from '../core/types';
 import { gateRewardLabel } from '../core/game';
-import { isHackingDebuff } from '../core/debuffs';
+import { darknessTextVisibility, isHackingDebuff } from '../core/debuffs';
 import type { View } from './view';
 import { drawBadge, badgeCenterY, drawCrowd, drawShieldBarrier, crowdRadiusX, MAX_DRAWN } from './crowd';
 import { sound } from '../audio/sound';
@@ -131,7 +131,7 @@ export function drawGateRow(ctx: CanvasRenderingContext2D, v: View, s: GameState
       reward: gateRewardLabel(q, j, s.weakness),
       bonus: q.difficulty === 'hard',
       far: j > s.gateIndex,
-      textAlpha: j === s.gateIndex ? (a.zoneActive ? 0 : a.activeFade) : 1,
+      textAlpha: j === s.gateIndex ? (a.zoneActive ? 0 : a.activeFade) * darknessTextVisibility(s.debuff, d) : 1,
       ...(j === s.gateIndex && s.itemFx?.magnify ? { magnify: q.correctSide } : {}),
     });
     if (j === s.gateIndex && !pass && isHackingDebuff(s.debuff)) drawCyberNoise(ctx, v, d, a.time);
