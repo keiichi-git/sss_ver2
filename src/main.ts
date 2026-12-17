@@ -3,11 +3,11 @@ import './dash.css';
 import { loadQuestionBank } from './data/loader';
 import { ALL_STAGES, DEFAULT_WORLD, WORLDS, getStage, nextStage, worldOfStage } from './data/worlds';
 import { isWorldUnlocked } from './core/progression';
-import { debuffAfterPlay, forcesStretch, isDebuffKind } from './core/debuffs';
-import { pickPartner, reformedAllies } from './core/comboAssist';
-import { addItemToSave, applyStartItem, awardStageItem, awardTreasureItem, consumeEquippedItem, isItemId, setActiveDebuff, useTapItem } from './core/items';
+import { debuffAfterPlay, forcesStretch } from './core/debuffs';
+import { roundSetupFor, type RoundSetup } from './core/roundSetup';
+import { addItemToSave, applyStartItem, awardStageItem, awardTreasureItem, consumeEquippedItem, setActiveDebuff, useTapItem } from './core/items';
 import { getItemDef, type ItemId } from './data/items';
-import type { StageDebuffKind, WorldDef } from './core/types';
+import type { WorldDef } from './core/types';
 import { allBankQuestions, buildQuestionSet } from './core/questions';
 import { createGame } from './core/game';
 import { carryOverCrowd, createEndlessWave, endlessStageFor, streakAtEnd } from './core/endless';
@@ -27,6 +27,8 @@ import { createTitleScreen, type AdvancedSelection } from './ui/title';
 import { createHud } from './ui/hud';
 import { createResultScreen } from './ui/result';
 import { createDashButton } from './ui/dashButton';
+import { createWaveModal } from './ui/waveModal';
+import { toast } from './ui/toast';
 import { setupSoundUi } from './ui/soundUi';
 import { sound } from './audio/sound';
 
@@ -112,20 +114,8 @@ function stageOf(id: string): StageDef {
 
 let startTicket = 0;
 
-/** その 1 戦に持ち込むもの（デバフ・持ち込みアイテム・相関ボス・参戦できる改心ボス） */
-function roundSetup(stage: StageDef): {
-  debuff: StageDebuffKind | undefined;
-  itemId: ItemId | null;
-  partner: ReturnType<typeof pickPartner>;
-  allies: ReturnType<typeof reformedAllies>;
-} {
-  const slot = getActiveSlot(save);
-  const eq = slot.equippedItem;
-  let itemId = isItemId(eq) && (slot.items[eq] ?? 0) > 0 ? eq : null;
-  if (itemId === 'purify' && !slot.activeDebuff) itemId = null; // デバフが無いときはきよめの水を消費しない
-  const kind = slot.activeDebuff?.kind;
-  const debuff = itemId === 'purify' ? undefined : isDebuffKind(kind) ? kind : undefined;
-  return { debuff, itemId, partner: pickPartner(stage.boss.id, WORLDS), allies: reformedAllies(WORLDS, slot.bossDex, stage.boss.id) };
+function roundSetup(stage: StageDef): RoundSetup {
+  return roundSetupFor(getActiveSlot(save), stage, WORLDS);
 }
 
 /** 持ち込みアイテムの出陣時処理：自動系を適用して消費。任意発動系はプレイ中ボタンへ */
@@ -153,12 +143,6 @@ function applyItemAtStart(state: GameState, itemId: ItemId | null): GameState {
   }
   startSnap = next;
   return next;
-}
-
-function toast(text: string): void {
-  const t = Object.assign(document.createElement('div'), { className: 'toast', textContent: text });
-  document.body.appendChild(t);
-  window.setTimeout(() => t.remove(), 2600);
 }
 
 for (const ev of ['pointerdown', 'mousedown', 'touchstart']) itemBtnEl.addEventListener(ev, (e) => e.stopPropagation());
@@ -313,32 +297,17 @@ function retreatEndless(): void {
   endEndless(st, streakAtEnd(run.wave, false), false);
 }
 
-const waveModal = (() => {
-  const modal = document.getElementById('wave-modal') as HTMLElement;
-  return {
-    show(wave: number, remaining: number, nextBoss: string, newRecord: boolean, nextCrowd: number): void {
-      (document.getElementById('wave-title') as HTMLElement).textContent = `🏆 ${wave} 連覇 達成！！`;
-      (document.getElementById('wave-record') as HTMLElement).classList.toggle('hidden', !newRecord);
-      (document.getElementById('wave-info') as HTMLElement).textContent = `のこり ${remaining}人。つぎの あいては ${nextBoss}！\n（つぎは 精鋭 ${nextCrowd}人で スタート。知恵レベル・コンボ・盾は そのまま！）`;
-      (document.getElementById('wave-next') as HTMLElement).textContent = `🔥 つぎの敵へ！（${wave + 1}連覇に挑戦）`;
-      modal.classList.remove('hidden');
-    },
-    hide: () => modal.classList.add('hidden'),
-  };
-})();
-modalPointerGuard();
-function modalPointerGuard(): void {
-  document.getElementById('wave-modal')?.addEventListener('pointerdown', (e) => e.stopPropagation());
-  document.getElementById('wave-next')?.addEventListener('click', () => {
+const waveModal = createWaveModal({
+  onNext: () => {
     if (!endlessRun) return;
     const st = lastWaveState;
     endlessRun = { ...endlessRun, wave: endlessRun.wave + 1, prev: st, recentIds: st?.endless?.recentIds ?? endlessRun.recentIds };
     startWave();
-  });
-  document.getElementById('wave-end')?.addEventListener('click', () => {
+  },
+  onEnd: () => {
     if (endlessRun && lastWaveState) endEndless(lastWaveState, streakAtEnd(endlessRun.wave, true), true, lastPersisted ?? undefined);
-  });
-}
+  },
+});
 let lastWaveState: GameState | null = null;
 let lastPersisted: ReturnType<typeof persistPlay> | null = null;
 

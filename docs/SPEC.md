@@ -310,3 +310,7 @@
 
 ## 蘇生（💎不思議な玉）の戻り先の変更
 - ボス戦で力尽きた場合は「ボス戦の直前（ボス到達時点の群衆・コンボ）」から再開（`RunnerScene.startAtBoss` / `bossSnapshot`）。道中のゲートで力尽きた場合のみ従来どおりラウンドの最初へ。3.3.5 の既知制限（ラウンド最初へ巻き戻る）を解消。
+
+## コード整理（動作変更なし）
+- `DEBUFF_INFO` を `src/data/debuffs.ts` へ、ラウンド出陣時の持ち込み決定を純粋関数 `core/roundSetup.ts`（`roundSetupFor`）へ、トーストと凱旋モーダルを `ui/toast.ts` / `ui/waveModal.ts` へ分離。`main.ts` は 516→約 485 行。
+- 今後の課題：アイテム効果（`core/items.ts` の switch）と `OOPARTS_POOL`、エンドレス進行と `persistPlay` の `main.ts` からの切り出し（時代 3 を足す前に実施推奨）。
