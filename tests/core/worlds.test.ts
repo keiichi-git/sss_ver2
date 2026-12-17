@@ -83,17 +83,18 @@ describe('getStage / nextStage', () => {
   it('getStage で ID から引ける', () => {
     for (const id of ids) expect(getStage(id)?.id).toBe(id);
   });
-  it('nextStage の連鎖: 中世1〜5→古代1〜5→神話1〜5→null', () => {
+  it('nextStage の連鎖: 中世1〜5→古代1〜5→神話1〜5→原始1〜5→null', () => {
     let cur: ReturnType<typeof nextStage> = getStage('medieval-1') ?? null;
     const seen: string[] = [];
     while (cur) {
       seen.push(cur.id);
       cur = nextStage(cur.id);
     }
-    // 中世 5 → 古代 1〜5 → 神話 1〜5 とつながり、神話 5 が最後
-    expect(seen).toEqual([...ids, 'ancient-1', 'ancient-2', 'ancient-3', 'ancient-4', 'ancient-5', 'myth-1', 'myth-2', 'myth-3', 'myth-4', 'myth-5']);
+    // 中世 5 → 古代 1〜5 → 神話 1〜5 とつながり、原始 5 が最後
+    expect(seen).toEqual([...ids, 'ancient-1', 'ancient-2', 'ancient-3', 'ancient-4', 'ancient-5', 'myth-1', 'myth-2', 'myth-3', 'myth-4', 'myth-5', 'prehistoric-1', 'prehistoric-2', 'prehistoric-3', 'prehistoric-4', 'prehistoric-5']);
     expect(nextStage('medieval-5')?.id).toBe('ancient-1');
     expect(nextStage('ancient-5')?.id).toBe('myth-1');
-    expect(nextStage('myth-5')).toBeNull();
+    expect(nextStage('myth-5')?.id).toBe('prehistoric-1');
+    expect(nextStage('prehistoric-5')).toBeNull();
   });
 });

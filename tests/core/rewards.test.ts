@@ -199,19 +199,20 @@ describe('equipTitle', () => {
 // ---- ステップ 4.4: やり込み称号 8 種 ----
 const ANCIENT = ['ancient-scribe', 'ancient-charioteer', 'ancient-dancer', 'ancient-queen', 'ancient-pharaoh'];
 const MYTH = ['myth-hermes', 'myth-anubis', 'myth-athena', 'myth-cthulhu', 'myth-zeus'];
-const ALL15 = [...BOSSES, ...ANCIENT, ...MYTH];
+const PREHISTORIC = ['prehistoric-hunter', 'prehistoric-tamer', 'prehistoric-shaman', 'prehistoric-mammoth', 'prehistoric-tyranno'];
+const ALL15 = [...BOSSES, ...ANCIENT, ...MYTH, ...PREHISTORIC];
 
 describe('new titles registry', () => {
-  it('all 17 titles exist with unique ids', async () => {
+  it('all 18 titles exist with unique ids', async () => {
     const { TITLES } = await import('../../src/data/rewards');
-    expect(TITLES.length).toBe(17);
-    expect(new Set(TITLES.map((t) => t.id)).size).toBe(17);
+    expect(TITLES.length).toBe(18);
+    expect(new Set(TITLES.map((t) => t.id)).size).toBe(18);
   });
 });
 
 describe('title-all-worlds', () => {
-  it('locked with 14 of 15, unlocked with all 15', () => {
-    expect(titles(withDex(dex(ALL15.slice(0, 14))))).not.toContain('title-all-worlds');
+  it('locked with 19 of 20, unlocked with all 20', () => {
+    expect(titles(withDex(dex(ALL15.slice(0, 19))))).not.toContain('title-all-worlds');
     expect(titles(withDex(dex(ALL15)))).toContain('title-all-worlds');
   });
   it('locked when one world is missing entirely', () => {

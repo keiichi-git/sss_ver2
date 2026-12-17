@@ -42,7 +42,7 @@ describe('相関ペア検索', () => {
     expect(relationsOf('noble', MED3).map((r) => r.partnerId)).toEqual(['local-lord']);
     expect(relationsOf('elite-student', MED3).map((r) => r.partnerId)).toEqual(['prince']);
     expect(relationsOf('nobody', MED3)).toEqual([]);
-    expect(BOSS_RELATIONS.length).toBe(18);
+    expect(BOSS_RELATIONS.length).toBe(23);
   });
   it('pickPartner は相棒のボス情報とタグ・セリフを返す', () => {
     const p = pickPartner('king', WORLDS)!;

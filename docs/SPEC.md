@@ -350,3 +350,11 @@
 ## ステップ4.5 お遊び新ジャンル＆問題バンク2周目拡充
 - お遊びジャンル `いきもの`（`data/fun/animals.ts`、約90問）・`せかいのふしぎ`（`data/fun/wonders.ts`、約100問）を追加。`FUN_GENRES` / `FUN_BANK` に登録するだけで設定チップ・出題・集中モード・リベンジに連動する。
 - 問題バンク追記（既存行は不変、末尾追記のみ）：小4〜6・中1〜3 の主要教科各 +25 問前後、中学受験・高校受験の各教科 +24 問（std/mid/top 各 8）。AI による事実・答えの一意性レビュー済み（人間の目視確認は未実施）。
+
+## ステップ 4.6 追加仕様（World 4 原始「恐竜と火の時代」）
+- `src/data/worlds/prehistoric.ts`：`PREHISTORIC`（5 ステージ・ボス 5 体：石斧ハンター／恐竜調教師／火のシャーマン長老／マンモス族長／ティラノ大酋長、`bossDebuff: 'wildRoar'`＝野生の咆哮）。`prideHp` は小4 130→245／中3 135→250。バランス検証は `tests/core/prehistoric.test.ts`。
+- 解放：`myth-5`（天空の主神）クリア。`WORLDS=[MEDIEVAL, ANCIENT, MYTH, PREHISTORIC]`。`nextStage('myth-5')` は `prehistoric-1`、`prehistoric-5` が最終。解放バナーは既存の汎用処理。
+- 相関データ `bossRelations` は 23 組（時代またぎ 2＋原始内 3 を追加）。
+- ごほうび：原始スキン 4 種（原始ハンター＝Stage1／羽根飾りシャーマン＝Stage3／マンモス毛皮の勇者＝Stage4／ちびティラノの原始騎士＝全 5 体撃破）、称号 `title-prehistoric-hero`「原始の覇者」。`title-all-worlds` は「四時代を制す大英雄」へ文言更新（全時代クリア条件は従来どおり）。
+- BGM：`audio/themes/prehistoric.ts`（A マイナー・ペンタトニック、ティンパニ連打）。ボス攻撃演出 5 種（hunter/tamer/shaman/mammoth/tyranno）を `ATTACK_DRAWERS` に登録、顔アイコンは `bossIcon.ts` に登録。
+- 未検証：原始ボス戦・攻撃演出の実画面確認、BGM の聴感、実機 60fps。

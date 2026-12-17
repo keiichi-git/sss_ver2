@@ -30,4 +30,11 @@ export const BOSS_RELATIONS: BossRelation[] = [
   // 神話内
   { a: 'myth-hermes', b: 'myth-zeus', tag: '天空の伝令＆主神タッグ', enemyLine: '伝令より 速く 駆けつけたぞ！' },
   { a: 'myth-athena', b: 'myth-zeus', tag: 'オリンポスの知恵と雷タッグ', enemyLine: 'お父様、知恵と 雷で いきましょう！' },
+  // 原始（時代を超えた相関）
+  { a: 'ancient-charioteer', b: 'prehistoric-hunter', tag: '力こそパワー！突撃兄弟', enemyLine: '力こそ パワー！ 突撃なら まかせろ！' },
+  { a: 'prehistoric-shaman', b: 'myth-anubis', tag: '儀式と天秤の神秘コンビ', enemyLine: '儀式と 天秤の 力、貸そうぞ！' },
+  // 原始内
+  { a: 'prehistoric-hunter', b: 'prehistoric-tamer', tag: 'ジャングル狩猟＆恐竜タッグ', enemyLine: '狩りの 相棒の ピンチだ、突撃ーっ！' },
+  { a: 'prehistoric-shaman', b: 'prehistoric-tyranno', tag: '聖なる炎の部族タッグ', enemyLine: '聖なる 炎の 名にかけて 加勢するぞ！' },
+  { a: 'prehistoric-mammoth', b: 'prehistoric-tyranno', tag: '氷河と火山の二大豪傑', enemyLine: '氷河と 火山、二大豪傑の 出番だ！' },
 ];

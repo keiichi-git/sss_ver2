@@ -55,6 +55,10 @@ export const SKINS: SkinDef[] = [
   { id: 'myth-sage', name: '神話の大賢者', assetWorld: 'myth', file: 'leader-skin-sage', auraColor: '#10B981', condition: { type: 'bossDefeated', bossId: 'myth-athena' }, hint: '神話 ステージ3の 知恵の女神を たおす' },
   { id: 'myth-abyss', name: '星海の深淵ローブ', assetWorld: 'myth', file: 'leader-skin-abyss', auraColor: '#7C3AED', condition: { type: 'bossDefeated', bossId: 'myth-cthulhu' }, hint: '神話 ステージ4の 深淵の古き神を たおす' },
   { id: 'myth-pegasus-knight', name: 'ペガサスの天界騎士', assetWorld: 'myth', file: 'leader-skin-pegasus-knight', auraColor: '#FDE047', condition: { type: 'worldCleared', worldId: 'myth' }, hint: '神話の ボス5人を ぜんいん たおす' },
+  { id: 'prehistoric-hunter', name: '原始ハンター', assetWorld: 'prehistoric', file: 'leader-skin-hunter', auraColor: '#F97316', condition: { type: 'bossDefeated', bossId: 'prehistoric-hunter' }, hint: '原始 ステージ1の 石斧ハンターを たおす' },
+  { id: 'prehistoric-shaman', name: '羽根飾りシャーマン', assetWorld: 'prehistoric', file: 'leader-skin-shaman', auraColor: '#EF4444', condition: { type: 'bossDefeated', bossId: 'prehistoric-shaman' }, hint: '原始 ステージ3の 火のシャーマン長老を たおす' },
+  { id: 'prehistoric-mammoth', name: 'マンモス毛皮の勇者', assetWorld: 'prehistoric', file: 'leader-skin-mammoth', auraColor: '#38BDF8', condition: { type: 'bossDefeated', bossId: 'prehistoric-mammoth' }, hint: '原始 ステージ4の マンモス族長を たおす' },
+  { id: 'prehistoric-tyranno-knight', name: 'ちびティラノの原始騎士', assetWorld: 'prehistoric', file: 'leader-skin-tyranno-knight', auraColor: '#22C55E', condition: { type: 'worldCleared', worldId: 'prehistoric' }, hint: '原始の ボス5人を ぜんいん たおす' },
 ];
 
 export const TITLES: TitleDef[] = [
@@ -66,8 +70,9 @@ export const TITLES: TitleDef[] = [
   { id: 'title-medieval-hero', label: '王都解放の英雄', condition: { type: 'worldCleared', worldId: 'medieval' }, hint: '中世の ボス5人を ぜんいん たおす' },
   { id: 'title-ancient-hero', label: '砂漠帝国の解放者', condition: { type: 'worldCleared', worldId: 'ancient' }, hint: '古代の ボス5人を ぜんいん たおす' },
   { id: 'title-myth-hero', label: '天空と深淵の覇者', condition: { type: 'worldCleared', worldId: 'myth' }, hint: '神話の ボス5人を ぜんいん たおす' },
+  { id: 'title-prehistoric-hero', label: '原始の覇者', condition: { type: 'worldCleared', worldId: 'prehistoric' }, hint: '原始の ボス5人を ぜんいん たおす' },
   { id: 'title-s-rank', label: '伝説のSランカー', condition: { type: 'anyRankS' }, hint: 'どれかの ボスに ランクSで かつ' },
-  { id: 'title-all-worlds', label: '三時代を制す大英雄', condition: { type: 'allWorldsCleared' }, hint: '中世・古代・神話の ボスを ぜんいん たおす' },
+  { id: 'title-all-worlds', label: '四時代を制す大英雄', condition: { type: 'allWorldsCleared' }, hint: '中世・古代・神話・原始の ボスを ぜんいん たおす' },
   { id: 'title-s-master', label: '完全論破の極み', condition: { type: 'sRankBossCount', n: 5 }, hint: '5人の ボスに ランクSで かつ' },
   { id: 'title-endless-10', label: '不滅の十連覇王', condition: { type: 'endlessBestStreak', n: 10 }, hint: 'エンドレスで 10れんぱ する' },
   { id: 'title-combo-10', label: '一閃のパーフェクト脳', condition: { type: 'maxCombo', n: 10 }, hint: '10れんぞく せいかいする' },
