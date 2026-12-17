@@ -126,7 +126,7 @@ Claude Code チームは、将来の拡張で手戻りが起きないよう本�
   - 古代 Stage 5 黄金のファラオ撃破で解放。神話ボス 5 体（翼の使者→アヌビス審判官→知恵の女神→深淵の古き神→天空の主神）・神話ギミック 5 種・神話風オーケストラ BGM・神話中性着せ替え 4 種（ペガサス騎乗含む）・時代大将デバフ「神罰（全問背伸び）」・時代超え相関ペアを追加（アセット全 28 枚完備済み）
 - [x] **ステップ 4.1.5**：Phase 4 後半（World 4〜8）共通土台整備 ＆ 時代大将デバフ全 8 種・神話クリア称号（[step04.1.5-phase4-debuffs-foundation.md](tasks/step04.1.5-phase4-debuffs-foundation.md)）
   - World 4〜8 の時代大将デバフ残り 5 種（野生の咆哮・暗闇・ハッキング・高重力・ゆめうつつ）の純粋ロジック＆描画／操作フックを先に整備し、神話全 5 ボス撃破称号（`天空と深淵の覇者`）を追加
-- [-] **ステップ 4.2**：コード大掃除 ＆ 土台ダイエット（[step04.2-code-cleanup-refactor.md](tasks/step04.2-code-cleanup-refactor.md)）
+- [x] **ステップ 4.2**：コード大掃除 ＆ 土台ダイエット（[step04.2-code-cleanup-refactor.md](tasks/step04.2-code-cleanup-refactor.md)）
   - 肥大化した `main.ts`・`runnerScene.ts`・`bossBattle.ts`・`title.ts` を動作不変で責務分割し、今後の機能追加を安全・高速に保つ
 - [ ] **ステップ 4.3**：「🗓 今日のミッション（デイリー目標）」実装（[step04.3-daily-missions.md](tasks/step04.3-daily-missions.md)）
   - 毎日 0 時に自動で 3 つの目標（やさしめ・ふつう・挑戦）＋全クリボーナスを生成。初回タイトル表示時にタイトルへ被せて派手なオーバーレイを表示し、OK で通常タイトルへ。再確認は `📜 きろく → 🗓 きょう` タブ

@@ -1,23 +1,22 @@
 import './style.css';
 import './dash.css';
 import { loadQuestionBank } from './data/loader';
-import { ALL_STAGES, DEFAULT_WORLD, WORLDS, getStage, nextStage, worldOfStage } from './data/worlds';
-import { isWorldUnlocked } from './core/progression';
-import { applyDebuffToLayout, debuffAfterPlay, forcesStretch } from './core/debuffs';
+import { DEFAULT_WORLD, WORLDS, nextStage, worldOfStage } from './data/worlds';
+import { applyDebuffToLayout, forcesStretch } from './core/debuffs';
 import { roundSetupFor, type RoundSetup } from './core/roundSetup';
-import { addItemToSave, applyStartItem, awardStageItem, awardTreasureItem, consumeEquippedItem, setActiveDebuff, useTapItem } from './core/items';
+import { applyStartItem, consumeEquippedItem, setActiveDebuff, useTapItem } from './core/items';
 import { getItemDef, type ItemId } from './data/items';
 import type { WorldDef } from './core/types';
-import { allBankQuestions, buildQuestionSet } from './core/questions';
+import { buildQuestionSet } from './core/questions';
 import { createGame } from './core/game';
-import { carryOverCrowd, createEndlessWave, endlessStageFor, streakAtEnd } from './core/endless';
-import { ENDLESS_LAYOUT, STANDARD_LAYOUT } from './core/types';
-import { compareResults, summarizeGame } from './core/history';
-import { getPlayerName, getPrevious, markStageCleared, recordPlay, setLastSelection, getActiveSlot, getRevengePool, applyRevengeRecords, applyPlayStats, recordEndlessStreak } from './core/save';
-import type { CourseId, ExamMode, ExamTier, GameState, QuestionBank, SaveData, StageDef } from './core/types';
+import { STANDARD_LAYOUT } from './core/types';
+import { getPlayerName, setLastSelection, getActiveSlot, getRevengePool } from './core/save';
+import type { CourseId, GameState, QuestionBank, SaveData, StageDef } from './core/types';
+import { applyPlayOutcome, hasNewRewards, stageOf, type PlayOutcome } from './core/playOutcome';
+import { createEndlessFlow, type CurrentSelection } from './app/endlessFlow';
 import { createInput } from './input/input';
 import { preloadAssets, setActiveLeaderSkin } from './render/assets';
-import { equippedSkinDef, equippedTitleLabel, unlockedSkinIds, unlockedTitleIds } from './core/rewards';
+import { equippedSkinDef, equippedTitleLabel } from './core/rewards';
 import { DEFAULT_SKIN_ID } from './data/rewards';
 import { setRenderTheme } from './render/theme';
 import { RunnerScene } from './render/runnerScene';
@@ -27,7 +26,6 @@ import { createTitleScreen, type AdvancedSelection } from './ui/title';
 import { createHud } from './ui/hud';
 import { createResultScreen } from './ui/result';
 import { createDashButton } from './ui/dashButton';
-import { createWaveModal } from './ui/waveModal';
 import { DEBUFF_INFO } from './data/debuffs';
 import { toast } from './ui/toast';
 import { setupSoundUi } from './ui/soundUi';
@@ -37,16 +35,14 @@ const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const stageEl = document.getElementById('stage') as HTMLElement;
 
 let save = loadSave();
-let current: { course: CourseId; genre: string; stageId: string; focusMode: boolean; revengeMode: boolean; examMode: ExamMode; examTier: ExamTier; stretchMode: boolean } | null = null;
+let current: CurrentSelection | null = null;
 /** 直近に読み込んだ問題バンク（finish 時のリベンジ復元用） */
 let lastBank: QuestionBank = {};
-/** エンドレス連戦の進行（通常ステージ中は null） */
-let endlessRun: { wave: number; prev: GameState | null; recentIds: string[]; weakness: string; got: string[] } | null = null;
 let loading = false;
 let running = false;
 let lastTime = 0;
 
-const hud = createHud((side) => scene.answerBoss(side), () => retreatEndless());
+const hud = createHud((side) => scene.answerBoss(side), () => endless.retreat());
 const input = createInput(stageEl);
 
 // 時代テーマ（WorldDef.ui）を描画・UI に反映（ワールド追加はデータ定義だけで切り替わる）
@@ -103,15 +99,11 @@ const result = createResultScreen(
   },
   () => {
     if (!current) return;
-    if (endlessRun) void startEndless(current.course, current.genre, current.focusMode, current.revengeMode, current);
+    if (endless.isActive()) void startEndless(current.course, current.genre, current.focusMode, current.revengeMode, current);
     else void startGame(current.course, current.genre, current.stageId, current.focusMode, current.revengeMode, current);
   },
   () => backToTitle(),
 );
-
-function stageOf(id: string): StageDef {
-  return getStage(id) ?? ALL_STAGES[0];
-}
 
 let startTicket = 0;
 
@@ -169,179 +161,79 @@ itemBtnEl.addEventListener('click', (e) => {
   writeSave(save);
 });
 
-/** エンドレスで戦う順：解放済みの時代のボスが順に連なる（古代が解放済みなら中世→古代のオールスター） */
-const endlessStages = (): StageDef[] =>
-  WORLDS.filter((w) => isWorldUnlocked(getActiveSlot(save), w, ALL_STAGES)).flatMap((w) => w.stages);
+/** 読み込み中フラグ・チケット管理つきで問題バンクを読む。失敗時は null（エラー表示・タイトル復帰済み） */
+async function loadBankFor(course: CourseId, adv: AdvancedSelection): Promise<{ bank: QuestionBank; ticket: number } | null> {
+  if (loading) return null;
+  loading = true;
+  const ticket = ++startTicket;
+  title.setBusy(true);
+  title.setError(null);
+  try {
+    const bank = await loadQuestionBank(course, { examMode: adv.examMode, stretchMode: adv.stretchMode });
+    loading = false;
+    title.setBusy(false);
+    return { bank, ticket };
+  } catch {
+    loading = false;
+    title.setBusy(false);
+    if (!title.isVisible()) {
+      result.hide();
+      backToTitle();
+    }
+    title.setError('もんだいの よみこみに しっぱいしました。もういちど おしてね');
+    return null;
+  }
+}
 
 /** エンドレス連戦を 1 戦目から始める */
 async function startEndless(course: CourseId, genre: string, focusMode: boolean, revengeMode: boolean, adv: AdvancedSelection): Promise<void> {
-  if (loading) return;
-  loading = true;
-  const ticket = ++startTicket;
-  title.setBusy(true);
-  title.setError(null);
-  try {
-    lastBank = await loadQuestionBank(course, { examMode: adv.examMode, stretchMode: adv.stretchMode });
-  } catch {
-    loading = false;
-    title.setBusy(false);
-    if (!title.isVisible()) {
-      result.hide();
-      backToTitle();
-    }
-    title.setError('もんだいの よみこみに しっぱいしました。もういちど おしてね');
-    return;
-  }
-  loading = false;
-  title.setBusy(false);
-  if (ticket !== startTicket) return;
-  const first = endlessStageFor(endlessStages(), 1);
+  const loaded = await loadBankFor(course, adv);
+  if (!loaded) return;
+  lastBank = loaded.bank;
+  if (loaded.ticket !== startTicket) return;
+  const first = endless.firstStage();
   current = { course, genre, stageId: first.id, focusMode, revengeMode, examMode: adv.examMode, examTier: adv.examTier, stretchMode: adv.stretchMode };
   save = setLastSelection(save, course, genre, current.stageId, focusMode, revengeMode, { examMode: adv.examMode, examTier: adv.examTier, stretchMode: adv.stretchMode });
   writeSave(save);
-  endlessRun = { wave: 1, prev: null, recentIds: [], weakness: genre, got: [] };
   title.hide();
   result.hide();
-  startWave();
+  endless.begin(genre);
 }
 
-/** endlessRun.wave 戦目を開始（2 戦目以降は精鋭引き継ぎ） */
-function startWave(): void {
-  const run = endlessRun;
-  if (!run || !current) return;
-  const stage = endlessStageFor(endlessStages(), run.wave);
-  const setup = roundSetup(stage);
-  const questions = buildQuestionSet(current.course, current.genre, lastBank, Math.random, current.focusMode, getRevengePool(save, current.course), current.revengeMode, {
-    examMode: current.examMode,
-    examTier: current.examTier,
-    stretchMode: current.stretchMode,
-    layout: applyDebuffToLayout(ENDLESS_LAYOUT, setup.debuff),
-    avoidIds: run.recentIds,
-    allStretch: forcesStretch(setup.debuff),
-  });
-  const state = applyItemAtStart(
-    createEndlessWave(current.course, questions, stage, run.wave, current.genre, run.prev, run.recentIds, { debuff: setup.debuff, layout: applyDebuffToLayout(ENDLESS_LAYOUT, setup.debuff), partner: setup.partner, allies: setup.allies }),
-    setup.itemId,
-  );
-  waveModal.hide();
-  applyWorldTheme(worldOfStage(stage.id));
-  hud.show(stage);
-  scene.resize();
-  scene.start(state, stage, getPlayerName(save));
-  running = true;
-  lastTime = performance.now();
+/** 1 戦ぶんの結果を保存へ反映（通常プレイと同じ。markCleared=false のエンドレスではステージ解放の王冠だけ付けない） */
+function persistPlay(state: GameState, outcome: 'win' | 'lose', markCleared: boolean): PlayOutcome {
+  const o = applyPlayOutcome(save, state, outcome, markCleared, { genre: current?.genre ?? '', bank: lastBank, now: Date.now(), rng: Math.random });
+  save = o.save;
+  return o;
 }
 
-/** 1 戦ぶんの戦績・図鑑・リベンジ記録を保存（通常プレイと同じ。ステージ解放の王冠だけは付けない） */
-function persistPlay(state: GameState, outcome: 'win' | 'lose', markCleared: boolean) {
-  const stage = stageOf(state.stageId);
-  const playResult = summarizeGame(state, current?.genre ?? '', Date.now());
-  const comparison = compareResults(playResult, getPrevious(save, state.course));
-  const rewardIdsBefore = new Set([...unlockedSkinIds(getActiveSlot(save)), ...unlockedTitleIds(getActiveSlot(save))]);
-  const worldsBefore = WORLDS.filter((w) => isWorldUnlocked(getActiveSlot(save), w, ALL_STAGES)).map((w) => w.id);
-  save = recordPlay(save, playResult);
-  // リベンジ記録は出題 OFF でも常に更新（間違いを追加・リベンジ正解で卒業）
-  save = applyRevengeRecords(save, state.course, state.records, allBankQuestions(state.course, lastBank));
-  save = applyPlayStats(save, playResult, {
-    counters: state.counters,
-    revengeWins: state.records.filter((r) => r.isRevenge && r.isCorrect).length,
-    bossId: stage.boss.id,
-  });
-  if (outcome === 'win' && markCleared) save = markStageCleared(save, state.course, stage.id);
-  // ステージ跨ぎデバフは 1 プレイで消え、大将を倒したときだけ次の挑戦に付く
-  // 【仕様】エンドレスの途中でも同じ：時代の大将を倒すと次の 1 戦にデバフが付く（エンドレスの緊張感のため。K1 承認済み）
-  save = setActiveDebuff(save, debuffAfterPlay(WORLDS, stage.boss.id, outcome === 'win'));
-  // ごほうびアイテム：クリア報酬 1 個＋拾ったお宝袋ぶん
-  const got: ItemId[] = [];
-  if (outcome === 'win') {
-    got.push(awardStageItem(Math.random, state.rank ?? 'B'));
-    for (let i = 0; i < (state.treasures ?? 0); i++) got.push(awardTreasureItem(Math.random));
-    for (const id of got) save = addItemToSave(save, id);
-  }
-  const gotItems = got.map((id) => `${getItemDef(id)?.icon ?? ''} ${getItemDef(id)?.name ?? id}`);
-  const worldUnlocked = WORLDS.filter((w) => isWorldUnlocked(getActiveSlot(save), w, ALL_STAGES) && !worldsBefore.includes(w.id)).map((w) => `${w.name}：${w.subtitle}`)[0];
-  return { stage, playResult, comparison, rewardIdsBefore, gotItems, worldUnlocked };
-}
-
-/** エンドレスを終えて結果を出す（凱旋・撤退・敗北すべて。そこまでの連覇数は没収しない） */
-function endEndless(state: GameState, streak: number, triumph: boolean, persisted?: ReturnType<typeof persistPlay>): void {
-  const before = getActiveSlot(save).stats.endlessBestStreak;
-  const rewardIdsBefore = persisted?.rewardIdsBefore ?? new Set([...unlockedSkinIds(getActiveSlot(save)), ...unlockedTitleIds(getActiveSlot(save))]);
-  save = recordEndlessStreak(save, streak);
-  writeSave(save);
-  waveModal.hide();
-  running = false;
-  scene.stop();
-  hud.hide();
-  const stage = stageOf(state.stageId);
-  const playResult = persisted?.playResult ?? summarizeGame(state, current?.genre ?? '', Date.now());
-  const comparison = persisted?.comparison ?? compareResults(playResult, null);
-  backdrop.resize();
-  sound.jingle(streak > 0 ? 'win' : 'lose', state.rank ?? playResult.rank);
-  const slotNow = getActiveSlot(save);
-  const newRewards = [...unlockedSkinIds(slotNow), ...unlockedTitleIds(slotNow)].some((id) => !rewardIdsBefore.has(id));
-  result.show({
-    state,
-    result: playResult,
-    comparison,
-    stage,
-    outcome: streak > 0 ? 'win' : 'lose',
-    next: null,
-    playerName: getPlayerName(save),
-    title: equippedTitleLabel(slotNow),
-    newRewards,
-    endless: { streak, newRecord: streak > before, triumph },
-    gotItems: endlessRun?.got ?? [],
-  });
-}
-
-/** 🏳️ 撤退：その時点までの連覇数で安全に終了 */
-function retreatEndless(): void {
-  const run = endlessRun;
-  const st = scene.currentState();
-  if (!run || !st || !running) return;
-  endEndless(st, streakAtEnd(run.wave, false), false);
-}
-
-const waveModal = createWaveModal({
-  onNext: () => {
-    if (!endlessRun) return;
-    const st = lastWaveState;
-    endlessRun = { ...endlessRun, wave: endlessRun.wave + 1, prev: st, recentIds: st?.endless?.recentIds ?? endlessRun.recentIds };
-    startWave();
-  },
-  onEnd: () => {
-    if (endlessRun && lastWaveState) endEndless(lastWaveState, streakAtEnd(endlessRun.wave, true), true, lastPersisted ?? undefined);
-  },
+const endless = createEndlessFlow({
+  getSave: () => save,
+  setSave: (s) => { save = s; },
+  writeSave: () => writeSave(save),
+  getCurrent: () => current,
+  getBank: () => lastBank,
+  isRunning: () => running,
+  setRunning: (v) => { running = v; },
+  roundSetup,
+  applyItemAtStart,
+  applyWorldTheme,
+  hud,
+  scene,
+  backdropResize: () => backdrop.resize(),
+  jingle: (kind, rank) => sound.jingle(kind, rank),
+  showResult: (d) => result.show(d),
+  resetClock: () => { lastTime = performance.now(); },
 });
-let lastWaveState: GameState | null = null;
-let lastPersisted: ReturnType<typeof persistPlay> | null = null;
 
 async function startGame(course: CourseId, genre: string, stageId: string, focusMode: boolean, revengeMode: boolean, adv: AdvancedSelection): Promise<void> {
-  if (loading) return;
-  loading = true;
-  const ticket = ++startTicket;
-  title.setBusy(true);
-  title.setError(null);
-  let bank: QuestionBank;
-  try {
-    bank = await loadQuestionBank(course, { examMode: adv.examMode, stretchMode: adv.stretchMode });
-  } catch {
-    loading = false;
-    title.setBusy(false);
-    if (!title.isVisible()) {
-      result.hide();
-      backToTitle();
-    }
-    title.setError('もんだいの よみこみに しっぱいしました。もういちど おしてね');
-    return;
-  }
-  loading = false;
-  title.setBusy(false);
-  if (ticket !== startTicket) return; // 読込中にタイトルへ戻った → 開始しない
+  const loaded = await loadBankFor(course, adv);
+  if (!loaded) return;
+  const bank = loaded.bank;
+  if (loaded.ticket !== startTicket) return; // 読込中にタイトルへ戻った → 開始しない
   lastBank = bank;
   const stage = stageOf(stageId);
-  endlessRun = null;
+  endless.clear();
   current = { course, genre, stageId: stage.id, focusMode, revengeMode, examMode: adv.examMode, examTier: adv.examTier, stretchMode: adv.stretchMode };
   save = setLastSelection(save, course, genre, stage.id, focusMode, revengeMode, { examMode: adv.examMode, examTier: adv.examTier, stretchMode: adv.stretchMode });
   writeSave(save);
@@ -385,37 +277,19 @@ function finish(state: GameState, outcome: 'win' | 'lose'): void {
   scene.render();
   scene.stop();
   hud.hide();
-  if (endlessRun && state.endless) {
-    const p = persistPlay(state, outcome, false);
-    endlessRun.got = [...endlessRun.got, ...p.gotItems];
-    writeSave(save);
-    if (outcome === 'win') {
-      // 凱旋チェック：続ける or ここで凱旋
-      lastWaveState = state;
-      lastPersisted = p;
-      const wave = state.endless.wave;
-      const nextBoss = endlessStageFor(endlessStages(), wave + 1).boss.name;
-      sound.jingle('win', state.rank ?? p.playResult.rank);
-      backdrop.resize();
-      waveModal.show(wave, state.crowd, nextBoss, wave > getActiveSlot(save).stats.endlessBestStreak, carryOverCrowd(state.crowd));
-      return;
-    }
-    endEndless(state, streakAtEnd(state.endless.wave, false), false, p);
-    return;
-  }
+  if (endless.onFinish(state, outcome, () => persistPlay(state, outcome, false))) return;
   const { stage, playResult, comparison, rewardIdsBefore, gotItems, worldUnlocked } = persistPlay(state, outcome, true);
   writeSave(save);
   backdrop.resize();
   sound.jingle(outcome, state.rank ?? playResult.rank);
   const slotNow = getActiveSlot(save);
-  const newRewards = [...unlockedSkinIds(slotNow), ...unlockedTitleIds(slotNow)].some((id) => !rewardIdsBefore.has(id));
-  result.show({ state, result: playResult, comparison, stage, outcome, next: nextStage(stage.id), playerName: getPlayerName(save), title: equippedTitleLabel(slotNow), newRewards, gotItems, worldUnlocked });
+  result.show({ state, result: playResult, comparison, stage, outcome, next: nextStage(stage.id), playerName: getPlayerName(save), title: equippedTitleLabel(slotNow), newRewards: hasNewRewards(slotNow, rewardIdsBefore), gotItems, worldUnlocked });
 }
 
 function backToTitle(): void {
   startTicket++;
-  endlessRun = null;
-  waveModal.hide();
+  endless.clear();
+  endless.hideWaveModal();
   running = false;
   result.hide();
   hud.hide();

@@ -1,7 +1,3 @@
-import { COURSES, COURSE_ORDER } from '../data/courses';
-import { availableExamMode, effectiveExamMode } from '../core/grades';
-import { GENRE_LABELS, genreLabel as genreLabel2 } from '../data/genres';
-import { joinGenre, splitGenre } from '../core/genreSel';
 import { ALL_STAGES, DEFAULT_WORLD, WORLDS, worldOfStage } from '../data/worlds';
 import { allClearedStageIds, hasNewRecords, isStageUnlocked, isWorldUnlocked, nextChallengeStage } from '../core/progression';
 import { equippedSkinDef, equippedTitleLabel, newlyUnlockedRewardIds } from '../core/rewards';
@@ -11,21 +7,17 @@ import { isDebuffKind } from '../core/debuffs';
 import { DEBUFF_INFO } from '../data/debuffs';
 import { createRecordsModal } from './recordsModal';
 import { createHowToModal } from './howToModal';
-import {
-  SAVE_SLOT_COUNT,
-  createSlot,
-  deleteSlot,
-  getActiveSlot,
-  getPlayerName,
-  renameSlot,
-  setActiveSlot,
-  slotCrownCount,
-} from '../core/save';
+import { createSettingsModal, genreLabel } from './settingsModal';
+import type { AdvancedSelection } from './settingsModal';
+import { createSlotModal } from './slotModal';
+import { getActiveSlot, getPlayerName } from '../core/save';
 import { formatBossLine } from '../core/lines';
-import { FUN_GENRES } from '../data/fun';
 import { bossIconDataUrl } from '../render/bossIcon';
-import { MIX_GENRE } from '../core/types';
-import type { CourseId, ExamMode, ExamTier, SaveData, StageDef, WorldDef } from '../core/types';
+import type { CourseId, SaveData, StageDef, WorldDef } from '../core/types';
+
+// 設定モーダルへ移した型・関数は従来の import 元（title）からも使えるよう再エクスポート
+export { genreLabel };
+export type { AdvancedSelection };
 
 export interface TitleScreen {
   /** タイトルを表示。preferStageId を渡すとそのステージを選択、省略時は次の未クリア */
@@ -39,24 +31,6 @@ export interface TitleScreen {
   setError(message: string | null): void;
 }
 
-/** 受験・背伸びの設定（onStart / 保存用） */
-export interface AdvancedSelection {
-  examMode: ExamMode;
-  examTier: ExamTier;
-  stretchMode: boolean;
-}
-
-const TIER_LABELS: { id: ExamTier; label: string; hint: string }[] = [
-  { id: 'std', label: '標準', hint: '〜50' },
-  { id: 'mid', label: '中堅', hint: '55〜60' },
-  { id: 'top', label: '難関', hint: '65〜' },
-];
-const EXAM_NAMES: Record<ExamMode, { short: string; label: string }> = {
-  none: { short: '', label: '' },
-  junior: { short: '中受', label: '🎓 中学受験' },
-  high: { short: '高受', label: '🎓 高校受験' },
-};
-
 export interface TitleOptions {
   getSave: () => SaveData;
   /** 5枠セーブの変更（枠切替・名前変更・削除）を本体へ通知（保存は本体側） */
@@ -68,13 +42,6 @@ export interface TitleOptions {
   onStart: (course: CourseId, genre: string, stageId: string, focusMode: boolean, revengeMode: boolean, adv: AdvancedSelection) => void;
 }
 
-export function genreLabel(course: CourseId, genre: string): { label: string; hint?: string } {
-  const ids = splitGenre(genre);
-  if (ids.length > 1) return { label: ids.map((g) => genreLabel2(course, g)).join('・') };
-  const def = GENRE_LABELS[genre];
-  if (def) return def;
-  return { label: genre === MIX_GENRE ? 'ぜんぶ' : genre };
-}
 
 export function createTitleScreen(opts: TitleOptions): TitleScreen {
   const root = document.getElementById('title-screen') as HTMLElement;
@@ -84,19 +51,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   const foeName = document.getElementById('foe-name') as HTMLElement;
   const foeTaunt = document.getElementById('foe-taunt') as HTMLElement;
   const startBtn = document.getElementById('start-btn') as HTMLButtonElement;
-  const settingsBtn = document.getElementById('settings-btn') as HTMLButtonElement;
   const settingsSummary = document.getElementById('settings-summary') as HTMLElement;
-  const modal = document.getElementById('settings-modal') as HTMLElement;
-  const courseBox = document.getElementById('course-buttons') as HTMLElement;
-  const chipBox = document.getElementById('genre-chips') as HTMLElement;
-  const funBox = document.getElementById('fun-chips') as HTMLElement;
-  const focusBtn = document.getElementById('focus-toggle') as HTMLButtonElement;
-  const revengeBtn = document.getElementById('revenge-toggle') as HTMLButtonElement;
-  const examSection = document.getElementById('exam-section') as HTMLElement;
-  const examBtn = document.getElementById('exam-toggle') as HTMLButtonElement;
-  const examLabel = document.getElementById('exam-label') as HTMLElement;
-  const tierBox = document.getElementById('exam-tiers') as HTMLElement;
-  const stretchBtn = document.getElementById('stretch-toggle') as HTMLButtonElement;
   const errorEl = document.getElementById('title-error') as HTMLElement;
   const recordsNew = document.getElementById('records-new') as HTMLElement;
   const recordsModal = createRecordsModal({
@@ -116,43 +71,40 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   (document.getElementById('items-btn') as HTMLButtonElement).addEventListener('click', () => itemsModal.open());
   (document.getElementById('records-btn') as HTMLButtonElement).addEventListener('click', () => recordsModal.open());
   (document.getElementById('howto-btn') as HTMLButtonElement).addEventListener('click', () => howToModal.open());
-  const playerBtn = document.getElementById('player-btn') as HTMLButtonElement;
   const playerTitleEl = document.getElementById('player-title') as HTMLElement;
   const playerNameEl = document.getElementById('player-name') as HTMLElement;
-  const playersModal = document.getElementById('players-modal') as HTMLElement;
-  const slotList = document.getElementById('slot-list') as HTMLElement;
-  const slotEdit = document.getElementById('slot-edit') as HTMLElement;
-  const slotNameInput = document.getElementById('slot-name') as HTMLInputElement;
 
-  const validGenres = (c: CourseId): string[] => [MIX_GENRE, ...COURSES[c].subjects.map((s) => s.id), ...FUN_GENRES];
-  let course: CourseId = COURSE_ORDER[0];
-  /** 弱点（コース教科）とお遊び分野。それぞれ複数選択でき、互いに排他ではない */
-  let weakSel: string[] = [];
-  let funSel: string[] = [];
-  let focusMode = false;
-  let revengeMode = true;
-  let examOn = false;
-  let examTier: ExamTier = 'std';
-  let stretchMode = false;
   let busy = false;
   let stageId = '';
   let mode: 'stage' | 'endless' = 'stage';
-
+  let world: WorldDef = DEFAULT_WORLD;
+  const settings = createSettingsModal({
+    getSave: opts.getSave,
+    onCourseChange: () => {
+      renderMap();
+      renderFoe();
+    },
+    onChange: () => renderSummary(),
+  });
   /** アクティブ枠の前回選択を読み込む */
   function loadSelection(): void {
-    const init = getActiveSlot(opts.getSave()).lastSelection;
-    course = init && COURSES[init.course] ? init.course : COURSE_ORDER[0];
-    const ids = splitGenre(init?.genre ?? MIX_GENRE).filter((g) => validGenres(course).includes(g));
-    weakSel = ids.filter((g) => !FUN_GENRES.includes(g));
-    funSel = ids.filter((g) => FUN_GENRES.includes(g));
-    focusMode = init?.focusMode === true;
-    revengeMode = init?.revengeMode !== false;
-    examOn = effectiveExamMode(course, init?.examMode) !== 'none';
-    examTier = TIER_LABELS.some((t) => t.id === init?.examTier) ? (init?.examTier as ExamTier) : 'std';
-    stretchMode = init?.stretchMode === true;
+    settings.load();
     stageId = nextStageId();
   }
-  let world: WorldDef = DEFAULT_WORLD;
+  createSlotModal({
+    getSave: opts.getSave,
+    onSaveChange: opts.onSaveChange,
+    onApplied: (reload) => {
+      if (reload) {
+        loadSelection();
+        renderAll();
+      } else {
+        renderSummary();
+        renderFoe();
+      }
+    },
+  });
+
   const worldOpen = (w: WorldDef = world): boolean => isWorldUnlocked(getActiveSlot(opts.getSave()), w, ALL_STAGES);
   const nextStageId = (): string => (worldOpen() ? nextChallengeStage(getActiveSlot(opts.getSave()), world).id : world.stages[0].id);
   /** 遊べる中で次に挑む時代（最後に解放された、未クリアのステージがある時代）を選ぶ */
@@ -163,7 +115,6 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     return open.find((w) => w.stages.some((st) => !cleared.has(st.id))) ?? open[open.length - 1] ?? DEFAULT_WORLD;
   };
   loadSelection();
-  const currentGenre = (): string => joinGenre([...weakSel, ...funSel]);
   const playerName = (): string => getPlayerName(opts.getSave());
 
   function currentStage(): StageDef {
@@ -266,10 +217,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   }
 
   function renderSummary(): void {
-    const g = genreLabel(course, currentGenre()).label;
-    const exam = examOn ? availableExamMode(course) : 'none';
-    const tier = TIER_LABELS.find((t) => t.id === examTier)?.label ?? '';
-    const gradeLabel = exam === 'none' ? COURSES[course].label : `${COURSES[course].label}(${EXAM_NAMES[exam].short}・${tier})`;
+    const { gradeLabel, genreText: g, focusMode, stretchMode } = settings.getSummary();
     const parts = [gradeLabel];
     // 弱点が「ぜんぶ」で集中でもない場合も `弱点:ぜんぶ` を出す（仕様の例どおり）。背伸びは末尾に付ける
     parts.push(focusMode ? `集中:${g}` : `弱点:${g}`);
@@ -291,230 +239,25 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     (document.getElementById('player-ico') as HTMLImageElement).src = assetUrl(sk.assetWorld, sk.file);
   }
 
-  function renderCourses(): void {
-    courseBox.textContent = '';
-    for (const id of COURSE_ORDER) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'course-btn' + (id === course ? ' selected' : '');
-      b.setAttribute('aria-pressed', String(id === course));
-      b.textContent = COURSES[id].label;
-      b.addEventListener('click', () => {
-        if (course !== id) {
-          course = id;
-          // 弱点は新学年に存在する教科だけ維持。受験は新学年で使えなければ OFF
-          const valid = validGenres(course);
-          weakSel = weakSel.filter((g) => valid.includes(g));
-          funSel = funSel.filter((g) => valid.includes(g));
-          if (availableExamMode(course) === 'none') examOn = false;
-          renderMap();
-          renderFoe();
-        }
-        renderCourses();
-        renderChips();
-        renderSummary();
-      });
-      courseBox.appendChild(b);
-    }
-  }
-
-  function renderExam(): void {
-    const mode = availableExamMode(course);
-    examSection.classList.toggle('hidden', mode === 'none');
-    if (mode === 'none') return;
-    examLabel.textContent = EXAM_NAMES[mode].label;
-    examBtn.classList.toggle('on', examOn);
-    examBtn.setAttribute('aria-checked', String(examOn));
-    tierBox.classList.toggle('hidden', !examOn);
-    tierBox.textContent = '';
-    for (const t of TIER_LABELS) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'chip' + (t.id === examTier ? ' selected' : '');
-      b.setAttribute('aria-pressed', String(t.id === examTier));
-      b.appendChild(document.createTextNode(t.label));
-      b.appendChild(Object.assign(document.createElement('small'), { textContent: t.hint }));
-      b.addEventListener('click', () => {
-        examTier = t.id;
-        renderExam();
-        renderSummary();
-      });
-      tierBox.appendChild(b);
-    }
-  }
-
-  function renderStretch(): void {
-    stretchBtn.classList.toggle('on', stretchMode);
-    stretchBtn.setAttribute('aria-checked', String(stretchMode));
-  }
-
-  function renderFocus(): void {
-    focusBtn.classList.toggle('on', focusMode);
-    focusBtn.setAttribute('aria-checked', String(focusMode));
-  }
-
-  function renderRevenge(): void {
-    revengeBtn.classList.toggle('on', revengeMode);
-    revengeBtn.setAttribute('aria-checked', String(revengeMode));
-  }
-
-  const toggle = (list: string[], g: string): string[] =>
-    list.includes(g) ? list.filter((x) => x !== g) : validGenres(course).filter((x) => x === g || list.includes(x));
-
-  function renderChips(): void {
-    chipBox.textContent = '';
-    funBox.textContent = '';
-    renderFocus();
-    renderRevenge();
-    renderExam();
-    renderStretch();
-    for (const g of validGenres(course)) {
-      const def = genreLabel(course, g);
-      const b = document.createElement('button');
-      b.type = 'button';
-      const fun = FUN_GENRES.includes(g);
-      // ぜんぶ弱点は「教科の弱点を 1 つも選んでいない」状態。お遊びは独立
-      const on = g === MIX_GENRE ? weakSel.length === 0 : (fun ? funSel : weakSel).includes(g);
-      b.className = 'chip' + (on ? ' selected' : '');
-      b.setAttribute('aria-pressed', String(on));
-      b.appendChild(document.createTextNode(g === MIX_GENRE ? 'ぜんぶ弱点' : def.label));
-      if (def.hint) {
-        const s = document.createElement('small');
-        s.textContent = def.hint;
-        b.appendChild(s);
-      }
-      b.addEventListener('click', () => {
-        if (g === MIX_GENRE) weakSel = [];
-        else if (fun) funSel = toggle(funSel, g);
-        else weakSel = toggle(weakSel, g);
-        renderChips();
-        renderSummary();
-      });
-      (FUN_GENRES.includes(g) ? funBox : chipBox).appendChild(b);
-    }
-  }
-
   function renderAll(): void {
     renderWorldBar();
     renderMode();
     renderMap();
     renderFoe();
-    renderCourses();
-    renderChips();
+    settings.renderCourses();
+    settings.renderChips();
     renderSummary();
   }
-
-  revengeBtn.addEventListener('click', () => {
-    revengeMode = !revengeMode;
-    renderRevenge();
-  });
-
-  examBtn.addEventListener('click', () => {
-    examOn = !examOn;
-    renderExam();
-    renderSummary();
-  });
-  stretchBtn.addEventListener('click', () => {
-    stretchMode = !stretchMode;
-    renderStretch();
-    renderSummary();
-  });
-
-  focusBtn.addEventListener('click', () => {
-    focusMode = !focusMode;
-    renderFocus();
-    renderSummary();
-  });
-
-  // ---- プレイヤー（5枠セーブ） ----
-  const applySave = (s: SaveData, reload: boolean): void => {
-    opts.onSaveChange(s);
-    if (reload) {
-      loadSelection();
-      renderAll();
-    } else {
-      renderSummary();
-      renderFoe();
-    }
-    renderSlots();
-  };
-
-  function renderSlots(): void {
-    const save = opts.getSave();
-    slotList.textContent = '';
-    for (let i = 0; i < SAVE_SLOT_COUNT; i++) {
-      const slot = save.slots[i];
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'slot-row' + (i === save.activeSlot ? ' active' : '') + (slot ? '' : ' empty');
-      if (slot) {
-        b.appendChild(Object.assign(document.createElement('span'), { className: 'slot-name-text', textContent: slot.name }));
-        b.appendChild(Object.assign(document.createElement('span'), { className: 'slot-crowns', textContent: `👑 ${slotCrownCount(slot)}` }));
-        b.addEventListener('click', () => {
-          applySave(setActiveSlot(opts.getSave(), i), true);
-        });
-      } else {
-        b.appendChild(Object.assign(document.createElement('span'), { className: 'slot-name-text', textContent: '＋ あたらしく作る' }));
-        b.addEventListener('click', () => {
-          applySave(createSlot(opts.getSave(), i), true);
-        });
-      }
-      slotList.appendChild(b);
-    }
-    slotEdit.classList.remove('hidden');
-    if (document.activeElement !== slotNameInput) slotNameInput.value = getPlayerName(opts.getSave());
-  }
-
-  playerBtn.addEventListener('click', () => {
-    renderSlots();
-    playersModal.classList.remove('hidden');
-  });
-  (document.getElementById('players-close') as HTMLButtonElement).addEventListener('click', () => {
-    playersModal.classList.add('hidden');
-  });
-  playersModal.addEventListener('click', (e) => {
-    if (e.target === playersModal) playersModal.classList.add('hidden');
-  });
-  const doRename = (): void => {
-    const s = opts.getSave();
-    applySave(renameSlot(s, s.activeSlot, slotNameInput.value), false);
-    slotNameInput.value = getPlayerName(opts.getSave());
-  };
-  (document.getElementById('slot-rename') as HTMLButtonElement).addEventListener('click', doRename);
-  slotNameInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      e.stopPropagation();
-      doRename();
-    }
-  });
-  (document.getElementById('slot-delete') as HTMLButtonElement).addEventListener('click', () => {
-    const s = opts.getSave();
-    const name = getPlayerName(s);
-    if (!window.confirm(`「${name}」のデータをけします。よろしいですか？`)) return;
-    slotNameInput.blur();
-    applySave(deleteSlot(s, s.activeSlot), true);
-    slotNameInput.value = getPlayerName(opts.getSave());
-  });
-
-  // モーダル内の操作はゲーム入力（ステージのドラッグ判定・ポインタ捕捉）へ渡さない（タッチスクロールを妨げないため）
-  for (const m of [modal, playersModal]) m.addEventListener('pointerdown', (e) => e.stopPropagation());
-  const closeModal = (): void => modal.classList.add('hidden');
-  settingsBtn.addEventListener('click', () => modal.classList.remove('hidden'));
-  (document.getElementById('settings-x') as HTMLButtonElement).addEventListener('click', closeModal);
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeModal();
-  });
 
   const start = (): void => {
     if (busy) return;
-    closeModal();
-    const examMode: ExamMode = examOn ? availableExamMode(course) : 'none';
+    settings.close();
+    const adv: AdvancedSelection = settings.getAdvanced();
     if (mode === 'endless') {
-      opts.onStartEndless(course, currentGenre(), focusMode, revengeMode, { examMode, examTier, stretchMode });
+      opts.onStartEndless(settings.getCourse(), settings.getGenre(), settings.getFocusMode(), settings.getRevengeMode(), adv);
       return;
     }
-    opts.onStart(course, currentGenre(), stageId, focusMode, revengeMode, { examMode, examTier, stretchMode });
+    opts.onStart(settings.getCourse(), settings.getGenre(), stageId, settings.getFocusMode(), settings.getRevengeMode(), adv);
   };
   startBtn.addEventListener('click', start);
 
