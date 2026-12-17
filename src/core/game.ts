@@ -14,6 +14,8 @@ import type {
   WisdomLevel,
 } from './types';
 import { BOSS_QUESTION_COUNT, MIX_GENRE, REVENGE_BONUS, ROAD_GATE_COUNT } from './types';
+import type { EndlessWaveInfo, RoundLayout } from './types';
+import { endlessScaling } from './endless';
 import { hasSelection } from './genreSel';
 import { bossLevel } from './grades';
 
@@ -66,13 +68,23 @@ export function isCriticalAnswer(remainingSec: number, limitSec: number): boolea
 export function isBossUltimate(state: GameState): boolean {
   if (state.phase !== 'bossBattle') return false;
   return (
-    state.bossHp <= state.bossMaxHp * 0.5 || state.gateIndex === ROAD_GATE_COUNT + BOSS_QUESTION_COUNT - 1
+    state.bossHp <= state.bossMaxHp * 0.5 || state.gateIndex === roadGatesOf(state) + BOSS_QUESTION_COUNT - 1
   );
 }
 
 /** 今のボス問題の制限時間（秒） */
 export function bossTimeLimitFor(state: GameState): number {
-  return isBossUltimate(state) ? BOSS_ULTIMATE_TIME_LIMIT : BOSS_TIME_LIMIT;
+  const ult = isBossUltimate(state);
+  if (state.endless) {
+    const sc = endlessScaling(state.endless.wave);
+    return ult ? sc.ultimateTimeLimit : sc.bossTimeLimit;
+  }
+  return ult ? BOSS_ULTIMATE_TIME_LIMIT : BOSS_TIME_LIMIT;
+}
+
+/** この状態の道中ゲート数（エンドレスは 5、通常は 7） */
+export function roadGatesOf(state: Pick<GameState, 'layout'>): number {
+  return state.layout?.roadGates ?? ROAD_GATE_COUNT;
 }
 
 /** 残り時間 → 回答スピード倍率（0.80〜1.20・0.05 刻み）。残り満タンで 1.20、半分で 1.00、0 で 0.80 */
@@ -91,13 +103,21 @@ function bumpCounters(cur: PlayCounters | undefined, add: Partial<PlayCounters>)
   };
 }
 
+export interface CreateGameOptions {
+  layout?: RoundLayout;
+  endless?: EndlessWaveInfo;
+  /** ボスプライド倍率（エンドレスの手応えアップ） */
+  hpScale?: number;
+}
+
 export function createGame(
   course: CourseId,
   questions: GateQuestion[],
   stage: StageDef,
   weakness: string = MIX_GENRE,
+  opts: CreateGameOptions = {},
 ): GameState {
-  const hp = stage.boss.prideHp[bossLevel(course)];
+  const hp = Math.round(stage.boss.prideHp[bossLevel(course)] * (opts.hpScale ?? 1));
   return {
     course,
     stageId: stage.id,
@@ -116,6 +136,8 @@ export function createGame(
     rank: null,
     shieldActive: false,
     counters: { feverCount: 0, weaknessWins: 0, criticalWins: 0 },
+    ...(opts.layout ? { layout: opts.layout } : {}),
+    ...(opts.endless ? { endless: opts.endless } : {}),
   };
 }
 
@@ -150,12 +172,12 @@ export function bossHitCap(bossMaxHp: number, critical: boolean = false): number
 }
 
 /** 道中ゲート index が ⚡ボーナスゲート（道中の hard）か */
-export function isBonusGate(index: number, q: GateQuestion): boolean;
+export function isBonusGate(index: number, q: GateQuestion, roadGates?: number): boolean;
 export function isBonusGate(state: GameState, q?: GateQuestion): boolean;
-export function isBonusGate(a: number | GameState, q?: GateQuestion): boolean {
-  if (typeof a === 'number') return !!q && a < ROAD_GATE_COUNT && q.difficulty === 'hard';
+export function isBonusGate(a: number | GameState, q?: GateQuestion, roadGates?: number): boolean {
+  if (typeof a === 'number') return !!q && a < (roadGates ?? ROAD_GATE_COUNT) && q.difficulty === 'hard';
   const question = q ?? a.questions[a.gateIndex];
-  return !!question && a.gateIndex < ROAD_GATE_COUNT && question.difficulty === 'hard';
+  return !!question && a.gateIndex < roadGatesOf(a) && question.difficulty === 'hard';
 }
 
 /** ⚡弱点突きゲートの倍率：特定の弱点＝2、ぜんぶ弱点＝1.5 */
@@ -213,7 +235,7 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
     };
   }
   const isCorrect = side === q.correctSide;
-  const bonus = isBonusGate(state.gateIndex, q);
+  const bonus = isBonusGate(state.gateIndex, q, roadGatesOf(state));
   let crowd = state.crowd;
   let combo = state.combo;
   let multiplied = false;
@@ -293,7 +315,7 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
     crowd = 0;
     phase = 'gameover';
     rank = 'C';
-  } else if (gateIndex >= ROAD_GATE_COUNT) {
+  } else if (gateIndex >= roadGatesOf(state)) {
     phase = 'bossBattle';
   }
 

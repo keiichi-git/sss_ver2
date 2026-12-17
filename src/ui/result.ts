@@ -17,6 +17,8 @@ export interface ResultData {
   title?: string | null;
   /** 今回あたらしく解放されたごほうびがあるか */
   newRewards?: boolean;
+  /** エンドレス連戦の結果（通常ステージは未設定） */
+  endless?: { streak: number; newRecord: boolean; triumph: boolean };
 }
 
 export interface ResultScreen {
@@ -114,21 +116,23 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
   }
 
   return {
-    show({ state, result, comparison, stage, outcome, next, playerName, title, newRewards }) {
+    show({ state, result, comparison, stage, outcome, next, playerName, title, newRewards, endless }) {
       rewardsEl.classList.toggle('hidden', !newRewards);
       titleEl.textContent = title ? `🏅 ${title}` : '';
       titleEl.classList.toggle('hidden', !title);
-      const win = outcome === 'win';
-      const finalClear = win && next === null;
-      canNext = win && next !== null;
+      const win = outcome === 'win' || (!!endless && endless.streak > 0);
+      const finalClear = !endless && win && next === null;
+      canNext = !endless && win && next !== null;
 
       sheet.querySelector('.confetti')?.remove();
       if (win) confetti();
 
       bossImg.src = bossIconDataUrl(stage.boss.visualKind, 64);
-      headline.textContent = finalClear ? '王国を取りもどした！' : win ? '大逆襲せいこう！' : 'くやしい…！';
+      headline.textContent = endless
+        ? `🏆 ${endless.streak}連覇！${endless.newRecord ? ' 🎉NEW RECORD!' : ''}`
+        : finalClear ? '王国を取りもどした！' : win ? '大逆襲せいこう！' : 'くやしい…！';
       headline.className = 'result-headline ' + (win ? 'win' : 'lose');
-      bossName.textContent = `ステージ${stage.index} ${stage.name}／${stage.boss.name}`;
+      bossName.textContent = endless ? `♾️ エンドレス連戦／${endless.triumph ? '凱旋！' : 'ここまでの 記録を のこしたよ'}` : `ステージ${stage.index} ${stage.name}／${stage.boss.name}`;
       bossLine.textContent = `「${formatBossLine(win ? stage.boss.winLine : stage.boss.loseLine, playerName)}」`;
 
       const r = state.rank ?? result.rank;

@@ -3,7 +3,7 @@ import type { BossDexEntry, PlayCounters, PlayerRewards, PlayerStats, Rank, Cour
 import { MAX_REVENGE_PER_COURSE } from './types';
 import { COURSE_IDS, migrateCourseId } from './grades';
 import { updateRevengePool } from './revenge';
-import { applyPlayToStats, emptyStats } from './stats';
+import { applyEndlessStreak, applyPlayToStats, emptyStats } from './stats';
 import { markBossesSeen, markLoreSeen } from './progression';
 import { ALL_STAGES } from '../data/worlds';
 
@@ -335,6 +335,14 @@ export function applyPlayStats(
   return withActive(save, (slot) => {
     const r = applyPlayToStats(slot.stats, slot.bossDex, result, extras);
     return { ...slot, stats: r.stats, bossDex: r.bossDex };
+  });
+}
+
+/** エンドレスの連覇数を記録（自己ベストを更新するときだけ値が変わる） */
+export function recordEndlessStreak(save: SaveData, streak: number): SaveData {
+  return withActive(save, (slot) => {
+    const stats = applyEndlessStreak(slot.stats, streak);
+    return stats === slot.stats ? slot : { ...slot, stats };
   });
 }
 

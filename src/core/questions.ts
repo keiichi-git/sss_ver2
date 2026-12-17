@@ -1,9 +1,7 @@
 // 出題セットの組み立て（純粋 TS）。
 import type { CourseId, Difficulty, ExamMode, ExamTier, GateQuestion, Question, QuestionBank, RevengeEntry, Rng, SubjectDef } from './types';
-import { GATE_COUNT, HARD_GATE_INDEXES, REVENGE_MAX_BOSS, REVENGE_MAX_ROAD, ROAD_GATE_COUNT } from './types';
-
-/** ⚡弱点突きゲートの位置（道中の hard） */
-const BONUS_GATE_INDEXES: readonly number[] = [3, 6];
+import { BOSS_QUESTION_COUNT, REVENGE_MAX_BOSS, REVENGE_MAX_ROAD, STANDARD_LAYOUT } from './types';
+import type { RoundLayout } from './types';
 import { pickOne, shuffle } from './rng';
 import { splitGenre } from './genreSel';
 import { effectiveExamMode, examBankKey, mapSubject, stretchTarget } from './grades';
@@ -29,8 +27,6 @@ export function toGateQuestion(q: Question, rng: Rng, isStretch: boolean = false
   };
 }
 
-/** 背伸びスロット（勝負どころ：⚡弱点突き 3・6 とボス 2〜3 問目 8・9） */
-const STRETCH_INDEXES: readonly number[] = [3, 6, 8, 9];
 /** 受験パックを優先して混ぜる確率（知識／計算スロットごと） */
 const EXAM_MIX_RATE = 0.5;
 
@@ -38,6 +34,10 @@ export interface BuildOptions {
   examMode?: ExamMode;
   examTier?: ExamTier;
   stretchMode?: boolean;
+  /** 問題配置（省略時は通常ステージ） */
+  layout?: RoundLayout;
+  /** 出題を避けたい問題 ID（エンドレスの直近ウェーブ分。尽きたら重複を許容） */
+  avoidIds?: readonly string[];
 }
 
 /** 読み込み済みの全バンク（学年・背伸び先・受験パック）の知識系全問題＋お遊び。リベンジ記録の「知識系／計算系」判定に使う */
@@ -65,6 +65,9 @@ export function buildQuestionSet(
   const examMode: ExamMode = opts ? effectiveExamMode(course, opts.examMode) : 'none';
   const examTier: ExamTier = opts?.examTier ?? 'std';
   const stretchOn = opts?.stretchMode === true;
+  const layout = opts?.layout ?? STANDARD_LAYOUT;
+  const ROAD = layout.roadGates;
+  const GATE_COUNT = ROAD + BOSS_QUESTION_COUNT;
   const def = COURSES[course];
   const allSubjects = def.subjects;
   // 弱点は複数選択可（'a+b'）。お遊び分野も同じ並びで混ぜられる。無効な ID は無視（全部無効＝ぜんぶ弱点）
@@ -83,7 +86,7 @@ export function buildQuestionSet(
   while (order.length < GATE_COUNT) order.push(...shuffle(subjects, rng));
   order.length = GATE_COUNT;
 
-  const used = new Set<string>();
+  const used = new Set<string>(opts?.avoidIds ?? []);
   const usedPrompts = new Set<string>();
   let serial = 0;
 
@@ -129,9 +132,9 @@ export function buildQuestionSet(
   const slotSubject: SubjectDef[] = [];
   const slotDiff: Difficulty[] = [];
   for (let i = 0; i < GATE_COUNT; i++) {
-    slotDiff.push(HARD_GATE_INDEXES.includes(i) ? 'hard' : 'normal');
+    slotDiff.push(layout.hardIndexes.includes(i) ? 'hard' : 'normal');
     // ⚡弱点突きゲート（3, 6）とボス戦（7〜9）は選択分野から。通常ゲートは集中モードで変わる
-    const special = BONUS_GATE_INDEXES.includes(i) || i >= ROAD_GATE_COUNT;
+    const special = layout.bonusIndexes.includes(i) || i >= ROAD;
     slotSubject.push(special ? selectedPool[specialCount++ % selectedPool.length] : order[i]);
   }
 
@@ -153,7 +156,7 @@ export function buildQuestionSet(
     let boss = 0;
     const takenIds = new Set<string>();
     for (const i of slots) {
-      const isBoss = i >= ROAD_GATE_COUNT;
+      const isBoss = i >= ROAD;
       if (isBoss ? boss >= REVENGE_MAX_BOSS : road >= REVENGE_MAX_ROAD) continue;
       const cands = revengePool.filter((e) => e.subject === slotSubject[i].id && !takenIds.has(e.id));
       const sameDiff = cands.filter((e) => e.difficulty === slotDiff[i]);
@@ -184,7 +187,7 @@ export function buildQuestionSet(
       continue;
     }
     let q: Question | null = null;
-    if (stretchOn && STRETCH_INDEXES.includes(i)) {
+    if (stretchOn && layout.stretchIndexes.includes(i)) {
       q = stretchQuestion(subject, diff);
       if (q) {
         used.add(q.id);

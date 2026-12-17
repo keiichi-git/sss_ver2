@@ -44,6 +44,7 @@ function statsTab(body: HTMLElement, { slot }: TabCtx): void {
     ['👥', 'さいだい仲間', s.maxCrowd],
     ['🔥', 'さいだいコンボ', s.maxCombo],
     ['🎺', '革命フィーバー', s.feverCount],
+    ['♾️', 'エンドレス最高連覇', s.endlessBestStreak],
   ] as const) {
     const c = el('div', 'rec-card');
     c.append(el('div', 'rec-card-icon', icon), el('div', 'rec-card-val', String(val)), el('div', 'rec-card-label', label));

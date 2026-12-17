@@ -16,6 +16,7 @@
       <!-- HUD（プレイ中のみ表示） -->
       <div id="hud" class="hidden">
         <button class="mute-btn hud-mute" type="button" aria-label="おとの ON/OFF">🔊</button>
+        <button id="hud-retreat" class="hud-retreat hidden" type="button">🏳️ 撤退</button>
         <div class="hud-top">
           <div class="progress">
             <img id="hud-mob-ico" class="progress-mob" alt="" width="24" height="24" />
@@ -25,6 +26,7 @@
           </div>
           <div class="hud-badges">
             <span id="wisdom-badge" class="wisdom-badge">知恵 Lv.1</span>
+            <span id="endless-badge" class="endless-badge hidden"></span>
             <span id="combo" class="combo hidden"></span>
           </div>
           <div id="boss-panel" class="boss-panel hidden">
@@ -68,8 +70,20 @@
 
         <div class="map-card">
           <div class="map-head">王都への逆襲 <small>てきを えらんでね</small></div>
+          <div class="mode-pills" role="tablist">
+            <button id="mode-stage" class="mode-pill selected" type="button" role="tab" aria-selected="true">🏰 ステージ</button>
+            <button id="mode-endless" class="mode-pill" type="button" role="tab" aria-selected="false">♾️ エンドレス</button>
+          </div>
           <div id="stage-map" class="stage-map"></div>
-          <div class="foe-card">
+          <div id="endless-card" class="foe-card endless-card hidden">
+            <div class="endless-ico">♾️</div>
+            <div class="foe-info">
+              <div class="foe-stage">エンドレス連戦</div>
+              <div id="endless-best" class="foe-name"></div>
+              <div id="endless-goal" class="foe-taunt"></div>
+            </div>
+          </div>
+          <div id="foe-card" class="foe-card">
             <img id="foe-face" class="foe-face" alt="" width="72" height="72" />
             <div class="foe-info">
               <div id="foe-stage" class="foe-stage"></div>
@@ -172,6 +186,17 @@
         </div>
       </div>
     </section>
+
+    <!-- エンドレス：ボス撃破後の凱旋チェック -->
+      <div id="wave-modal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card wave-card">
+          <div id="wave-title" class="wave-title"></div>
+          <div id="wave-record" class="wave-record hidden">🎉 NEW RECORD!</div>
+          <div id="wave-info" class="wave-info"></div>
+          <button id="wave-next" class="btn btn-primary" type="button">🔥 つぎの敵へ！</button>
+          <button id="wave-end" class="btn btn-secondary" type="button">🏆 ここで凱旋！（記録を確定）</button>
+        </div>
+      </div>
 
     <!-- リザルト（冒険戦績書） -->
     <section id="result-screen" class="screen hidden">
