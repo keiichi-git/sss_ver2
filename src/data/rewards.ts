@@ -10,7 +10,13 @@ export type UnlockCondition =
   | { type: 'endlessBestStreak'; n: number }
   | { type: 'anyRankS' }
   | { type: 'bossDefeated'; bossId: string }
-  | { type: 'worldCleared'; worldId: string };
+  | { type: 'worldCleared'; worldId: string }
+  | { type: 'allWorldsCleared' }
+  | { type: 'sRankBossCount'; n: number }
+  | { type: 'maxCombo'; n: number }
+  | { type: 'weaknessWins'; n: number }
+  | { type: 'unlockedLoreCount'; n: number }
+  | { type: 'dailyAllClears'; n: number };
 
 export interface SkinDef {
   id: string;
@@ -61,4 +67,12 @@ export const TITLES: TitleDef[] = [
   { id: 'title-ancient-hero', label: '砂漠帝国の解放者', condition: { type: 'worldCleared', worldId: 'ancient' }, hint: '古代の ボス5人を ぜんいん たおす' },
   { id: 'title-myth-hero', label: '天空と深淵の覇者', condition: { type: 'worldCleared', worldId: 'myth' }, hint: '神話の ボス5人を ぜんいん たおす' },
   { id: 'title-s-rank', label: '伝説のSランカー', condition: { type: 'anyRankS' }, hint: 'どれかの ボスに ランクSで かつ' },
+  { id: 'title-all-worlds', label: '三時代を制す大英雄', condition: { type: 'allWorldsCleared' }, hint: '中世・古代・神話の ボスを ぜんいん たおす' },
+  { id: 'title-s-master', label: '完全論破の極み', condition: { type: 'sRankBossCount', n: 5 }, hint: '5人の ボスに ランクSで かつ' },
+  { id: 'title-endless-10', label: '不滅の十連覇王', condition: { type: 'endlessBestStreak', n: 10 }, hint: 'エンドレスで 10れんぱ する' },
+  { id: 'title-combo-10', label: '一閃のパーフェクト脳', condition: { type: 'maxCombo', n: 10 }, hint: '10れんぞく せいかいする' },
+  { id: 'title-weakness-20', label: '弱点ハンター', condition: { type: 'weaknessWins', n: 20 }, hint: '⚡弱点突きを あわせて 20かい せいかい' },
+  { id: 'title-correct-300', label: '知恵の探究者', condition: { type: 'totalCorrect', n: 300 }, hint: 'あわせて 300もん せいかいする' },
+  { id: 'title-lore-collector', label: '裏話マスター', condition: { type: 'unlockedLoreCount', n: 5 }, hint: 'ボスの ひみつの うらばなしを 5人ぶん ひらく' },
+  { id: 'title-daily-clear', label: '毎日の挑戦者', condition: { type: 'dailyAllClears', n: 1 }, hint: '今日のミッションを ぜんぶ たっせいする' },
 ];

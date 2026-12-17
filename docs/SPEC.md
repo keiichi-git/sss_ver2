@@ -342,3 +342,7 @@
 - デバフ表示名「神罰」→「神の試練」（内部 ID `divinePunishment` は据え置き。必殺技名の「神罰」は残す）。
 - 敵の合体攻撃／変わり身 45%（旧30%）、味方助っ人 40%（旧25%）。`partner`/`allies` に `visualKind`・`assetWorld`、`activeAlly` を追加。相棒候補が複数なら rng で選出。
 - 描画：`render/assets.ts` に `preloadBossSprite`/`getBossSprite`（他時代の立ち絵先読み）。相棒ボスはメインボスの隣、改心助っ人は群衆の隣へスライドイン＋常時バナー（`bossBattleDraw.ts`）。
+
+## ステップ4.4 やり込み称号＆ミニ復習
+- 称号 8 種追加（計 17）：`UnlockCondition` に `allWorldsCleared`／`sRankBossCount`／`maxCombo`／`weaknessWins`／`unlockedLoreCount`／`dailyAllClears` を追加。`PlayerStats.dailyAllClears?`（任意・未設定は 0 扱い）は今日のミッション全クリ時に `applyPlayOutcome` が加算。
+- リザルト「おしかった知恵メモ」：`🙈 答えをかくす`⇄`👀 答えをぜんぶ見る`。状態管理は純粋関数 `core/miniReview.ts`。初期は答え表示、0 件ならボタン非表示、全問めくると称賛文。

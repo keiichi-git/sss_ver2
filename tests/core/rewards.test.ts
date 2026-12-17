@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { emptySave, getActiveSlot } from '../../src/core/save';
+import { emptySave, getActiveSlot, parseSave } from '../../src/core/save';
 import {
   unlockedSkinIds,
   unlockedTitleIds,
@@ -193,5 +193,165 @@ describe('equipTitle', () => {
     expect(getActiveSlot(next).rewards.equippedTitle).toBeNull();
     expect(equippedTitleLabel(getActiveSlot(next))).toBeNull();
     expect(getActiveSlot(save).rewards.equippedTitle).toBe('title-first-win');
+  });
+});
+
+// ---- ステップ 4.4: やり込み称号 8 種 ----
+const ANCIENT = ['ancient-scribe', 'ancient-charioteer', 'ancient-dancer', 'ancient-queen', 'ancient-pharaoh'];
+const MYTH = ['myth-hermes', 'myth-anubis', 'myth-athena', 'myth-cthulhu', 'myth-zeus'];
+const ALL15 = [...BOSSES, ...ANCIENT, ...MYTH];
+
+describe('new titles registry', () => {
+  it('all 17 titles exist with unique ids', async () => {
+    const { TITLES } = await import('../../src/data/rewards');
+    expect(TITLES.length).toBe(17);
+    expect(new Set(TITLES.map((t) => t.id)).size).toBe(17);
+  });
+});
+
+describe('title-all-worlds', () => {
+  it('locked with 14 of 15, unlocked with all 15', () => {
+    expect(titles(withDex(dex(ALL15.slice(0, 14))))).not.toContain('title-all-worlds');
+    expect(titles(withDex(dex(ALL15)))).toContain('title-all-worlds');
+  });
+  it('locked when one world is missing entirely', () => {
+    expect(titles(withDex(dex([...BOSSES, ...ANCIENT])))).not.toContain('title-all-worlds');
+  });
+  it('bosses with defeats 0 do not count', () => {
+    const d = dex(ALL15);
+    d['king'] = { defeats: 0, bestRank: null, bestRemaining: 0 };
+    expect(titles(withDex(d))).not.toContain('title-all-worlds');
+  });
+});
+
+describe('title-s-master', () => {
+  it('locked with 4 S bosses, unlocked with 5', () => {
+    expect(titles(withDex(dex(BOSSES.slice(0, 4), 'S')))).not.toContain('title-s-master');
+    expect(titles(withDex(dex(BOSSES, 'S')))).toContain('title-s-master');
+  });
+  it('non-S ranks do not count', () => {
+    const d = { ...dex(BOSSES.slice(0, 4), 'S'), ...dex([BOSSES[4]], 'A') };
+    expect(titles(withDex(d))).not.toContain('title-s-master');
+  });
+  it('counts S across worlds', () => {
+    const d = dex([...BOSSES.slice(0, 2), ...ANCIENT.slice(0, 2), MYTH[0]], 'S');
+    expect(titles(withDex(d))).toContain('title-s-master');
+  });
+});
+
+describe('title-endless-10', () => {
+  it('endlessBestStreak >= 10', () => {
+    expect(titles(withStats({ endlessBestStreak: 9 }))).not.toContain('title-endless-10');
+    expect(titles(withStats({ endlessBestStreak: 10 }))).toContain('title-endless-10');
+  });
+});
+
+describe('title-combo-10', () => {
+  it('maxCombo >= 10', () => {
+    expect(titles(withStats({ maxCombo: 9 }))).not.toContain('title-combo-10');
+    expect(titles(withStats({ maxCombo: 10 }))).toContain('title-combo-10');
+  });
+});
+
+describe('title-weakness-20', () => {
+  it('weaknessWins >= 20', () => {
+    expect(titles(withStats({ weaknessWins: 19 }))).not.toContain('title-weakness-20');
+    expect(titles(withStats({ weaknessWins: 20 }))).toContain('title-weakness-20');
+  });
+});
+
+describe('title-correct-300', () => {
+  it('totalCorrect >= 300', () => {
+    expect(titles(withStats({ totalCorrect: 299 }))).not.toContain('title-correct-300');
+    expect(titles(withStats({ totalCorrect: 300 }))).toContain('title-correct-300');
+  });
+});
+
+describe('title-lore-collector', () => {
+  const entry = (defeats: number, bestRank: BossDexEntry['bestRank']): BossDexEntry => ({ defeats, bestRank, bestRemaining: 1 });
+  it('locked with 4 lore-unlocked bosses, unlocked with 5', () => {
+    const d4 = dex(BOSSES.slice(0, 4), 'S');
+    expect(titles(withDex(d4))).not.toContain('title-lore-collector');
+    expect(titles(withDex(dex(BOSSES, 'S')))).toContain('title-lore-collector');
+  });
+  it('defeats >= 3 unlocks lore even without S', () => {
+    const d: Record<string, BossDexEntry> = {};
+    for (const id of BOSSES) d[id] = entry(3, 'B');
+    expect(titles(withDex(d))).toContain('title-lore-collector');
+  });
+  it('defeats 2 without S does not unlock lore', () => {
+    const d: Record<string, BossDexEntry> = {};
+    for (const id of BOSSES) d[id] = entry(2, 'B');
+    expect(titles(withDex(d))).not.toContain('title-lore-collector');
+  });
+  it('mix of defeats>=3 and S counts together', () => {
+    const d: Record<string, BossDexEntry> = {
+      'elite-student': entry(3, 'B'),
+      'local-lord': entry(5, 'A'),
+      noble: entry(1, 'S'),
+      prince: entry(1, 'S'),
+      king: entry(3, 'C'),
+    };
+    expect(titles(withDex(d))).toContain('title-lore-collector');
+  });
+});
+
+describe('title-daily-clear', () => {
+  it('dailyAllClears >= 1', () => {
+    expect(titles(withStats({ dailyAllClears: 0 }))).not.toContain('title-daily-clear');
+    expect(titles(withStats({ dailyAllClears: 1 }))).toContain('title-daily-clear');
+    expect(titles(withStats({ dailyAllClears: 7 }))).toContain('title-daily-clear');
+  });
+  it('old saves (field undefined) are safely locked', () => {
+    const save = withSlot((s) => {
+      const stats = { ...s.stats } as Partial<PlayerStats>;
+      delete stats.dailyAllClears;
+      return { ...s, stats: stats as PlayerStats };
+    });
+    expect('dailyAllClears' in getActiveSlot(save).stats).toBe(false);
+    expect(() => titles(save)).not.toThrow();
+    expect(titles(save)).not.toContain('title-daily-clear');
+    expect(titles(save)).toEqual([]);
+  });
+  it('emptySave has no new titles unlocked', () => {
+    const t = titles(emptySave());
+    for (const id of ['title-all-worlds', 'title-s-master', 'title-endless-10', 'title-combo-10', 'title-weakness-20', 'title-correct-300', 'title-lore-collector', 'title-daily-clear']) {
+      expect(t).not.toContain(id);
+    }
+  });
+  it('can be equipped once unlocked, not before', () => {
+    expect(getActiveSlot(equipTitle(withStats({}), 'title-daily-clear')).rewards.equippedTitle).toBeNull();
+    const next = equipTitle(withStats({ dailyAllClears: 1 }), 'title-daily-clear');
+    expect(getActiveSlot(next).rewards.equippedTitle).toBe('title-daily-clear');
+  });
+});
+
+describe('parseSave dailyAllClears round trip', () => {
+  const roundTrip = (save: SaveData) => parseSave(JSON.stringify(save));
+  it('preserves a set value', () => {
+    expect(getActiveSlot(roundTrip(withStats({ dailyAllClears: 3 }))).stats.dailyAllClears).toBe(3);
+  });
+  it('missing stays undefined and does not unlock', () => {
+    const save = withSlot((s) => {
+      const stats = { ...s.stats } as Partial<PlayerStats>;
+      delete stats.dailyAllClears;
+      return { ...s, stats: stats as PlayerStats };
+    });
+    const back = roundTrip(save);
+    expect(getActiveSlot(back).stats.dailyAllClears ?? 0).toBe(0);
+    expect(titles(back)).not.toContain('title-daily-clear');
+  });
+  it('corrupt values are sanitized to non-negative numbers', () => {
+    for (const bad of ['abc', null, -5, {}, [], NaN]) {
+      const json = JSON.parse(JSON.stringify(withStats({ dailyAllClears: 1 })));
+      json.slots[json.activeSlot].stats.dailyAllClears = bad;
+      const back = parseSave(JSON.stringify(json));
+      const v = getActiveSlot(back).stats.dailyAllClears;
+      expect(v === undefined || (typeof v === 'number' && Number.isFinite(v) && v >= 0)).toBe(true);
+      if (bad === 'abc' || bad === -5) expect(titles(back)).not.toContain('title-daily-clear');
+    }
+  });
+  it('unlocked title survives round trip', () => {
+    expect(titles(roundTrip(withStats({ dailyAllClears: 1 })))).toContain('title-daily-clear');
   });
 });

@@ -3,6 +3,7 @@ import type { SaveData, SaveSlot } from './types';
 import { DEFAULT_SKIN_ID, SKINS, TITLES, type SkinDef, type UnlockCondition } from '../data/rewards';
 import { WORLDS } from '../data/worlds';
 import { getActiveSlot } from './save';
+import { isBossLoreUnlocked } from './progression';
 
 /** 解放条件を満たしているか */
 export function isConditionMet(slot: SaveSlot, c: UnlockCondition): boolean {
@@ -29,6 +30,18 @@ export function isConditionMet(slot: SaveSlot, c: UnlockCondition): boolean {
       return Object.values(dex).some((e) => e.bestRank === 'S');
     case 'bossDefeated':
       return (dex[c.bossId]?.defeats ?? 0) >= 1;
+    case 'allWorldsCleared':
+      return WORLDS.length > 0 && WORLDS.every((w) => w.stages.length > 0 && w.stages.every((st) => (dex[st.boss.id]?.defeats ?? 0) >= 1));
+    case 'sRankBossCount':
+      return Object.values(dex).filter((e) => e.bestRank === 'S').length >= c.n;
+    case 'maxCombo':
+      return s.maxCombo >= c.n;
+    case 'weaknessWins':
+      return s.weaknessWins >= c.n;
+    case 'unlockedLoreCount':
+      return Object.values(dex).filter((e) => isBossLoreUnlocked(e)).length >= c.n;
+    case 'dailyAllClears':
+      return (s.dailyAllClears ?? 0) >= c.n;
     case 'worldCleared': {
       const w = WORLDS.find((x) => x.id === c.worldId);
       return !!w && w.stages.length > 0 && w.stages.every((st) => (dex[st.boss.id]?.defeats ?? 0) >= 1);

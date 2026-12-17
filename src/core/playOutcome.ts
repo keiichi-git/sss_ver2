@@ -10,7 +10,7 @@ import { isWorldUnlocked } from './progression';
 import { allBankQuestions } from './questions';
 import { unlockedSkinIds, unlockedTitleIds } from './rewards';
 import { applyPlayToDaily, dailyPlanFor, todayKey } from './dailyMissions';
-import { applyPlayStats, getDaily, setDaily, applyRevengeRecords, getActiveSlot, getPrevious, markStageCleared, recordPlay } from './save';
+import { withStats, applyPlayStats, getDaily, setDaily, applyRevengeRecords, getActiveSlot, getPrevious, markStageCleared, recordPlay } from './save';
 
 /** ステージ ID → 定義（未知の ID は先頭ステージへフォールバック） */
 export function stageOf(id: string): StageDef {
@@ -99,6 +99,7 @@ export function applyPlayOutcome(
     criticalWins: state.counters?.criticalWins ?? 0,
   });
   next = setDaily(next, du.state);
+  if (du.allClearNow) next = withStats(next, (st) => ({ ...st, dailyAllClears: (st.dailyAllClears ?? 0) + 1 }));
   for (const id of du.rewards) next = addItemToSave(next, id);
   const plan = dailyPlanFor(dateKey);
   const itemLabel = (id: ItemId): string => `${getItemDef(id)?.icon ?? ''} ${getItemDef(id)?.name ?? id}`;

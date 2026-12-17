@@ -131,7 +131,7 @@ Claude Code チームは、将来の拡張で手戻りが起きないよう本�
 - [x] **ステップ 4.3**：「🗓 今日のミッション（デイリー目標）」実装（[step04.3-daily-missions.md](tasks/step04.3-daily-missions.md)）
   - 毎日 0 時に自動で 3 つの目標（やさしめ・ふつう・挑戦）＋全クリボーナスを生成。初回タイトル表示時にタイトルへ被せて派手なオーバーレイを表示し、OK で通常タイトルへ。再確認は `📜 きろく → 🗓 きょう` タブ
 - [x] **ステップ 4.3.5**：デバフ名「神の試練」変更 ＆ 合体技・助っ人「隣に並んで参戦」演出（[step04.3.5-trial-name-and-assist-visuals.md](tasks/step04.3.5-trial-name-and-assist-visuals.md)）
-- [ ] **ステップ 4.4**：やり込み称号の大幅拡充 ＆ リザルト「ミニ復習」強化（[step04.4-titles-and-review.md](tasks/step04.4-titles-and-review.md)）
+- [x] **ステップ 4.4**：やり込み称号の大幅拡充 ＆ リザルト「ミニ復習」強化（[step04.4-titles-and-review.md](tasks/step04.4-titles-and-review.md)）
   - やり込み新称号 8 種を追加し、リザルトの「おしかった問題」に答えを隠して 1 問ずつタップでめくれるミニ復習機能を追加
 - [ ] **ステップ 4.5**：お遊び新ジャンル追加 ＆ 問題バンク 2 周目拡充（[step04.5-fun-genres-and-questions.md](tasks/step04.5-fun-genres-and-questions.md)）
   - お遊びに `いきもの`・`せかいのふしぎ`（各 80 問以上）を追加し、小 4〜中 3・受験パックの問題数を 2 周目拡充
