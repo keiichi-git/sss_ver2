@@ -20,7 +20,7 @@ export function laneX(lane: GimmickLane): number {
 }
 
 export function isRewardKind(kind: GimmickKind): boolean {
-  return kind === 'villager' || kind === 'shield';
+  return kind === 'villager' || kind === 'shield' || kind === 'treasure';
 }
 
 /** 群衆の横位置 axis がギミックに当たっているか */
@@ -43,6 +43,8 @@ export function gimmickPower(kind: GimmickKind, stageIndex: number): number {
       return 6 + Math.min(4, s);
     case 'shield':
       return SHIELD_BONUS;
+    case 'treasure':
+      return 0;
   }
 }
 
@@ -59,7 +61,7 @@ const MAX_SHIELD_ZONES = 2;
  * ステージごとの出現テーブル。各区間 1〜2 個で、必ず逃げ道（空きレーン）か、ご褒美レーンを残す。
  * 盾は 1 プレイ 2 回まで。最初の区間は穏やか（衛兵 vs 村人）にする。
  */
-export function buildRoadGimmicks(stageIndex: number, rng: Rng, layout?: RoundLayout, extraPower = 0): RoadGimmick[] {
+export function buildRoadGimmicks(stageIndex: number, rng: Rng, layout?: RoundLayout, extraPower = 0, withTreasure = false): RoadGimmick[] {
   const roadGates = layout?.roadGates ?? ROAD_GATE_COUNT;
   const out: RoadGimmick[] = [];
   let shields = 0;
@@ -93,7 +95,21 @@ export function buildRoadGimmicks(stageIndex: number, rng: Rng, layout?: RoundLa
         break;
     }
   });
+  if (withTreasure) addTreasure(out, rng);
   return out;
+}
+
+/** お宝袋を 1 つ、空きレーンのある区間へ追加（衛兵・木柵＋村人/盾の区間や樽の区間でも、塞がっていないレーンに置く） */
+function addTreasure(out: RoadGimmick[], rng: Rng): void {
+  const zones = [...new Set(out.map((g) => g.afterGateIndex))];
+  if (zones.length === 0 || rng() > 0.6) return;
+  const after = zones[Math.floor(rng() * zones.length) % zones.length];
+  const used = new Set(out.filter((g) => g.afterGateIndex === after).map((g) => g.lane));
+  const free = ([-1, 0, 1] as GimmickLane[]).filter((l) => !used.has(l));
+  // 樽は中央を塞ぐので、左右の空きを優先
+  const lane = free.find((l) => l !== 0) ?? free[0];
+  if (lane === undefined) return;
+  out.push({ id: `treasure-z${after}`, afterGateIndex: after, kind: 'treasure', lane, power: 0 });
 }
 
 export interface GimmickHitResult {
@@ -107,6 +123,8 @@ export interface GimmickHitResult {
   shieldGained: boolean;
   /** 盾が割れてダメージを完全ガードした */
   shieldBlocked: boolean;
+  /** お宝袋を拾った */
+  treasureGained?: boolean;
   /** すでに盾を持っていたので +SHIELD_BONUS 人に変換した */
   bonusConverted: boolean;
 }
@@ -117,7 +135,7 @@ export function resolveGimmickHit(
   gimmick: RoadGimmick,
   opts: { dashed?: boolean; feverActive?: boolean } = {},
 ): GimmickHitResult {
-  const base = { kind: gimmick.kind, delta: 0, smashed: false, shieldGained: false, shieldBlocked: false, bonusConverted: false };
+  const base = { kind: gimmick.kind, delta: 0, smashed: false, shieldGained: false, shieldBlocked: false, bonusConverted: false, treasureGained: false };
   if (state.phase !== 'running') return { state, ...base };
   const done = (crowd: number, patch: Partial<GameState>, extra: Partial<typeof base>): GimmickHitResult => {
     let next: GameState = { ...state, ...patch, crowd };
@@ -129,6 +147,8 @@ export function resolveGimmickHit(
   switch (gimmick.kind) {
     case 'villager':
       return done(gain(gimmick.power), {}, {});
+    case 'treasure':
+      return done(state.crowd, { treasures: (state.treasures ?? 0) + 1 }, { treasureGained: true });
     case 'shield':
       if (!state.shieldActive) return done(state.crowd, { shieldActive: true }, { shieldGained: true });
       return done(gain(gimmick.power), {}, { bonusConverted: true });

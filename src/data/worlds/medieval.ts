@@ -5,13 +5,14 @@ export const MEDIEVAL: WorldDef = {
   id: 'medieval',
   name: '中世',
   subtitle: '王都への逆襲',
+  bossDebuff: 'pressure', // 国王（大将）撃破後、次の挑戦に「重圧」
   ui: {
     feverLabel: '革命フィーバー！',
     startLabel: 'いざ出陣！',
     dashLabel: '突撃',
     dashIconSrc: 'icon-bugle.webp',
     dashBonusLabel: '🎺突撃',
-    gimmickLabels: { guard: '王宮衛兵', barricade: '木柵', barrel: '大樽', villager: 'はぐれ村人', shield: 'まもりの盾' },
+    gimmickLabels: { guard: '王宮衛兵', barricade: '木柵', barrel: '大樽', villager: 'はぐれ村人', shield: 'まもりの盾', treasure: 'お宝袋' },
     assetDir: 'medieval',
     bgmTheme: 'medieval',
     atmosphere: {

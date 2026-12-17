@@ -11,6 +11,8 @@ export interface HudQuestion {
   rewardLabel: string; // 例: '+15〜' / '⚡弱点 ×2 / ÷2！'（左右共通）
   left: string;
   right: string;
+  /** 🔍虫眼鏡使用中：正解側（ボス戦の 2 択ボタンを光らせる） */
+  magnify?: Side;
 }
 
 export interface HudInfo {
@@ -31,6 +33,8 @@ export interface HudInfo {
   /** ボス戦 ask 中の残り時間（0.1 秒刻み）。それ以外は null / 省略 */
   /** エンドレス中の連戦数（通常ステージは省略） */
   endlessWave?: number;
+  /** 付与中のステージ跨ぎデバフ ID（無ければ省略） */
+  debuff?: string;
   bossTimer?: { remaining: number; limit: number; ultimate?: boolean } | null;
 }
 

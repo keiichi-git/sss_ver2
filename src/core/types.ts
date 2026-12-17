@@ -124,13 +124,15 @@ export interface WorldDef {
   subtitle: string; // 例: '王都への逆襲'
   stages: StageDef[];
   ui: WorldUiTheme;
+  /** この時代の大将（最終ステージのボス）を倒すと、次の挑戦に付くステージ跨ぎデバフ */
+  bossDebuff?: StageDebuffKind;
 }
 
 /** 知識系問題バンク。 bank[courseId][subjectId] = Question[] */
 export type QuestionBank = Partial<Record<BankKey, Record<string, Question[]>>>;
 
 // ---- 道中アクションギミック（src/core/gimmicks.ts） ----
-export type GimmickKind = 'guard' | 'barricade' | 'barrel' | 'villager' | 'shield';
+export type GimmickKind = 'guard' | 'barricade' | 'barrel' | 'villager' | 'shield' | 'treasure';
 /** 横位置のレーン。-1＝左 / 0＝中央 / 1＝右（描画・当たり判定の axis と対応） */
 export type GimmickLane = -1 | 0 | 1;
 
@@ -228,6 +230,35 @@ export interface GameState {
   layout?: RoundLayout;
   /** エンドレス中のウェーブ情報（通常ステージは未設定） */
   endless?: EndlessWaveInfo;
+  /** ステージ跨ぎデバフ（出陣時に付与中。革命フィーバーで打ち砕くと消える） */
+  debuff?: StageDebuffKind;
+  /** バトル中デバフ（1 ターン限定） */
+  battleDebuff?: BattleDebuffKind;
+  /** このターンの合体／援護（ボス戦の各ターン開始時に決まる） */
+  turnAssist?: TurnAssistKind;
+  /** 1 バトルで合体援軍を使い切ったか（敵側／味方側それぞれ最大 1 回） */
+  assistUsed?: { enemy: boolean; ally: boolean };
+  /** 相関のある相棒ボス（敵側合体の候補）と、参戦できる改心ボス（味方側援護の候補） */
+  partner?: { id: string; name: string; tag: string; line: string } | null;
+  allies?: { id: string; name: string }[];
+  /** ストックアイテムの効果フラグ */
+  itemFx?: ItemFx;
+  /** 拾ったお宝袋の数（完走時にアイテムへ） */
+  treasures?: number;
+}
+
+export type StageDebuffKind = 'pressure' | 'curse' | 'divinePunishment';
+export type BattleDebuffKind = 'stagger';
+export type TurnAssistKind = 'comboAttack' | 'substitute' | 'allyCombo' | 'allyGuard';
+
+/** アイテム効果の状態（true / 秒数＝発動待ち・継続中） */
+export interface ItemFx {
+  torch?: boolean; // 次の正解の増加人数 2 倍
+  magnify?: boolean; // 次の 1 問は正解が光って見える
+  scroll?: boolean; // ボス戦の攻撃力 2 倍（分身）
+  weakMemo?: boolean; // 次のボス問の正解は確定会心
+  hourglass?: boolean; // ボス戦の制限時間 +1.5 秒
+  revive?: boolean; // 敗北時に一度だけ復活（main が巻き戻す）
 }
 
 export interface EndlessWaveInfo {
@@ -269,6 +300,8 @@ export interface GateResult {
   feverBonus: number;
   /** リベンジ問題に正解したか */
   revengeCleared: boolean;
+  /** この解答でステージ跨ぎデバフを革命フィーバーが打ち砕いたか（＋10 人の逆転ボーナス） */
+  debuffShattered?: boolean;
   /** 雪辱ボーナスで実際に増えた人数（非該当は 0。上限 CROWD_CAP で頭打ちあり） */
   revengeBonus: number;
 }

@@ -6,6 +6,8 @@ import { ALL_STAGES, DEFAULT_WORLD } from '../data/worlds';
 import { allClearedStageIds, hasNewRecords, isStageUnlocked, nextChallengeStage } from '../core/progression';
 import { equippedSkinDef, equippedTitleLabel, newlyUnlockedRewardIds } from '../core/rewards';
 import { assetUrl } from '../render/assets';
+import { createItemsModal, equippedItemLabel } from './itemsModal';
+import { DEBUFF_INFO, isDebuffKind } from '../core/debuffs';
 import { createRecordsModal } from './recordsModal';
 import { createHowToModal } from './howToModal';
 import {
@@ -103,6 +105,12 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     },
   });
   const howToModal = createHowToModal();
+  const itemsModal = createItemsModal({
+    getSave: opts.getSave,
+    onSaveChange: opts.onSaveChange,
+    onChange: () => renderSummary(),
+  });
+  (document.getElementById('items-btn') as HTMLButtonElement).addEventListener('click', () => itemsModal.open());
   (document.getElementById('records-btn') as HTMLButtonElement).addEventListener('click', () => recordsModal.open());
   (document.getElementById('howto-btn') as HTMLButtonElement).addEventListener('click', () => howToModal.open());
   const playerBtn = document.getElementById('player-btn') as HTMLButtonElement;
@@ -234,6 +242,12 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     playerNameEl.textContent = playerName();
     const slot = getActiveSlot(opts.getSave());
     recordsNew.classList.toggle('hidden', !(hasNewRecords(slot) || newlyUnlockedRewardIds(slot).length > 0));
+    (document.getElementById('items-label') as HTMLElement).textContent = equippedItemLabel(opts.getSave());
+    const dbf = slot.activeDebuff;
+    const dbfEl = document.getElementById('debuff-badge') as HTMLElement;
+    const dInfo = dbf && isDebuffKind(dbf.kind) ? DEBUFF_INFO[dbf.kind] : null;
+    dbfEl.textContent = dInfo ? `${dInfo.icon} ${dInfo.label}中` : '';
+    dbfEl.classList.toggle('hidden', !dInfo);
     const label = equippedTitleLabel(slot);
     playerTitleEl.textContent = label ? `🏅 ${label}` : '';
     playerTitleEl.classList.toggle('hidden', !label);

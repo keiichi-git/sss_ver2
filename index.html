@@ -27,6 +27,7 @@
           <div class="hud-badges">
             <span id="wisdom-badge" class="wisdom-badge">知恵 Lv.1</span>
             <span id="endless-badge" class="endless-badge hidden"></span>
+            <span id="hud-debuff" class="debuff-badge hidden"></span>
             <span id="combo" class="combo hidden"></span>
           </div>
           <div id="boss-panel" class="boss-panel hidden">
@@ -50,6 +51,7 @@
           </div>
         </div>
 
+        <button id="item-btn" class="item-btn hidden" type="button" aria-label="もちものを つかう"><span id="item-btn-ico">🔍</span><small>つかう</small></button>
         <div id="boss-line" class="boss-line hidden"></div>
 
         <div id="boss-choices" class="boss-choices hidden">
@@ -98,6 +100,10 @@
           <button id="records-btn" class="records-chip" type="button">📜 きろく<span id="records-new" class="new-badge hidden">NEW</span></button>
         </div>
 
+        <div class="title-row">
+          <button id="items-btn" class="items-chip" type="button"><span id="items-label">🎒 もちもの：なし</span><span id="debuff-badge" class="debuff-badge hidden"></span></button>
+        </div>
+
         <div class="title-actions">
           <div id="title-error" class="title-error hidden" role="status"></div>
           <button id="start-btn" class="btn btn-primary btn-big" type="button">スタート</button>
@@ -123,6 +129,14 @@
             </div>
           </div>
           <button id="players-close" class="btn btn-primary" type="button">OK！</button>
+        </div>
+      </div>
+
+      <!-- もちもの（モーダル。中身は src/ui/itemsModal.ts） -->
+      <div id="items-modal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+          <div class="modal-head"><h2 class="modal-title">🎒 もちもの</h2><button id="items-x" class="modal-x" type="button" aria-label="とじる">✕</button></div>
+          <div id="items-body" class="records-body"></div>
         </div>
       </div>
 
@@ -219,6 +233,7 @@
               <div><dt>最大コンボ</dt><dd id="stat-combo">0</dd></div>
             </dl>
           </div>
+          <div id="result-items" class="result-rewards hidden"></div>
           <div id="result-rewards" class="result-rewards hidden">🎁 あたらしい ごほうび を ゲット！（きろく で そうびしよう）</div>
           <div id="result-revenge" class="result-revenge hidden"></div>
           <h2 class="block-title">前回とくらべて</h2>

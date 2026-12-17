@@ -16,6 +16,10 @@ import type {
 import { BOSS_QUESTION_COUNT, MIX_GENRE, REVENGE_BONUS, ROAD_GATE_COUNT } from './types';
 import type { EndlessWaveInfo, RoundLayout } from './types';
 import { endlessScaling } from './endless';
+import { applyBossTimeDebuff, DEBUFF_SHATTER_BONUS } from './debuffs';
+import { ALLY_COMBO_MULT, ALLY_GUARD_MULT, COMBO_ATTACK_MULT, SUBSTITUTE_MULT } from './comboAssist';
+import { HOURGLASS_BONUS_SEC } from './items';
+import type { ItemFx, StageDebuffKind } from './types';
 import { hasSelection } from './genreSel';
 import { bossLevel } from './grades';
 
@@ -75,11 +79,14 @@ export function isBossUltimate(state: GameState): boolean {
 /** 今のボス問題の制限時間（秒） */
 export function bossTimeLimitFor(state: GameState): number {
   const ult = isBossUltimate(state);
+  let base: number;
   if (state.endless) {
     const sc = endlessScaling(state.endless.wave);
-    return ult ? sc.ultimateTimeLimit : sc.bossTimeLimit;
-  }
-  return ult ? BOSS_ULTIMATE_TIME_LIMIT : BOSS_TIME_LIMIT;
+    base = ult ? sc.ultimateTimeLimit : sc.bossTimeLimit;
+  } else base = ult ? BOSS_ULTIMATE_TIME_LIMIT : BOSS_TIME_LIMIT;
+  // ステージ跨ぎデバフ（重圧／呪い）→ 時の砂時計 +1.5 秒
+  base = applyBossTimeDebuff(base, state.debuff);
+  return state.itemFx?.hourglass ? base + HOURGLASS_BONUS_SEC : base;
 }
 
 /** この状態の道中ゲート数（エンドレスは 5、通常は 7） */
@@ -108,6 +115,27 @@ export interface CreateGameOptions {
   endless?: EndlessWaveInfo;
   /** ボスプライド倍率（エンドレスの手応えアップ） */
   hpScale?: number;
+  /** 出陣時に付与中のステージ跨ぎデバフ */
+  debuff?: StageDebuffKind;
+  partner?: GameState['partner'];
+  allies?: GameState['allies'];
+  itemFx?: ItemFx;
+}
+
+/** 使い切った効果フラグ（itemFx）と、打ち砕かれたデバフを state から外す差分 */
+function clearedFx(
+  state: GameState,
+  used: Partial<Record<keyof ItemFx, boolean>>,
+  dropDebuff = false,
+): Partial<GameState> {
+  const out: Partial<GameState> = {};
+  if (state.itemFx) {
+    const fx = { ...state.itemFx };
+    for (const k of Object.keys(used) as (keyof ItemFx)[]) if (used[k]) delete fx[k];
+    out.itemFx = fx;
+  }
+  if (dropDebuff) out.debuff = undefined;
+  return out;
 }
 
 export function createGame(
@@ -138,6 +166,10 @@ export function createGame(
     counters: { feverCount: 0, weaknessWins: 0, criticalWins: 0 },
     ...(opts.layout ? { layout: opts.layout } : {}),
     ...(opts.endless ? { endless: opts.endless } : {}),
+    ...(opts.debuff ? { debuff: opts.debuff } : {}),
+    ...(opts.partner ? { partner: opts.partner } : {}),
+    ...(opts.allies && opts.allies.length > 0 ? { allies: opts.allies } : {}),
+    ...(opts.itemFx ? { itemFx: opts.itemFx } : {}),
   };
 }
 
@@ -249,6 +281,7 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
   let feverBonus = 0;
   let revengeBonus = 0;
   const revengeCleared = isCorrect && q.isRevenge === true;
+  let debuffShattered = false;
 
   if (isCorrect) {
     combo += 1;
@@ -286,6 +319,15 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
       const before = crowd;
       crowd = Math.min(CROWD_CAP, crowd + REVENGE_BONUS);
       revengeBonus = crowd - before;
+    }
+    if (state.itemFx?.torch) {
+      // 闘志のたいまつ：この正解で増えた人数をもう一度（2 倍）
+      crowd = Math.min(CROWD_CAP, crowd + Math.max(0, crowd - state.crowd));
+    }
+    if (state.debuff && !isFeverActive(state.combo) && feverNow) {
+      // 革命フィーバーでステージ跨ぎデバフを打ち砕く＋逆転ボーナス
+      crowd = Math.min(CROWD_CAP, crowd + DEBUFF_SHATTER_BONUS);
+      debuffShattered = true;
     }
   } else if (shieldActive) {
     // まもりの盾：誤答のダメージを 1 回だけ完全ガード（コンボは途切れる）
@@ -336,6 +378,7 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
         feverCount: !isFeverActive(state.combo) && isFeverActive(combo) ? 1 : 0,
         weaknessWins: isCorrect && bonus ? 1 : 0,
       }),
+      ...clearedFx(state, { torch: isCorrect, magnify: true }, debuffShattered),
     },
     isCorrect,
     delta,
@@ -352,6 +395,7 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
     feverBonus,
     revengeCleared,
     revengeBonus,
+    debuffShattered,
   };
 }
 
@@ -381,7 +425,10 @@ export function answerBossQuestion(state: GameState, side: Side | 'timeout', rem
   const timedOut = side === 'timeout';
   const isCorrect = !timedOut && side === q.correctSide;
   const speedMult = isCorrect && remainingSec !== undefined ? bossSpeedMultiplier(remainingSec, limitSec) : 1;
-  const critical = isCorrect && remainingSec !== undefined && isCriticalAnswer(remainingSec, limitSec);
+  const memo = state.itemFx?.weakMemo === true;
+  // 敵の弱みメモ：次のボス問に正解すれば時間に関係なく確定会心
+  const critical = isCorrect && ((remainingSec !== undefined && isCriticalAnswer(remainingSec, limitSec)) || memo);
+  const assist = state.turnAssist;
   let rawDamage = 0;
   const gateIndex = state.gateIndex + 1;
   let { crowd, combo, bossHp, correctCount, rank } = state;
@@ -392,6 +439,7 @@ export function answerBossQuestion(state: GameState, side: Side | 'timeout', rem
   let outcome: 'win' | 'lose' | null = null;
   let shieldActive = state.shieldActive;
   let shieldBlocked = false;
+  let staggerNext = false;
 
   if (isCorrect) {
     combo += 1;
@@ -401,7 +449,13 @@ export function answerBossQuestion(state: GameState, side: Side | 'timeout', rem
 
   if (isCorrect) {
     // 人数＝攻撃力。ただし 1 撃はボス最大 HP の 50% まで（踏ん張り）
-    rawDamage = Math.round(crowd * speedMult * (critical ? BOSS_CRITICAL_DAMAGE_MULT : 1));
+    // ダメージ倍率：秘伝書 ×2／よろめき ×0.8／合体突撃 ×1.2／変わり身 ×0.8
+    const dmgMult =
+      (state.itemFx?.scroll ? 2 : 1) *
+      (state.battleDebuff === 'stagger' ? 0.8 : 1) *
+      (assist === 'allyCombo' ? ALLY_COMBO_MULT : 1) *
+      (assist === 'substitute' ? SUBSTITUTE_MULT : 1);
+    rawDamage = Math.round(crowd * speedMult * (critical ? BOSS_CRITICAL_DAMAGE_MULT : 1) * dmgMult);
     const cap = bossHitCap(state.bossMaxHp, critical);
     damage = Math.min(rawDamage, cap);
     capped = rawDamage > cap && state.bossHp > cap;
@@ -423,9 +477,13 @@ export function answerBossQuestion(state: GameState, side: Side | 'timeout', rem
     shieldBlocked = true;
   } else {
     combo = 0;
-    crowdLost = ultimate
+    const baseHit = ultimate
       ? Math.min(crowd, Math.max(BOSS_ULTIMATE_MIN_LOSS, Math.floor(crowd * BOSS_ULTIMATE_LOSS_RATE)))
       : Math.min(crowd, Math.max(BOSS_MIN_LOSS, Math.floor(crowd * BOSS_LOSS_RATE)));
+    // 合体攻撃 ×1.2／身代わりガード ×0.8
+    const assistMult = assist === 'comboAttack' ? COMBO_ATTACK_MULT : assist === 'allyGuard' ? ALLY_GUARD_MULT : 1;
+    crowdLost = Math.min(crowd, Math.round(baseHit * assistMult));
+    if (ultimate) staggerNext = true; // 必殺技を受けるとよろめく（次の突撃ダメージ ×0.8）
     crowd -= crowdLost;
     if (crowd <= 0) {
       crowd = 0;
@@ -456,6 +514,9 @@ export function answerBossQuestion(state: GameState, side: Side | 'timeout', rem
       records: [...state.records, makeRecord(q, timedOut ? (q.correctSide === 'left' ? 'right' : 'left') : side)],
       shieldActive,
       counters: bumpCounters(state.counters, { criticalWins: critical ? 1 : 0 }),
+      ...clearedFx(state, { magnify: true, weakMemo: true }),
+      battleDebuff: staggerNext ? 'stagger' : undefined,
+      turnAssist: undefined,
     },
     isCorrect,
     damage,

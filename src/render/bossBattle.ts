@@ -1,6 +1,7 @@
 // ボス戦の演出状態管理：登場 → 3 問知恵比べ（突撃／反撃）→ 逃亡・改心・挑発の決着。
 // 道中ランナーの進行（RunnerScene）とは分離し、Phase 2 の SE フック等を差し込みやすくする。
 import type { BossAnswerResult, GameState, Side, StageDef } from '../core/types';
+import { rollTurnAssist, isEnemyAssist } from '../core/comboAssist';
 import { answerBossQuestion, BOSS_TIME_LIMIT, bossTimeLimitFor, isBossUltimate } from '../core/game';
 import { formatBossLine } from '../core/lines';
 import { View, scaleAt, yAt, clamp, easeIn, easeOut, roundRect, outlinedText, fitSize, FONT } from './view';
@@ -117,7 +118,31 @@ export class BossBattle {
     return { remaining: Math.max(0, Math.ceil(this.timer * 10) / 10), limit: this.limit, ultimate: this.ult };
   }
 
+  /** このターンの合体／援護を決めてカットイン表示（1 バトルで敵側・味方側 各 1 回まで） */
+  private rollAssist(): void {
+    const h = this.h;
+    if (!h.state) return;
+    const ns = rollTurnAssist(h.state, Math.random);
+    h.state = ns;
+    const a = ns.turnAssist;
+    if (!a) return;
+    const v = h.v;
+    const y = h.lane(0.2);
+    sound.se('bossCharge');
+    h.fx.flash(a === 'allyCombo' || a === 'allyGuard' ? '#38BDF8' : '#F472B6', 0.3);
+    if (isEnemyAssist(a)) {
+      const p = ns.partner;
+      h.fx.popup(`🤝 ${p?.name ?? 'なかま'}が かけつけた！`, v.cx, y, 30 * v.u, '#FBCFE8', '#831843', 1.6);
+      h.fx.popup(a === 'comboAttack' ? '💥 合体攻撃！（ダメージ×1.2）' : '🛡️ 変わり身！（こうげき×0.8）', v.cx, y + 40 * v.u, 26 * v.u, '#FDE047', '#7F1D1D', 1.6);
+    } else {
+      const al = ns.allies?.[0];
+      h.fx.popup(`✨ ${al?.name ?? 'かいしん ボス'}が 助っ人に さんじょう！`, v.cx, y, 30 * v.u, '#BAE6FD', '#0C4A6E', 1.6);
+      h.fx.popup(a === 'allyCombo' ? '⚔️ 合体突撃！（こうげき×1.2）' : '🛡️ 身代わりガード！（ひがい×0.8）', v.cx, y + 40 * v.u, 26 * v.u, '#FDE047', '#0C4A6E', 1.6);
+    }
+  }
+
   private startAsk(): void {
+    this.rollAssist();
     const s = this.h.state;
     this.ult = !!s && isBossUltimate(s);
     this.limit = s ? bossTimeLimitFor(s) : BOSS_TIME_LIMIT;

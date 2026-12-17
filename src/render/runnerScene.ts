@@ -10,6 +10,7 @@ import {
 import { followAxis } from '../core/dragControl';
 import { FOLLOW_RATE, FOLLOW_MAX_SPEED } from '../data/controls';
 import { answerGate, gateRewardLabel, multiplierText, isFeverActive, DASH_SPEED, roadGatesOf } from '../core/game';
+import { roadSpeedMultiplier } from '../core/debuffs';
 import { endlessScaling } from '../core/endless';
 import { buildRoadGimmicks, resolveGimmickHit, gimmickHit } from '../core/gimmicks';
 import type { RoadGimmick } from '../core/types';
@@ -23,7 +24,7 @@ import { drawBackground, drawCastleGate } from './background';
 import { getBackground } from './assets';
 import { drawGate, GatePass, PASS_FADE } from './gates';
 import { drawGimmick, drawSmashedGuard } from './gimmicks';
-import { drawCrowd, drawShieldBarrier, drawBadge, badgeCenterY, crowdRadiusX, levelColor, MAX_DRAWN } from './crowd';
+import { drawCrowd, setLeaderClone, drawShieldBarrier, drawBadge, badgeCenterY, crowdRadiusX, levelColor, MAX_DRAWN } from './crowd';
 import { BossBattle, type BattleHost, type Phase } from './bossBattle';
 import { Effects } from './effects';
 import { OpeningCutin } from './opening';
@@ -167,7 +168,7 @@ export class RunnerScene implements BattleHost {
     this.finished = false;
     this.hudSig = '';
     this.taunts.clear();
-    this.gimmicks = buildRoadGimmicks(stage.index, Math.random, state.layout, state.endless ? endlessScaling(state.endless.wave).gimmickBonus : 0);
+    this.gimmicks = buildRoadGimmicks(stage.index, Math.random, state.layout, state.endless ? endlessScaling(state.endless.wave).gimmickBonus : 0, true);
     this.zoneGates = this.gimmicks.map((g) => g.afterGateIndex);
     this.crowdAlpha = 1;
     this.zone = null;
@@ -176,6 +177,21 @@ export class RunnerScene implements BattleHost {
     this.hudPhase = 'running';
     this.battle.reset();
     this.emitHud();
+  }
+
+  /** アイテム使用などで進行中の状態を差し替える（人数表示は自然に追従） */
+  patchState(fn: (s: GameState) => GameState): void {
+    if (!this.state) return;
+    this.state = fn(this.state);
+    this.hudSig = '';
+    this.emitHud();
+  }
+
+  /** 画面中央付近に短い演出テキストを出す（アイテム使用など） */
+  announce(text: string, color = '#FDE047', stroke = '#92400E'): void {
+    const cp = this.crowdPos();
+    this.fx.popup(text, cp.x, cp.y - 190 * this.v.u, 40 * this.v.u, color, stroke, 1.5);
+    this.fx.pulseRing(cp.x, cp.y - 30 * this.v.u, this.v.u, color);
   }
 
   /** 進行中の GameState（撤退時の集計用） */
@@ -289,6 +305,7 @@ export class RunnerScene implements BattleHost {
       rewardLabel: road ? gateRewardLabel(q, this.qIndex, s.weakness) : '',
       left: q.left,
       right: q.right,
+      ...(s.itemFx?.magnify ? { magnify: q.correctSide } : {}),
     };
   }
 
@@ -317,6 +334,7 @@ export class RunnerScene implements BattleHost {
       bossLine: this.hudLine,
       bossTimer: this.hudPhase === 'bossBattle' ? this.battle.bossTimer() : null,
       ...(s.endless ? { endlessWave: s.endless.wave } : {}),
+      ...(s.debuff ? { debuff: s.debuff } : {}),
     };
     const sig = JSON.stringify(info);
     if (sig === this.hudSig) return;
@@ -506,6 +524,12 @@ export class RunnerScene implements BattleHost {
       this.fx.joinAllies(cp.x + (g.lane || 1) * 40 * v.u, cp.y - 80 * v.u, cp.x, cp.y - 30 * v.u, clamp(g.power, 6, 14), v.u, lvCol);
       this.fx.popup(`+${res.delta}!`, cp.x, top, 52 * v.u, '#34D399', '#065F46');
       this.fx.pulseRing(cp.x, cp.y - 30 * v.u, v.u, '#34D399');
+      this.kickBadge('up');
+    } else if (res.kind === 'treasure') {
+      sound.se('shieldGet');
+      this.fx.popup('🎁お宝ゲット！', cp.x, top, 46 * v.u, '#FDE047', '#92400E', 1.3);
+      this.fx.twinkles(cp.x, cp.y - 60 * v.u, 14, 170 * v.u, v.u, '#FDE047');
+      this.fx.pulseRing(cp.x, cp.y - 30 * v.u, v.u, '#FBBF24');
       this.kickBadge('up');
     } else if (res.kind === 'shield') {
       sound.se(res.shieldGained ? 'shieldGet' : 'villager');
@@ -707,7 +731,7 @@ export class RunnerScene implements BattleHost {
         );
         break;
       case 'run':
-        this.travel += SPEED * ramp * (1 + (DASH_SPEED - 1) * this.dashMix) * dt;
+        this.travel += SPEED * roadSpeedMultiplier(this.state?.debuff) * ramp * (1 + (DASH_SPEED - 1) * this.dashMix) * dt;
         this.dustAcc += dt * (9 + 12 * this.dashMix);
         while (this.dustAcc >= 1) {
           this.dustAcc -= 1;
@@ -744,6 +768,7 @@ export class RunnerScene implements BattleHost {
   // ------------------------------------------------------------ 描画
 
   render(): void {
+    setLeaderClone(!!this.state?.itemFx?.scroll);
     const ctx = this.ctx;
     const v = this.v;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -866,6 +891,7 @@ export class RunnerScene implements BattleHost {
         bonus: q.difficulty === 'hard',
         far: j > s.gateIndex,
         textAlpha: j === s.gateIndex ? (this.zone ? 0 : this.activeFade) : 1,
+        ...(j === s.gateIndex && s.itemFx?.magnify ? { magnify: q.correctSide } : {}),
       });
     }
     this.renderGimmicks(ctx, v);
