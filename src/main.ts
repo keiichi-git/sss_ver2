@@ -121,7 +121,8 @@ function roundSetup(stage: StageDef): {
 } {
   const slot = getActiveSlot(save);
   const eq = slot.equippedItem;
-  const itemId = isItemId(eq) && (slot.items[eq] ?? 0) > 0 ? eq : null;
+  let itemId = isItemId(eq) && (slot.items[eq] ?? 0) > 0 ? eq : null;
+  if (itemId === 'purify' && !slot.activeDebuff) itemId = null; // デバフが無いときはきよめの水を消費しない
   const kind = slot.activeDebuff?.kind;
   const debuff = itemId === 'purify' ? undefined : isDebuffKind(kind) ? kind : undefined;
   return { debuff, itemId, partner: pickPartner(stage.boss.id, WORLDS), allies: reformedAllies(WORLDS, slot.bossDex, stage.boss.id) };
@@ -258,7 +259,8 @@ function persistPlay(state: GameState, outcome: 'win' | 'lose', markCleared: boo
   });
   if (outcome === 'win' && markCleared) save = markStageCleared(save, state.course, stage.id);
   // ステージ跨ぎデバフは 1 プレイで消え、大将を倒したときだけ次の挑戦に付く
-  save = setActiveDebuff(save, debuffAfterPlay(WORLDS, stage.boss.id, outcome === 'win'));
+  // （エンドレスの途中ではデバフを新たに付けない／消さない）
+  if (markCleared) save = setActiveDebuff(save, debuffAfterPlay(WORLDS, stage.boss.id, outcome === 'win'));
   // ごほうびアイテム：クリア報酬 1 個＋拾ったお宝袋ぶん
   const got: ItemId[] = [];
   if (outcome === 'win') {
