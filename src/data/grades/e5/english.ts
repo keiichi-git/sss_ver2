@@ -170,6 +170,40 @@ for (const r of EXTRA) {
   ROWS.push(r);
 }
 
+// ---- ステップ4.5 追記分（末尾に追加。ID順を変えない） ----
+const MORE: Row[] = [
+  ['normal', '家族', '「お母さん」を英語で！', 'mother', ['father', 'brother']],
+  ['normal', '家族', '「兄・弟」を英語で！', 'brother', ['sister', 'mother']],
+  ['normal', '家族', '「おばあさん」を英語で！', 'grandmother', ['grandfather', 'sister']],
+  ['normal', '天気', '「晴れ」を英語で！', 'sunny', ['rainy', 'snowy']],
+  ['normal', '天気', '「雨の」を英語で！', 'rainy', ['sunny', 'cloudy']],
+  ['normal', '天気', '「くもり」を英語で！', 'cloudy', ['snowy', 'sunny']],
+  ['hard', '天気', '「雪の」を英語で！', 'snowy', ['windy', 'rainy']],
+  ['normal', '乗り物', '「電車」を英語で！', 'train', ['bus', 'bike']],
+  ['normal', '乗り物', '「自転車」を英語で！', 'bike', ['car', 'ship']],
+  ['normal', '乗り物', '「飛行機」を英語で！', 'plane', ['train', 'boat']],
+  ['normal', '体', '「目」を英語で！', 'eye', ['ear', 'nose']],
+  ['normal', '体', '「手」を英語で！', 'hand', ['head', 'leg']],
+  ['normal', '体', '「耳」を英語で！', 'ear', ['eye', 'mouth']],
+  ['normal', '身近な語', '「えんぴつ」を英語で！', 'pencil', ['eraser', 'ruler']],
+  ['normal', '身近な語', '「本」を英語で！', 'book', ['bag', 'box']],
+  ['hard', '身近な語', '「消しゴム」を英語で！', 'eraser', ['pencil', 'ruler']],
+  ['hard', '身近な語', '「いす」を英語で！', 'chair', ['desk', 'door']],
+  ['normal', '場所', '「学校」を英語で！', 'school', ['park', 'house']],
+  ['normal', '場所', '「公園」を英語で！', 'park', ['school', 'zoo']],
+  ['hard', '場所', '「図書館」を英語で！', 'library', ['station', 'hospital']],
+  ['normal', '疑問文', '「あなたはだれ？」を英語で！', 'who are you?', ['what are you?', 'where are you?']],
+  ['normal', '疑問文', '「彼はだれ？」を英語で！', 'Who is he?', ['What is he?', 'Where is he?']],
+  ['hard', '疑問文', 'What color is it? の意味は？', 'それは何色？', ['それは何？', 'それはだれ？']],
+  ['hard', '疑問文', 'Where is the park? の意味は？', '公園はどこ？', ['公園は何？', '公園はだれ？']],
+  ['hard', 'あいさつ', 'Nice to meet you. の意味は？', 'はじめまして', ['またね', 'おやすみ']],
+];
+for (const r of MORE) {
+  if (seen.has(r[2])) continue;
+  seen.add(r[2]);
+  ROWS.push(r);
+}
+
 export const ELEM5_ENGLISH: Question[] = ROWS.map(([difficulty, topic, prompt, correct, distractors], i) => ({
   id: `e5-eng-${String(i + 1).padStart(3, '0')}`,
   subject: '英語',
