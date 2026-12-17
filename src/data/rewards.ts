@@ -1,0 +1,54 @@
+// ごほうび（リーダー着せ替え・称号）の定義。新ワールドはここへ追記するだけでスキンを増やせる。
+export type UnlockCondition =
+  | { type: 'always' }
+  | { type: 'wins'; n: number }
+  | { type: 'totalCorrect'; n: number }
+  | { type: 'feverCount'; n: number }
+  | { type: 'maxCrowd'; n: number }
+  | { type: 'criticalWins'; n: number }
+  | { type: 'revengeWins'; n: number }
+  | { type: 'endlessBestStreak'; n: number }
+  | { type: 'anyRankS' }
+  | { type: 'bossDefeated'; bossId: string }
+  | { type: 'worldCleared'; worldId: string };
+
+export interface SkinDef {
+  id: string;
+  name: string;
+  /** 素材ディレクトリ（public/assets/<assetWorld>/<file>.webp） */
+  assetWorld: string;
+  file: string;
+  auraColor: string;
+  condition: UnlockCondition;
+  /** ロック中に見せる解放条件の文言（やさしい日本語） */
+  hint: string;
+}
+
+export interface TitleDef {
+  id: string;
+  label: string;
+  condition: UnlockCondition;
+  hint: string;
+}
+
+export const DEFAULT_SKIN_ID = 'default';
+
+export const SKINS: SkinDef[] = [
+  { id: 'default', name: '反逆の勇者', assetWorld: 'medieval', file: 'leader-hero', auraColor: '#EF4444', condition: { type: 'always' }, hint: 'さいしょから つかえる' },
+  { id: 'medieval-wizard', name: '星詠みの魔法使い', assetWorld: 'medieval', file: 'leader-skin-wizard', auraColor: '#6366F1', condition: { type: 'totalCorrect', n: 50 }, hint: 'あわせて 50もん せいかいする' },
+  { id: 'medieval-pirate', name: '七つの海の海賊', assetWorld: 'medieval', file: 'leader-skin-pirate', auraColor: '#0D9488', condition: { type: 'feverCount', n: 5 }, hint: '革命フィーバーを 5かい おこす' },
+  { id: 'medieval-gold-knight', name: '黄金の革命騎士', assetWorld: 'medieval', file: 'leader-skin-gold-knight', auraColor: '#F59E0B', condition: { type: 'anyRankS' }, hint: 'どれかの ボスに ランクSで かつ' },
+  { id: 'medieval-king', name: '王冠の民衆王', assetWorld: 'medieval', file: 'leader-skin-king', auraColor: '#DC2626', condition: { type: 'bossDefeated', bossId: 'king' }, hint: 'ステージ5の 国王を たおす' },
+  { id: 'medieval-horse-knight', name: '白馬の騎士', assetWorld: 'medieval', file: 'leader-skin-horse-knight', auraColor: '#2563EB', condition: { type: 'worldCleared', worldId: 'medieval' }, hint: '中世の ボス5人を ぜんいん たおす' },
+  { id: 'medieval-general', name: '不屈の連覇将軍', assetWorld: 'medieval', file: 'leader-skin-general', auraColor: '#B91C1C', condition: { type: 'endlessBestStreak', n: 5 }, hint: 'エンドレスで 5れんぱ する' },
+];
+
+export const TITLES: TitleDef[] = [
+  { id: 'title-first-win', label: 'はじめての論破', condition: { type: 'wins', n: 1 }, hint: 'はじめて ボスに かつ' },
+  { id: 'title-crowd-200', label: '大群衆のカリスマ', condition: { type: 'maxCrowd', n: 200 }, hint: '仲間を 200にん いじょうに ふやす' },
+  { id: 'title-fever-master', label: '革命の旗手', condition: { type: 'feverCount', n: 10 }, hint: '革命フィーバーを 10かい おこす' },
+  { id: 'title-critical', label: '電光石火の論破王', condition: { type: 'criticalWins', n: 5 }, hint: '⚡会心の論破を 5かい きめる' },
+  { id: 'title-revenge', label: '不屈のリベンジャー', condition: { type: 'revengeWins', n: 5 }, hint: '🔥リベンジに 5かい せいこうする' },
+  { id: 'title-medieval-hero', label: '王都解放の英雄', condition: { type: 'worldCleared', worldId: 'medieval' }, hint: '中世の ボス5人を ぜんいん たおす' },
+  { id: 'title-s-rank', label: '伝説のSランカー', condition: { type: 'anyRankS' }, hint: 'どれかの ボスに ランクSで かつ' },
+];

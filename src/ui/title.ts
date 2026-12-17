@@ -4,6 +4,8 @@ import { GENRE_LABELS, genreLabel as genreLabel2 } from '../data/genres';
 import { joinGenre, splitGenre } from '../core/genreSel';
 import { ALL_STAGES, DEFAULT_WORLD } from '../data/worlds';
 import { allClearedStageIds, hasNewRecords, isStageUnlocked, nextChallengeStage } from '../core/progression';
+import { equippedSkinDef, equippedTitleLabel, newlyUnlockedRewardIds } from '../core/rewards';
+import { assetUrl } from '../render/assets';
 import { createRecordsModal } from './recordsModal';
 import { createHowToModal } from './howToModal';
 import {
@@ -102,6 +104,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   (document.getElementById('records-btn') as HTMLButtonElement).addEventListener('click', () => recordsModal.open());
   (document.getElementById('howto-btn') as HTMLButtonElement).addEventListener('click', () => howToModal.open());
   const playerBtn = document.getElementById('player-btn') as HTMLButtonElement;
+  const playerTitleEl = document.getElementById('player-title') as HTMLElement;
   const playerNameEl = document.getElementById('player-name') as HTMLElement;
   const playersModal = document.getElementById('players-modal') as HTMLElement;
   const slotList = document.getElementById('slot-list') as HTMLElement;
@@ -203,7 +206,13 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     if (stretchMode) parts.push('背伸び');
     settingsSummary.textContent = parts.join('・');
     playerNameEl.textContent = playerName();
-    recordsNew.classList.toggle('hidden', !hasNewRecords(getActiveSlot(opts.getSave())));
+    const slot = getActiveSlot(opts.getSave());
+    recordsNew.classList.toggle('hidden', !(hasNewRecords(slot) || newlyUnlockedRewardIds(slot).length > 0));
+    const label = equippedTitleLabel(slot);
+    playerTitleEl.textContent = label ? `🏅 ${label}` : '';
+    playerTitleEl.classList.toggle('hidden', !label);
+    const sk = equippedSkinDef(slot);
+    (document.getElementById('player-ico') as HTMLImageElement).src = assetUrl(sk.assetWorld, sk.file);
   }
 
   function renderCourses(): void {

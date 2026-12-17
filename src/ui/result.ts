@@ -13,6 +13,10 @@ export interface ResultData {
   /** 次のステージ（最終ステージなら null） */
   next: StageDef | null;
   playerName: string;
+  /** 装備中の称号（無ければ null） */
+  title?: string | null;
+  /** 今回あたらしく解放されたごほうびがあるか */
+  newRewards?: boolean;
 }
 
 export interface ResultScreen {
@@ -54,6 +58,8 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
   const rank = $('result-rank');
   const remaining = $('stat-remaining');
   const revengeEl = $('result-revenge');
+  const rewardsEl = $('result-rewards');
+  const titleEl = $('result-title');
   const wisdom = $('stat-wisdom');
   const comboEl = $('stat-combo');
   const changes = $('result-changes');
@@ -108,7 +114,10 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
   }
 
   return {
-    show({ state, result, comparison, stage, outcome, next, playerName }) {
+    show({ state, result, comparison, stage, outcome, next, playerName, title, newRewards }) {
+      rewardsEl.classList.toggle('hidden', !newRewards);
+      titleEl.textContent = title ? `🏅 ${title}` : '';
+      titleEl.classList.toggle('hidden', !title);
       const win = outcome === 'win';
       const finalClear = win && next === null;
       canNext = win && next !== null;
