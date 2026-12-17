@@ -2,15 +2,16 @@ import { COURSES, COURSE_ORDER } from '../data/courses';
 import { availableExamMode, effectiveExamMode } from '../core/grades';
 import { GENRE_LABELS, genreLabel as genreLabel2 } from '../data/genres';
 import { joinGenre, splitGenre } from '../core/genreSel';
-import { ALL_STAGES } from '../data/worlds';
+import { ALL_STAGES, DEFAULT_WORLD } from '../data/worlds';
+import { allClearedStageIds, hasNewRecords, isStageUnlocked, nextChallengeStage } from '../core/progression';
+import { createRecordsModal } from './recordsModal';
+import { createHowToModal } from './howToModal';
 import {
   SAVE_SLOT_COUNT,
   createSlot,
   deleteSlot,
   getActiveSlot,
   getPlayerName,
-  isStageCleared,
-  nextUnclearedStage,
   renameSlot,
   setActiveSlot,
   slotCrownCount,
@@ -66,10 +67,6 @@ export function genreLabel(course: CourseId, genre: string): { label: string; hi
   return { label: genre === MIX_GENRE ? 'ぜんぶ' : genre };
 }
 
-function idOf(x: unknown): string {
-  return typeof x === 'string' ? x : (x as { id: string }).id;
-}
-
 export function createTitleScreen(opts: TitleOptions): TitleScreen {
   const root = document.getElementById('title-screen') as HTMLElement;
   const map = document.getElementById('stage-map') as HTMLElement;
@@ -92,6 +89,18 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   const tierBox = document.getElementById('exam-tiers') as HTMLElement;
   const stretchBtn = document.getElementById('stretch-toggle') as HTMLButtonElement;
   const errorEl = document.getElementById('title-error') as HTMLElement;
+  const recordsNew = document.getElementById('records-new') as HTMLElement;
+  const recordsModal = createRecordsModal({
+    getSave: opts.getSave,
+    onSaveChange: opts.onSaveChange,
+    onChange: () => {
+      renderSummary();
+      renderMap();
+    },
+  });
+  const howToModal = createHowToModal();
+  (document.getElementById('records-btn') as HTMLButtonElement).addEventListener('click', () => recordsModal.open());
+  (document.getElementById('howto-btn') as HTMLButtonElement).addEventListener('click', () => howToModal.open());
   const playerBtn = document.getElementById('player-btn') as HTMLButtonElement;
   const playerNameEl = document.getElementById('player-name') as HTMLElement;
   const playersModal = document.getElementById('players-modal') as HTMLElement;
@@ -124,8 +133,9 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     examOn = effectiveExamMode(course, init?.examMode) !== 'none';
     examTier = TIER_LABELS.some((t) => t.id === init?.examTier) ? (init?.examTier as ExamTier) : 'std';
     stretchMode = init?.stretchMode === true;
-    stageId = idOf(nextUnclearedStage(opts.getSave(), course));
+    stageId = nextStageId();
   }
+  const nextStageId = (): string => nextChallengeStage(getActiveSlot(opts.getSave()), DEFAULT_WORLD).id;
   loadSelection();
   const currentGenre = (): string => joinGenre([...weakSel, ...funSel]);
   const playerName = (): string => getPlayerName(opts.getSave());
@@ -148,24 +158,32 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   }
 
   function renderMap(): void {
-    const save = opts.getSave();
-    const next = idOf(nextUnclearedStage(save, course));
+    const slot = getActiveSlot(opts.getSave());
+    const cleared = allClearedStageIds(slot, ALL_STAGES);
+    const next = nextStageId();
     map.textContent = '';
     for (const st of ALL_STAGES) {
       const b = document.createElement('button');
       b.type = 'button';
-      const cleared = isStageCleared(save, course, st.id);
-      b.className = 'stage-node' + (st.id === stageId ? ' selected' : '') + (st.id === next && !cleared ? ' next' : '');
-      b.setAttribute('aria-label', `ステージ${st.index} ${st.boss.name}${cleared ? ' クリア済み' : ''}`);
+      const isCleared = cleared.has(st.id);
+      const unlocked = isStageUnlocked(slot, DEFAULT_WORLD, st.index);
+      b.className =
+        'stage-node' + (st.id === stageId ? ' selected' : '') + (st.id === next && !isCleared ? ' next' : '') + (unlocked ? '' : ' locked');
+      b.disabled = !unlocked;
+      b.setAttribute('aria-label', unlocked ? `ステージ${st.index} ${st.boss.name}${isCleared ? ' クリア済み' : ''}` : `ステージ${st.index} ロック中`);
       b.setAttribute('aria-pressed', String(st.id === stageId));
       const img = document.createElement('img');
       img.alt = '';
       img.src = bossIconDataUrl(st.boss.visualKind, 64);
       b.appendChild(img);
       b.appendChild(Object.assign(document.createElement('span'), { className: 'num', textContent: String(st.index) }));
-      if (cleared) b.appendChild(Object.assign(document.createElement('span'), { className: 'crown', textContent: '👑' }));
+      if (!unlocked) b.appendChild(Object.assign(document.createElement('span'), { className: 'lock', textContent: '🔒' }));
+      else if (isCleared) {
+        const sRank = slot.bossDex[st.boss.id]?.bestRank === 'S';
+        b.appendChild(Object.assign(document.createElement('span'), { className: 'crown' + (sRank ? ' crown-s' : ''), textContent: sRank ? '👑S' : '👑' }));
+      }
       b.addEventListener('click', () => {
-        if (stageId === st.id) return;
+        if (stageId === st.id || !unlocked) return;
         stageId = st.id;
         renderMap();
         renderFoe();
@@ -185,6 +203,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     if (stretchMode) parts.push('背伸び');
     settingsSummary.textContent = parts.join('・');
     playerNameEl.textContent = playerName();
+    recordsNew.classList.toggle('hidden', !hasNewRecords(getActiveSlot(opts.getSave())));
   }
 
   function renderCourses(): void {
@@ -203,7 +222,6 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
           weakSel = weakSel.filter((g) => valid.includes(g));
           funSel = funSel.filter((g) => valid.includes(g));
           if (availableExamMode(course) === 'none') examOn = false;
-          stageId = idOf(nextUnclearedStage(opts.getSave(), course));
           renderMap();
           renderFoe();
         }
@@ -414,7 +432,9 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   return {
     show(preferStageId) {
       const save = opts.getSave();
-      stageId = preferStageId && ALL_STAGES.some((s) => s.id === preferStageId) ? preferStageId : idOf(nextUnclearedStage(save, course));
+      const slot = getActiveSlot(save);
+      const pref = ALL_STAGES.find((s) => s.id === preferStageId);
+      stageId = pref && isStageUnlocked(slot, DEFAULT_WORLD, pref.index) ? pref.id : nextStageId();
       renderAll();
       root.classList.remove('hidden');
     },

@@ -79,13 +79,17 @@
           </div>
         </div>
 
-        <button id="player-btn" class="player-chip" type="button"><img id="player-ico" class="player-ico" alt="" width="24" height="24" /><span id="player-name">リーダー</span></button>
+        <div class="title-row">
+          <button id="player-btn" class="player-chip" type="button"><img id="player-ico" class="player-ico" alt="" width="24" height="24" /><span id="player-name">リーダー</span></button>
+          <button id="records-btn" class="records-chip" type="button">📜 きろく<span id="records-new" class="new-badge hidden">NEW</span></button>
+        </div>
 
         <div class="title-actions">
           <div id="title-error" class="title-error hidden" role="status"></div>
           <button id="start-btn" class="btn btn-primary btn-big" type="button">スタート</button>
           <div class="settings-row">
             <button id="settings-btn" class="settings-btn" type="button">⚙ せってい <span id="settings-summary"></span></button>
+            <button id="howto-btn" class="round-btn howto-btn" type="button" aria-label="あそびかた">❓</button>
             <button class="mute-btn" type="button" aria-label="おとの ON/OFF">🔊</button>
           </div>
         </div>
@@ -105,6 +109,23 @@
             </div>
           </div>
           <button id="players-close" class="btn btn-primary" type="button">OK！</button>
+        </div>
+      </div>
+
+      <!-- ぼうけんのきろく（モーダル。中身は src/ui/recordsModal.ts） -->
+      <div id="records-modal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+          <div class="modal-head"><h2 class="modal-title">📜 ぼうけんのきろく</h2><button id="records-x" class="modal-x" type="button" aria-label="とじる">✕</button></div>
+          <div id="records-tabs" class="tab-bar" role="tablist"></div>
+          <div id="records-body" class="records-body"></div>
+        </div>
+      </div>
+
+      <!-- あそびかた（モーダル。カードは src/ui/howToModal.ts） -->
+      <div id="howto-modal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+          <div class="modal-head"><h2 class="modal-title">❓ あそびかた</h2><button id="howto-x" class="modal-x" type="button" aria-label="とじる">✕</button></div>
+          <div id="howto-cards" class="howto-cards"></div>
         </div>
       </div>
 
