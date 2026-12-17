@@ -106,7 +106,7 @@ Claude Code チームは、将来の拡張で手戻りが起きないよう本�
   - 親子で安心な健全ネタを各 150 問以上へ拡充（その後、必要に応じて 2 周目の各教科 500 問化へ拡張）
 
 ### Phase 3：やり込み・エンドレス・新時代拡張
-- [ ] **ステップ 3.0**：Phase 3 共通土台整備（[step03.0-phase3-foundation.md](tasks/step03.0-phase3-foundation.md)）
+- [x] **ステップ 3.0**：Phase 3 共通土台整備（[step03.0-phase3-foundation.md](tasks/step03.0-phase3-foundation.md)）
   - セーブデータ `schemaVersion: 6` への安全移行（累計戦績・ボス図鑑記録・エンドレス最高連覇・装備スキン＆称号枠）
   - マルチワールド動的アセット＆攻撃エフェクト切替土台、およびリーダー着せ替えスキン差し替えフックの整備
 - [ ] **ステップ 3.1**：冒険の記録 ＆ ボス撃破図鑑 ＆ ステージ順次解放（[step03.1-records-and-boss-dex.md](tasks/step03.1-records-and-boss-dex.md)）

@@ -482,6 +482,8 @@ export class RunnerScene implements BattleHost {
     const dashed = this.phase === 'run' && this.input.dash;
     const res = resolveGimmickHit(s, g, { dashed, feverActive: isFeverActive(s.combo) });
     this.state = res.state;
+    // 上スワイプ突撃は道中ギミック接触で解除（判定・ボーナス処理の「後」に解除する）。ボタン/キー長押しは継続
+    this.input.consumeDashLatch();
     const v = this.v;
     const cp = this.crowdPos();
     const lvCol = levelColor(s.wisdomLevel);

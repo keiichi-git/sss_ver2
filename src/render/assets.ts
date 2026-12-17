@@ -1,28 +1,15 @@
 // 専用イラスト素材（WebP）の非同期プリロード＆キャッシュ。
 // 未読み込み・読み込み失敗でも例外を出さず getImage が null を返す（呼び出し側が Canvas 描画へフォールバックする）。
 // 配置規約: public/assets/<worldId>/<name>.webp（相対パス配信なので GitHub Pages のサブパスでも壊れない）。
-import type { BossVisualKind } from '../core/types';
+import type { BossVisualKind, WorldDef } from '../core/types';
 import { getRenderTheme } from './theme';
+import { WORLDS } from '../data/worlds';
 
 export const ASSET_ROOT = './assets';
 
-/** ワールドごとの素材名（将来の時代追加では世界 ID を増やすだけ） */
-const BOSS_FILES: Record<BossVisualKind, string> = {
-  student: 'boss-student',
-  baron: 'boss-baron',
-  duchess: 'boss-duchess',
-  prince: 'boss-prince',
-  king: 'boss-king',
-};
-
-/** ボス固有攻撃モーション（誤答・時間切れで立ち絵から切り替える） */
-const BOSS_ATK_FILES: Record<BossVisualKind, string> = {
-  student: 'boss-student-atk',
-  baron: 'boss-baron-atk',
-  duchess: 'boss-duchess-atk',
-  prince: 'boss-prince-atk',
-  king: 'boss-king-atk',
-};
+/** ボス素材名の規約: 立ち絵 boss-<visualKind> / 攻撃モーション boss-<visualKind>-atk（ワールド追加は WebP を置くだけ） */
+export const bossFile = (kind: BossVisualKind): string => `boss-${kind}`;
+export const bossAttackFile = (kind: BossVisualKind): string => `boss-${kind}-atk`;
 
 const MOB_FILES = ['mob-lv1', 'mob-lv2', 'mob-lv3', 'mob-lv4'] as const;
 const GATE_FILES = { blue: 'gate-blue', orange: 'gate-orange', gold: 'gate-gold' } as const;
@@ -65,11 +52,11 @@ export function getImage(world: string, name: string): HTMLImageElement | null {
 
 export const getBackground = (world = getRenderTheme().assetDir): HTMLImageElement | null => getImage(world, 'bg-road');
 export const getBossImage = (kind: BossVisualKind, world = getRenderTheme().assetDir): HTMLImageElement | null =>
-  getImage(world, BOSS_FILES[kind]);
+  getImage(world, bossFile(kind));
 
 /** ボスの攻撃モーション絵（未読込は null → 通常立ち絵のまま） */
 export const getBossAttackImage = (kind: BossVisualKind, world = getRenderTheme().assetDir): HTMLImageElement | null =>
-  getImage(world, BOSS_ATK_FILES[kind]);
+  getImage(world, bossAttackFile(kind));
 
 /** 群衆スプライト（level 1〜4） */
 export const getMobImage = (level: number, world = getRenderTheme().assetDir): HTMLImageElement | null =>
@@ -82,19 +69,39 @@ export const getGateImage = (kind: GateSpriteKind, world = getRenderTheme().asse
 export const getGimmickImage = (kind: GimmickSpriteKind, world = getRenderTheme().assetDir): HTMLImageElement | null =>
   getImage(world, `gimmick-${kind}`);
 
-/** 先頭リーダースプライト（未読込・未配置は null → Canvas 仮描画） */
-export const getLeaderImage = (world = getRenderTheme().assetDir): HTMLImageElement | null => getImage(world, LEADER_FILE);
+/**
+ * 先頭リーダースプライト。skinFile（例: 'leader-skin-wizard'）が読み込み済みならそれ、
+ * 未指定・未読込・失敗時は標準 leader-hero、それも無ければ null（Canvas 仮描画）。
+ */
+export const getLeaderImage = (world = getRenderTheme().assetDir, skinFile?: string | null): HTMLImageElement | null =>
+  (skinFile ? getImage(world, skinFile) : null) ?? getImage(world, LEADER_FILE);
 
-/** ワールドの全素材を読み込む（全部終わる or timeoutMs 経過で解決。失敗してもエラーにしない） */
-export function preloadAssets(world = getRenderTheme().assetDir, timeoutMs = 4000): Promise<void> {
+/** 装備中スキンを非同期プリロード（失敗しても例外にせず、標準リーダーへフォールバックされる） */
+export function preloadLeaderSkin(world: string | WorldDef, skinFile: string): Promise<void> {
+  return load(typeof world === 'string' ? world : world.ui.assetDir, skinFile);
+}
+
+/**
+ * ワールドの全素材を読み込む（全部終わる or timeoutMs 経過で解決。失敗してもエラーにしない）。
+ * worldOrDir に WorldDef を渡すと stages のボス一覧から boss-<kind>(-atk) を動的に読み込む。
+ * 文字列（ディレクトリ名）のみ渡した場合は、その assetDir を持つ登録済みワールドのボス一覧を使う。
+ */
+export function preloadAssets(
+  worldOrDir: string | WorldDef = getRenderTheme().assetDir,
+  timeoutMs = 4000,
+  extraFiles: readonly string[] = [],
+): Promise<void> {
+  const world = typeof worldOrDir === 'string' ? worldOrDir : worldOrDir.ui.assetDir;
+  const defs = typeof worldOrDir === 'string' ? WORLDS.filter((w) => w.ui.assetDir === worldOrDir) : [worldOrDir];
+  const kinds = new Set<BossVisualKind>(defs.flatMap((w) => w.stages.map((s) => s.boss.visualKind)));
   const all = Promise.all([
     load(world, 'bg-road'),
-    ...Object.values(BOSS_FILES).map((n) => load(world, n)),
-    ...Object.values(BOSS_ATK_FILES).map((n) => load(world, n)),
+    ...[...kinds].flatMap((k) => [load(world, bossFile(k)), load(world, bossAttackFile(k))]),
     load(world, LEADER_FILE),
     ...MOB_FILES.map((n) => load(world, n)),
     ...Object.values(GATE_FILES).map((n) => load(world, n)),
     ...GIMMICK_KINDS.map((k) => load(world, `gimmick-${k}`)),
+    ...extraFiles.map((n) => load(world, n)),
   ]).then(() => undefined);
   const timeout = new Promise<void>((r) => setTimeout(r, timeoutMs));
   return Promise.race([all, timeout]);

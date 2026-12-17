@@ -5,7 +5,7 @@ import { ALL_STAGES, DEFAULT_WORLD, getStage, nextStage } from './data/worlds';
 import { allBankQuestions, buildQuestionSet } from './core/questions';
 import { createGame } from './core/game';
 import { compareResults, summarizeGame } from './core/history';
-import { getPlayerName, getPrevious, markStageCleared, recordPlay, setLastSelection, getActiveSlot, getRevengePool, applyRevengeRecords } from './core/save';
+import { getPlayerName, getPrevious, markStageCleared, recordPlay, setLastSelection, getActiveSlot, getRevengePool, applyRevengeRecords, applyPlayStats } from './core/save';
 import type { CourseId, ExamMode, ExamTier, GameState, QuestionBank, SaveData, StageDef } from './core/types';
 import { createInput } from './input/input';
 import { preloadAssets } from './render/assets';
@@ -129,6 +129,11 @@ function finish(state: GameState, outcome: 'win' | 'lose'): void {
   save = recordPlay(save, playResult);
   // リベンジ記録は出題 OFF でも常に更新（間違いを追加・リベンジ正解で卒業）
   save = applyRevengeRecords(save, state.course, state.records, allBankQuestions(state.course, lastBank));
+  save = applyPlayStats(save, playResult, {
+    counters: state.counters,
+    revengeWins: state.records.filter((r) => r.isRevenge && r.isCorrect).length,
+    bossId: stage.boss.id,
+  });
   if (outcome === 'win') save = markStageCleared(save, state.course, stage.id);
   writeSave(save);
   backdrop.resize();

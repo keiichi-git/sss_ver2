@@ -5,7 +5,10 @@ import { getBossImage } from './assets';
 const cache = new Map<string, string>();
 
 /** 立ち絵（512x512）から顔〜上半身を切り出す正方形（中心 x,y と一辺） */
-const CROP: Record<BossVisualKind, [number, number, number]> = {
+const DEFAULT_CROP: [number, number, number] = [256, 150, 280];
+const DEFAULT_BG: [string, string] = ['#FDE68A', '#F59E0B'];
+/** 登録外の種別（新ワールド）は DEFAULT_* で顔切り出し・背景色を代用 */
+const CROP: Record<string, [number, number, number]> = {
   student: [255, 125, 250],
   baron: [278, 120, 290],
   duchess: [232, 125, 290],
@@ -13,7 +16,7 @@ const CROP: Record<BossVisualKind, [number, number, number]> = {
   king: [275, 95, 260],
 };
 
-const BG: Record<BossVisualKind, [string, string]> = {
+const BG: Record<string, [string, string]> = {
   student: ['#C7D2FE', '#818CF8'],
   baron: ['#F5D0FE', '#C026D3'],
   duchess: ['#E9D5FF', '#A855F7'],
@@ -34,13 +37,13 @@ export function bossIconDataUrl(kind: BossVisualKind, size: number): string {
   const ctx = c.getContext('2d');
   if (!ctx) return '';
   const g = ctx.createRadialGradient(px / 2, px * 0.4, px * 0.1, px / 2, px / 2, px * 0.75);
-  g.addColorStop(0, BG[kind][0]);
-  g.addColorStop(1, BG[kind][1]);
+  g.addColorStop(0, (BG[kind] ?? DEFAULT_BG)[0]);
+  g.addColorStop(1, (BG[kind] ?? DEFAULT_BG)[1]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, px, px);
   const img = getBossImage(kind);
   if (img) {
-    const [cx, cy, sz] = CROP[kind];
+    const [cx, cy, sz] = (CROP[kind] ?? DEFAULT_CROP);
     ctx.drawImage(img, cx - sz / 2, cy - sz / 2, sz, sz, 0, 0, px, px);
   }
   // 専用イラスト未読み込み中は背景グラデーションだけ（簡素な描画アイコンを一瞬見せない）。

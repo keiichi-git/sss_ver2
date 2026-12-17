@@ -71,7 +71,7 @@ describe('parseSave v4 → v5（elem4→e4, jr3→j3）', () => {
   const s = parseSave(JSON.stringify(v4));
   const a = getActiveSlot(s);
   it('schemaVersion 5・activeSlot・名前・枠構成を維持', () => {
-    expect(s.schemaVersion).toBe(5);
+    expect(s.schemaVersion).toBe(6);
     expect(s.activeSlot).toBe(1);
     expect(s.slots).toHaveLength(5);
     expect(s.slots[0]).toBeNull();
@@ -151,7 +151,7 @@ describe('parseSave v1/v2/v3 → v5', () => {
 
   it('v1', () => {
     const s = parseSave(JSON.stringify(v1));
-    expect(s.schemaVersion).toBe(5);
+    expect(s.schemaVersion).toBe(6);
     const a = getActiveSlot(s);
     expect(a.lastSelection).toMatchObject({ course: 'j3', genre: '英語' });
     expect(a.history.e4?.latest?.remaining).toBe(42);
@@ -161,7 +161,7 @@ describe('parseSave v1/v2/v3 → v5', () => {
   });
   it('v2', () => {
     const s = parseSave(JSON.stringify(v2));
-    expect(s.schemaVersion).toBe(5);
+    expect(s.schemaVersion).toBe(6);
     const a = getActiveSlot(s);
     expect(a.lastSelection).toMatchObject({ course: 'e4', genre: '漢字', stageId: 'medieval-2' });
     expect(a.clearedStages.e4).toEqual(['medieval-1', 'medieval-2']);
@@ -170,7 +170,7 @@ describe('parseSave v1/v2/v3 → v5', () => {
   });
   it('v3', () => {
     const s = parseSave(JSON.stringify(v3));
-    expect(s.schemaVersion).toBe(5);
+    expect(s.schemaVersion).toBe(6);
     expect(getPlayerName(s)).toBe('ハナ');
     const a = getActiveSlot(s);
     expect(a.lastSelection).toMatchObject({ course: 'j3', genre: '数学' });
@@ -278,7 +278,7 @@ describe('parseSave 壊れたデータ', () => {
     it(`#${i} でも throw せず v5 の有効なセーブを返す`, () => {
       let s: ReturnType<typeof parseSave> | undefined;
       expect(() => (s = parseSave(raw))).not.toThrow();
-      expect(s!.schemaVersion).toBe(5);
+      expect(s!.schemaVersion).toBe(6);
       expect(s!.slots).toHaveLength(5);
       const a = getActiveSlot(s!);
       expect(typeof a.name).toBe('string');
@@ -312,7 +312,7 @@ describe('parseSave 壊れたデータ', () => {
   });
   it('emptySave は v5 で 9 学年ぶんのキーを持つ', () => {
     const s = emptySave();
-    expect(s.schemaVersion).toBe(5);
+    expect(s.schemaVersion).toBe(6);
     const a = getActiveSlot(s);
     expect(Object.keys(a.clearedStages).sort()).toEqual([...ALL].sort());
     expect(Object.keys(a.revengePool).sort()).toEqual([...ALL].sort());
@@ -344,6 +344,6 @@ describe('setLastSelection（adv 引数）', () => {
     expect(l.stretchMode).toBe(true);
     expect(l.examMode ?? 'none').toBe('none');
     expect(l.examTier ?? 'std').toBe('std');
-    expect(s.schemaVersion).toBe(5);
+    expect(s.schemaVersion).toBe(6);
   });
 });

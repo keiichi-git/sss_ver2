@@ -93,7 +93,7 @@ describe('parseSave マイグレーション（→ v5）', () => {
   for (const [name, raw] of [['v1', v1], ['v2', v2], ['v3', v3]] as const) {
     it(`${name} → v5：revengePool 空（9 学年キー）・revengeMode true・履歴維持（旧 ID→新 ID）`, () => {
       const s = parseSave(JSON.stringify(raw));
-      expect(s.schemaVersion).toBe(5);
+      expect(s.schemaVersion).toBe(6);
       const a = getActiveSlot(s);
       expect(Object.keys(a.revengePool).sort()).toEqual(['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'j1', 'j2', 'j3']);
       for (const c of Object.keys(a.revengePool)) expect(a.revengePool[c as keyof typeof a.revengePool]).toEqual([]);
@@ -137,7 +137,7 @@ describe('parseSave マイグレーション（→ v5）', () => {
     expect(() => {
       out = parseSave(JSON.stringify(raw));
     }).not.toThrow();
-    expect(out!.schemaVersion).toBe(5);
+    expect(out!.schemaVersion).toBe(6);
     const pool = getRevengePool(out!, 'e4');
     expect(pool).toContainEqual(good);
     expect(pool.every((e) => typeof e.id === 'string' && typeof e.missedAt === 'number')).toBe(true);

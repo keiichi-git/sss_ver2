@@ -40,23 +40,47 @@ export function drawBossAttack(
     ctx.scale(ULT_SCALE, ULT_SCALE);
     ctx.translate(-sx, -y);
   }
-  switch (kind) {
-    case 'student':
-      drawBook(ctx, v, g, sx, y, k, e, time);
-      break;
-    case 'baron':
-      drawStomp(ctx, v, g, e, time);
-      break;
-    case 'duchess':
-      drawWindBlades(ctx, sx, sy, y, k, e, time);
-      break;
-    case 'prince':
-      drawSlashWaves(ctx, v, sx, sy, y, k, e, time);
-      break;
-    case 'king':
-      drawThunder(ctx, v, g, sx, y, k, e, time);
-      break;
-  }
+  const draw = ATTACK_DRAWERS[kind] ?? drawGenericWave;
+  draw({ ctx, v, g, sx, sy, y, k, e, time });
+  ctx.restore();
+}
+
+/** 攻撃描画に渡す共通パラメータ */
+export interface AttackArgs {
+  ctx: CanvasRenderingContext2D;
+  v: View;
+  g: AttackGeom;
+  sx: number; // 発射元 x
+  sy: number; // 発射元 y
+  y: number; // 現在 y
+  k: number; // 手前ほど大きくなるスケール
+  e: number; // 進行度（イージング済み）
+  time: number;
+}
+export type AttackDrawer = (a: AttackArgs) => void;
+
+/** ボス種別 → 攻撃描画。新時代のボスは 1 行登録するだけ（未登録は汎用エネルギー波） */
+export const ATTACK_DRAWERS: Record<string, AttackDrawer> = {
+  student: (a) => drawBook(a.ctx, a.v, a.g, a.sx, a.y, a.k, a.e, a.time),
+  baron: (a) => drawStomp(a.ctx, a.v, a.g, a.e, a.time),
+  duchess: (a) => drawWindBlades(a.ctx, a.sx, a.sy, a.y, a.k, a.e, a.time),
+  prince: (a) => drawSlashWaves(a.ctx, a.v, a.sx, a.sy, a.y, a.k, a.e, a.time),
+  king: (a) => drawThunder(a.ctx, a.v, a.g, a.sx, a.y, a.k, a.e, a.time),
+};
+
+/** 未登録種別のフォールバック：白金色のエネルギー波が迫る */
+function drawGenericWave({ ctx, sx, y, k, e, time }: AttackArgs): void {
+  const R = 46 * k;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const gr = ctx.createRadialGradient(sx, y, R * 0.1, sx, y, R);
+  gr.addColorStop(0, 'rgba(255,255,255,0.9)');
+  gr.addColorStop(0.5, 'rgba(250,204,21,0.5)');
+  gr.addColorStop(1, 'rgba(250,204,21,0)');
+  ctx.fillStyle = gr;
+  ctx.beginPath();
+  ctx.ellipse(sx, y, R * (1 + 0.1 * Math.sin(time * 12)), R * 0.8 * (0.6 + e), 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
 
