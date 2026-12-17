@@ -397,6 +397,35 @@ ROWS.push(
   H('助動詞can', 'Can she ( ) the piano?', 'play', ['plays', 'playing']),
 );
 
+// ---- 追加分（第2弾・末尾追記） ----
+ROWS.push(
+  V('ペン', 'pen', ['map', 'bed']),
+  V('地図', 'map', ['pen', 'cap']),
+  V('父', 'father', ['mother', 'brother']),
+  V('母', 'mother', ['father', 'sister']),
+  V('姉妹', 'sister', ['mother', 'brother']),
+  V('時計', 'clock', ['desk', 'door']),
+  V('窓', 'window', ['door', 'wall']),
+  V('音楽', 'music', ['math', 'science']),
+  V('お金', 'money', ['monkey', 'honey']),
+  V('簡単な', 'easy', ['heavy', 'busy']),
+  V('走る', 'run', ['walk', 'jump']),
+  V('開ける', 'open', ['close', 'push']),
+  V('英語', 'English', ['England', 'French']),
+  V('11月', 'November', ['September', 'December'], true),
+  V('土曜日', 'Saturday', ['Sunday', 'Thursday'], true),
+  V('1月', 'January', ['June', 'July'], true),
+  N('疑問詞', '( ) are you? I\'m fine.', 'How', ['Who', 'What']),
+  N('be動詞', 'I ( ) from Osaka.', 'am', ['is', 'are']),
+  N('一般動詞', 'We ( ) English at school.', 'study', ['studies', 'studying']),
+  N('代名詞', 'Mika is tall. ( ) is 12.', 'She', ['Her', 'He']),
+  H('3単現', 'Our teacher ( ) us math.', 'teaches', ['teach', 'teaching']),
+  H('現在進行形', 'Look! It is ( ).', 'snowing', ['snows', 'snow']),
+  H('複数形', 'These are ( ). (box)', 'boxes', ['boxs', 'box']),
+  H('助動詞can', 'Can I ( ) your pen?', 'use', ['uses', 'using']),
+  H('命令文', '( ) your homework.', 'Do', ['Does', 'Doing']),
+);
+
 export const JR1_ENGLISH: Question[] = ROWS.map(([difficulty, topic, prompt, correct, distractors], i) => ({
   id: `j1-eng-${String(i + 1).padStart(3, '0')}`,
   subject: '英語',

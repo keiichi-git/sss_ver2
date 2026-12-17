@@ -480,6 +480,34 @@ ROWS.push(
   ].filter(fits),
 );
 
+// ---- 追記分（Step 4.5：高校英語 24 問追加・std/mid/top 各 8） ----
+ROWS.push(
+  ['std', '文法', 'I have ( ) egg.', 'an', ['a', 'many', 'two']],
+  ['std', '語形変化', 'tooth の複数形は？', 'teeth', ['tooths', 'teeths', 'toothes']],
+  ['std', '文法', 'She ( ) a cat.', 'has', ['have', 'having', 'haves']],
+  ['std', '文法', 'Ken and I ( ) friends.', 'are', ['is', 'am', 'be']],
+  ['std', '英単語', '「月曜日」を英語で！', 'Monday', ['Sunday', 'Tuesday', 'Friday']],
+  ['std', '熟語', 'come in の意味は？', '入る', ['出る', '座る', '帰る']],
+  ['std', '文法', 'Look ( ) the sky!', 'at', ['for', 'on', 'of']],
+  ['std', '英単語', 'big の反対の語は？', 'small', ['tall', 'long', 'high']],
+  ['mid', '文法', 'This book ( ) by Soseki.', 'was written', ['wrote', 'is writing', 'writes']],
+  ['mid', '語形変化', 'tall の最上級は？', 'tallest', ['most tall', 'tallist', 'more tall']],
+  ['mid', '文法', 'She is ( ) than Ken.', 'taller', ['tallest', 'tall', 'more tall']],
+  ['mid', '文法', 'I enjoy ( ) music.', 'listening to', ['to listen to', 'listen to', 'listened to']],
+  ['mid', '熟語', 'be going to の意味は？', '~するつもりだ', ['~し終えた', '~しなければ', '~してもよい']],
+  ['mid', '文法', 'I have ( ) my key.', 'lost', ['lose', 'losing', 'loses']],
+  ['mid', '語形変化', 'knife の複数形は？', 'knives', ['knifes', 'knifs', 'knivs']],
+  ['mid', '熟語', 'look like の意味は？', '~に似ている', ['~を探す', '~を見送る', '~が好きだ']],
+  ['top', '文法', 'The boy ( ) bag is red.', 'whose', ['who', 'whom', 'which']],
+  ['top', '文法', 'I ( ) TV when he came.', 'was watching', ['watched', 'have watched', 'watch']],
+  ['top', '文法', 'The cup was ( ) by Ken.', 'broken', ['broke', 'break', 'breaking']],
+  ['top', '文法', 'I wish I ( ) more time.', 'had', ['have', 'has', 'will have']],
+  ['top', '文法', 'He is one of my ( ).', 'friends', ['friend', 'friendly', 'friendship']],
+  ['top', '熟語', 'neither A nor B の意味は？', 'AもBも~ない', ['AかBのどちらか', 'AもBも~だ', 'AだけでなくB']],
+  ['top', '文法', 'I have never ( ) sushi.', 'eaten', ['ate', 'eat', 'eating']],
+  ['top', '文法', '( ) of the two is taller?', 'Which', ['What', 'Who', 'Whose']],
+);
+
 const build = (rows: Row[]): Question[] =>
   rows.map(([tier, topic, prompt, correct, distractors], i) => ({
     id: `xh-eng-${String(i + 1).padStart(3, '0')}`,
