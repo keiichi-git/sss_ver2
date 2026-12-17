@@ -1,0 +1,218 @@
+// 「📜 ぼうけんのきろく」モーダル（せんせき／ボス図鑑タブ。3.2 で 🎁 ごほうび タブを TABS に足せる）。
+import { getActiveSlot, markBossDexSeen, markBossLoreSeen } from '../core/save';
+import { bestSubjects, isBossLoreUnlocked } from '../core/progression';
+import { WORLDS } from '../data/worlds';
+import { bossIconDataUrl } from '../render/bossIcon';
+import { formatBossLine } from '../core/lines';
+import { getPlayerName } from '../core/save';
+import type { BossDef, SaveData, SaveSlot, WorldDef } from '../core/types';
+
+export interface RecordsModalOptions {
+  getSave: () => SaveData;
+  onSaveChange: (save: SaveData) => void;
+  /** 開閉・閲覧で NEW 状態が変わったとき */
+  onChange: () => void;
+}
+
+interface TabDef {
+  id: string;
+  label: string;
+  render: (body: HTMLElement, ctx: TabCtx) => void;
+}
+interface TabCtx {
+  slot: SaveSlot;
+  save: SaveData;
+  opts: RecordsModalOptions;
+  rerender: () => void;
+}
+
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+};
+
+function statsTab(body: HTMLElement, { slot }: TabCtx): void {
+  const s = slot.stats;
+  const hi = el('div', 'rec-highlights');
+  for (const [icon, label, val] of [
+    ['🏆', 'しょうり', s.wins],
+    ['👥', 'さいだい仲間', s.maxCrowd],
+    ['🔥', 'さいだいコンボ', s.maxCombo],
+    ['🎺', '革命フィーバー', s.feverCount],
+  ] as const) {
+    const c = el('div', 'rec-card');
+    c.append(el('div', 'rec-card-icon', icon), el('div', 'rec-card-val', String(val)), el('div', 'rec-card-label', label));
+    hi.appendChild(c);
+  }
+  body.appendChild(hi);
+  const list = el('div', 'rec-list');
+  for (const [label, val] of [
+    ['ぼうけんの かいすう', s.plays],
+    ['せいかいした かず', s.totalCorrect],
+    ['⚡会心の論破', s.criticalWins],
+    ['🔥リベンジ せいこう', s.revengeWins],
+    ['⚡弱点つき かえりうち', s.weaknessWins],
+  ] as const) {
+    const r = el('div', 'rec-row');
+    r.append(el('span', '', label), el('b', '', `${val}`));
+    list.appendChild(r);
+  }
+  body.appendChild(list);
+  const best = bestSubjects(s);
+  if (best.length > 0) {
+    const b = el('div', 'rec-best');
+    for (const name of best) b.appendChild(el('span', 'rec-best-badge', `🔥 とくい：${name}`));
+    body.appendChild(b);
+  }
+  if (s.plays === 0) body.appendChild(el('p', 'rec-empty', 'まだ ぼうけんの きろくは ないよ。さいしょの ボスに ちょうせんしよう！'));
+}
+
+function worldHeading(w: WorldDef): string {
+  return `${w.name}：${w.subtitle}`;
+}
+
+function dexTab(body: HTMLElement, ctx: TabCtx, openBossId: { v: string | null }): void {
+  const { slot } = ctx;
+  for (const w of WORLDS) {
+    body.appendChild(el('div', 'modal-label', worldHeading(w)));
+    const grid = el('div', 'dex-grid');
+    for (const st of w.stages) {
+      const boss = st.boss;
+      const entry = slot.bossDex[boss.id];
+      const known = (entry?.defeats ?? 0) >= 1;
+      const card = el('button', 'dex-card' + (known ? '' : ' unknown'));
+      card.type = 'button';
+      const img = el('img', 'dex-face');
+      img.alt = '';
+      img.width = 56;
+      img.height = 56;
+      img.src = bossIconDataUrl(boss.visualKind, 64);
+      card.appendChild(img);
+      const info = el('div', 'dex-info');
+      if (known && entry) {
+        info.append(el('div', 'dex-name', boss.name), el('div', 'dex-title', boss.title), el('div', 'dex-meta', `たおした回数 ${entry.defeats}`));
+        if (entry.bestRank) card.appendChild(el('span', `dex-rank rank-${entry.bestRank}`, entry.bestRank));
+        if (isBossLoreUnlocked(entry) && entry.seenLore !== true) card.appendChild(el('span', 'new-badge', 'NEW'));
+        card.addEventListener('click', () => {
+          openBossId.v = boss.id;
+          ctx.rerender();
+        });
+      } else {
+        info.append(el('div', 'dex-name', '？？？'), el('div', 'dex-title', `ステージ ${st.index} で 待ち構える…`));
+        card.setAttribute('aria-disabled', 'true');
+      }
+      card.appendChild(info);
+      grid.appendChild(card);
+    }
+    body.appendChild(grid);
+  }
+}
+
+function detailView(body: HTMLElement, ctx: TabCtx, boss: BossDef, close: () => void): void {
+  const entry = ctx.slot.bossDex[boss.id];
+  const name = getPlayerName(ctx.save);
+  const back = el('button', 'btn btn-secondary dex-back', '← ずかんへ');
+  back.type = 'button';
+  back.addEventListener('click', close);
+  body.appendChild(back);
+  const head = el('div', 'dex-detail-head');
+  const img = el('img', 'dex-face big');
+  img.alt = '';
+  img.width = 88;
+  img.height = 88;
+  img.src = bossIconDataUrl(boss.visualKind, 96);
+  const t = el('div', 'dex-info');
+  t.append(el('div', 'dex-name', boss.name), el('div', 'dex-title', boss.title), el('div', 'dex-meta', `たおした回数 ${entry?.defeats ?? 0}　さいこう ${entry?.bestRank ?? '−'}`));
+  head.append(img, t);
+  body.appendChild(head);
+  for (const [label, text] of [
+    ['とうじょう', boss.introLine],
+    ['やられたとき', boss.winLine],
+    ['かったとき', boss.loseLine],
+    ['ひっさつわざ', boss.ultimateName],
+  ] as const) {
+    const r = el('div', 'dex-line');
+    r.append(el('small', '', label), el('div', '', `「${formatBossLine(text, name)}」`));
+    body.appendChild(r);
+  }
+  const unlocked = isBossLoreUnlocked(entry);
+  const lore = el('div', 'dex-lore' + (unlocked ? ' open' : ''));
+  if (unlocked) {
+    lore.append(el('small', '', '✨ ひみつの うらばなし'), el('div', '', boss.secretLore));
+  } else lore.appendChild(el('div', '', '🔒 3回たおす か ランクSで ヒミツがひらめく！'));
+  body.appendChild(lore);
+}
+
+export function createRecordsModal(opts: RecordsModalOptions): { open(): void; close(): void } {
+  const modal = document.getElementById('records-modal') as HTMLElement;
+  const tabBar = document.getElementById('records-tabs') as HTMLElement;
+  const body = document.getElementById('records-body') as HTMLElement;
+  const openBoss = { v: null as string | null };
+  let tab = 'stats';
+  const TABS: TabDef[] = [
+    { id: 'stats', label: '📊 せんせき', render: (b, c) => statsTab(b, c) },
+    { id: 'dex', label: '📖 ボス図鑑', render: (b, c) => renderDex(b, c) },
+  ];
+
+  const change = (s: SaveData): void => {
+    opts.onSaveChange(s);
+    opts.onChange();
+  };
+
+  function renderDex(b: HTMLElement, ctx: TabCtx): void {
+    const boss = openBoss.v ? WORLDS.flatMap((w) => w.stages).find((s) => s.boss.id === openBoss.v)?.boss : undefined;
+    if (boss) {
+      detailView(b, ctx, boss, () => {
+        openBoss.v = null;
+        render();
+      });
+      if (isBossLoreUnlocked(ctx.slot.bossDex[boss.id]) && ctx.slot.bossDex[boss.id]?.seenLore !== true) {
+        change(markBossLoreSeen(ctx.save, boss.id)); // 次回描画から NEW は消える（この表示はそのまま）
+      }
+    } else dexTab(b, ctx, openBoss);
+  }
+
+  function render(): void {
+    const save = opts.getSave();
+    tabBar.textContent = '';
+    for (const t of TABS) {
+      const b = el('button', 'tab-btn' + (t.id === tab ? ' selected' : ''), t.label);
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(t.id === tab));
+      b.addEventListener('click', () => {
+        tab = t.id;
+        openBoss.v = null;
+        render();
+      });
+      tabBar.appendChild(b);
+    }
+    body.textContent = '';
+    const def = TABS.find((t) => t.id === tab) ?? TABS[0];
+    def.render(body, { slot: getActiveSlot(save), save, opts, rerender: render });
+    if (tab === 'dex' && !openBoss.v) {
+      const seen = markBossDexSeen(save);
+      if (seen !== save) change(seen);
+    }
+  }
+
+  const close = (): void => {
+    modal.classList.add('hidden');
+    opts.onChange();
+  };
+  modal.addEventListener('pointerdown', (e) => e.stopPropagation());
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) close();
+  });
+  (document.getElementById('records-x') as HTMLButtonElement).addEventListener('click', close);
+  return {
+    open() {
+      openBoss.v = null;
+      render();
+      modal.classList.remove('hidden');
+    },
+    close,
+  };
+}

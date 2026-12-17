@@ -4,6 +4,7 @@ import { MAX_REVENGE_PER_COURSE } from './types';
 import { COURSE_IDS, migrateCourseId } from './grades';
 import { updateRevengePool } from './revenge';
 import { applyPlayToStats, emptyStats } from './stats';
+import { markBossesSeen, markLoreSeen } from './progression';
 import { ALL_STAGES } from '../data/worlds';
 
 /** v1 マイグレーション時・初期選択の既定ステージ（中世 Stage 1） */
@@ -335,6 +336,16 @@ export function applyPlayStats(
     const r = applyPlayToStats(slot.stats, slot.bossDex, result, extras);
     return { ...slot, stats: r.stats, bossDex: r.bossDex };
   });
+}
+
+/** 図鑑を開いた：撃破済みボスを確認済みに（NEW バッジ消し） */
+export function markBossDexSeen(save: SaveData): SaveData {
+  return withActive(save, markBossesSeen);
+}
+
+/** 裏話を読んだ */
+export function markBossLoreSeen(save: SaveData, bossId: string): SaveData {
+  return withActive(save, (slot) => markLoreSeen(slot, bossId));
 }
 
 /** そのコースの latest を previous に繰り下げ、result を latest にした新しい SaveData */

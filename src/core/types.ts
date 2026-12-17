@@ -64,6 +64,7 @@ export type BossWinType = 'flee' | 'reform';
 export interface BossDef {
   id: string;
   name: string; // 例: 'エリート学生'
+  secretLore: string; // 秘密の裏話（ボス図鑑。3 回撃破か S ランクで解放。全年齢向けのクスッと笑える話）
   title: string; // 肩書き 例: '王立学院の優等生'
   stageName: string; // 例: '学院通り'
   visualKind: BossVisualKind; // Canvas 描画の描き分け用

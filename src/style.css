@@ -263,3 +263,56 @@ img { -webkit-user-drag: none; user-drag: none; }
 .mute-btn { flex: none; width: 40px; height: 40px; border-radius: 50%; font-size: 20px; line-height: 1; display: grid; place-items: center; color: var(--brown); background: rgba(255,251,235,.92); border: 2px solid var(--brown); box-shadow: 0 3px 0 #B45309; padding: 0; pointer-events: auto; }
 .mute-btn.off { background: #E2E8F0; box-shadow: 0 3px 0 #64748B; border-color: #475569; }
 .hud-mute { position: absolute; right: 10px; top: calc(max(8px, env(safe-area-inset-top)) + 31px); width: 30px; height: 30px; font-size: 15px; z-index: 3; box-shadow: 0 2px 0 #B45309; }
+
+/* ===== ステップ 3.1：きろく・あそびかた・ステージ解放 ===== */
+.title-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin: auto auto 0; }
+.title-row .player-chip { margin: 0; max-width: 170px; }
+.records-chip { position: relative; font-weight: 900; font-size: 15px; color: var(--brown); background: rgba(255,251,235,.95); border: 2px solid var(--brown); border-radius: 999px; padding: 6px 16px; min-height: 40px; box-shadow: 0 3px 0 #B45309; white-space: nowrap; }
+.new-badge { position: absolute; right: -6px; top: -8px; background: #EF4444; color: #fff; font-size: 10px; font-weight: 900; line-height: 1; padding: 3px 5px; border-radius: 8px; border: 2px solid #fff; }
+.new-badge.hidden { display: none; }
+.stage-node.locked { filter: grayscale(1) brightness(.45); box-shadow: 0 3px 0 #44403C; opacity: .9; }
+.stage-node .lock { position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; filter: none; }
+.stage-node.locked .num { filter: none; }
+.stage-node .crown-s { font-size: 17px; font-weight: 900; color: #FDE047; text-shadow: 0 0 6px #F59E0B, 0 1px 0 #92400E; animation: crown-glow 1.4s ease-in-out infinite; }
+@keyframes crown-glow { 0%,100% { filter: drop-shadow(0 0 2px #FDE047); } 50% { filter: drop-shadow(0 0 8px #F59E0B); } }
+.round-btn { flex: none; width: 40px; height: 40px; border-radius: 50%; font-size: 20px; line-height: 1; display: grid; place-items: center; color: var(--brown); background: rgba(255,251,235,.92); border: 2px solid var(--brown); box-shadow: 0 3px 0 #B45309; padding: 0; pointer-events: auto; }
+.tab-bar { display: flex; gap: 6px; }
+.tab-btn { flex: 1; min-height: 42px; font-weight: 900; font-size: 15px; color: #78350F; background: #fff7ed; border: 2px solid #D6A560; border-radius: 12px; }
+.tab-btn.selected { background: linear-gradient(180deg, var(--btn-a), var(--btn-b)); color: #fff; border-color: #9A3412; text-shadow: 0 1px 0 rgba(124,45,18,.6); }
+.records-body { display: flex; flex-direction: column; gap: 8px; }
+.rec-highlights { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rec-card { background: #fff7ed; border: 2px solid var(--gold); border-radius: 14px; padding: 8px 6px; text-align: center; }
+.rec-card-icon { font-size: 22px; }
+.rec-card-val { font-weight: 900; font-size: 28px; color: var(--brown); line-height: 1.1; }
+.rec-card-label { font-weight: 800; font-size: 12px; color: #B45309; }
+.rec-list { display: flex; flex-direction: column; gap: 2px; }
+.rec-row { display: flex; justify-content: space-between; font-weight: 800; font-size: 14px; color: #78350F; padding: 4px 6px; border-bottom: 1px dashed #D6A560; }
+.rec-best { display: flex; flex-wrap: wrap; gap: 6px; }
+.rec-best-badge { font-weight: 900; font-size: 13px; color: #9A3412; background: #FFEDD5; border: 2px solid #FB923C; border-radius: 999px; padding: 4px 10px; }
+.rec-empty { font-weight: 800; font-size: 13px; color: #B45309; text-align: center; margin: 4px 0; }
+.dex-grid { display: flex; flex-direction: column; gap: 6px; }
+.dex-card { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 10px; text-align: left; background: #fff7ed; border: 2px solid #D6A560; border-radius: 14px; color: #78350F; }
+.dex-card.unknown { background: rgba(255,247,237,.55); cursor: default; }
+.dex-card.unknown .dex-face { filter: brightness(0) opacity(.55); }
+.dex-face { width: 56px; height: 56px; flex: none; border-radius: 50%; border: 3px solid var(--brown); background: #fff7ed; object-fit: cover; }
+.dex-face.big { width: 88px; height: 88px; }
+.dex-info { min-width: 0; flex: 1; }
+.dex-name { font-weight: 900; font-size: 16px; color: var(--ink); }
+.dex-title { font-weight: 800; font-size: 12px; color: #B45309; }
+.dex-meta { font-weight: 800; font-size: 12px; }
+.dex-rank { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 18px; color: #fff; background: #64748B; border: 2px solid #fff; box-shadow: 0 2px 0 rgba(0,0,0,.3); }
+.dex-rank.rank-S { background: linear-gradient(180deg, #FDE047, #F59E0B); color: #7C2D12; }
+.dex-rank.rank-A { background: #EF4444; }
+.dex-rank.rank-B { background: #3B82F6; }
+.dex-card .new-badge { right: 6px; top: -8px; }
+.dex-detail-head { display: flex; align-items: center; gap: 10px; }
+.dex-back { flex: none; min-height: 40px; font-size: 14px; padding: 6px 10px; align-self: flex-start; }
+.dex-line { background: rgba(124,58,237,.08); border-left: 5px solid var(--royal); border-radius: 6px; padding: 5px 10px; font-weight: 800; font-size: 14px; color: #581C87; line-height: 1.4; }
+.dex-line small { display: block; font-size: 11px; color: #7C3AED; }
+.dex-lore { border: 2px dashed #A8A29E; border-radius: 12px; padding: 8px 10px; font-weight: 800; font-size: 14px; color: #57534E; text-align: center; }
+.dex-lore.open { border: 3px solid #F59E0B; background: linear-gradient(180deg, #FEF3C7, #FDE68A); color: #78350F; text-align: left; box-shadow: 0 0 10px rgba(245,158,11,.5); line-height: 1.5; }
+.dex-lore small { display: block; font-size: 12px; color: #B45309; font-weight: 900; }
+.howto-cards { display: flex; flex-direction: column; gap: 8px; }
+.howto-card { background: #fff7ed; border: 2px solid var(--gold); border-radius: 14px; padding: 8px 12px; }
+.howto-title { font-weight: 900; font-size: 17px; color: var(--brown); margin-bottom: 2px; }
+.howto-card p { font-weight: 800; font-size: 14px; line-height: 1.5; color: #78350F; margin: 2px 0; }

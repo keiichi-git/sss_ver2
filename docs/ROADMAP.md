@@ -109,7 +109,7 @@ Claude Code チームは、将来の拡張で手戻りが起きないよう本�
 - [x] **ステップ 3.0**：Phase 3 共通土台整備（[step03.0-phase3-foundation.md](tasks/step03.0-phase3-foundation.md)）
   - セーブデータ `schemaVersion: 6` への安全移行（累計戦績・ボス図鑑記録・エンドレス最高連覇・装備スキン＆称号枠）
   - マルチワールド動的アセット＆攻撃エフェクト切替土台、およびリーダー着せ替えスキン差し替えフックの整備
-- [ ] **ステップ 3.1**：冒険の記録 ＆ ボス撃破図鑑 ＆ ステージ順次解放（[step03.1-records-and-boss-dex.md](tasks/step03.1-records-and-boss-dex.md)）
+- [x] **ステップ 3.1**：冒険の記録 ＆ ボス撃破図鑑 ＆ ステージ順次解放（[step03.1-records-and-boss-dex.md](tasks/step03.1-records-and-boss-dex.md)）
   - タイトル画面に `[ 📜 きろく ]` ボタンを追加し、タブ切替モーダルで「冒険の記録（累計戦績）」と「ボス図鑑（3 回撃破または S ランクで秘密の裏話解放）」を実装
   - ステージ選択を「クリア済み＋次の 1 ステージのみ選択可（未到達は 🔒 ロック、プレイヤー枠共通で学年横断引き継ぎ）」へ改修＋ S ランク特別王冠
 - [ ] **ステップ 3.2**：ごほうびコレクション（中世リーダー着せ替え 6 種＋称号バッジ）（[step03.2-rewards-skins-titles.md](tasks/step03.2-rewards-skins-titles.md)）

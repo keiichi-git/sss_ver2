@@ -29,6 +29,7 @@ export const MEDIEVAL: WorldDef = {
       name: '学院通り',
       boss: {
         id: 'elite-student',
+        secretLore: 'じつは テストの前日は いつも おなかがいたくなるらしい。本を かかえているのは 少しさみしいから。',
         name: 'エリート学生',
         title: '王立学院の優等生',
         stageName: '学院通り',
@@ -61,6 +62,7 @@ export const MEDIEVAL: WorldDef = {
       name: '関所街道',
       boss: {
         id: 'local-lord',
+        secretLore: '金貨を かぞえるのが すきすぎて、夜中に 1まい たりないと 朝まで ねむれない。',
         name: '地方領主',
         title: '強欲な男爵',
         stageName: '関所街道',
@@ -93,6 +95,7 @@ export const MEDIEVAL: WorldDef = {
       name: '貴族街',
       boss: {
         id: 'noble',
+        secretLore: 'じまんの クルクル巻き髪は、雨の日に ぺちゃんこになるのが 最大のひみつ。',
         name: '貴族',
         title: 'お高くとまった公爵',
         stageName: '貴族街',
@@ -125,6 +128,7 @@ export const MEDIEVAL: WorldDef = {
       name: '王城門前',
       boss: {
         id: 'prince',
+        secretLore: '剣のけいこより、じつは お城の ネコと あそんでいる時間のほうが ながい。',
         name: '王族',
         title: '傲慢な王子',
         stageName: '王城門前',
@@ -157,6 +161,7 @@ export const MEDIEVAL: WorldDef = {
       name: '王座の間',
       boss: {
         id: 'king',
+        secretLore: '黄金の王冠が 重すぎて、じつは ひどい肩こりに なやんでいる。民衆の知恵に ほっとしたらしい。',
         name: '国王',
         title: '圧政のインテリ大王',
         stageName: '王座の間',

@@ -271,3 +271,10 @@
 - **累計戦績**（`src/core/stats.ts` `applyPlayToStats` / `save.ts` `applyPlayStats`）：1 プレイ終了時に呼び、戦績と図鑑を更新。`maxCrowd` は残存人数、図鑑は勝利時のみ defeats+1・最高ランク（S>A>B>C）・最大残存人数を更新（敗北では増えない）。プレイ中カウンター `GameState.counters`（feverCount／weaknessWins＝⚡弱点突きゲート正解／criticalWins）を core が数え、リベンジ成功は records から集計。
 - **描画土台**：`BossVisualKind` は文字列拡張可。ボス素材は規約 `boss-<kind>` / `boss-<kind>-atk`。`preloadAssets(WorldDef|dir, timeout, extraFiles)`、`getLeaderImage(world, skinFile?)`（未読込→`leader-hero`→Canvas）、`preloadLeaderSkin`。ボス攻撃は `ATTACK_DRAWERS` レジストリ（未登録は汎用エネルギー波）。ボス顔アイコンも未登録種別は既定の切り出し・背景色で代用。
 - **上スワイプ突撃**：道中ギミック（衛兵・木柵・大樽・村人・盾）に接触すると、判定・ボーナス処理の直後にダッシュロックを解除。突撃ボタン／キー長押しは押している間継続。
+
+## ステップ 3.1 追加仕様（冒険の記録・ボス図鑑・ステージ順次解放）
+- **順次解放**（`src/core/progression.ts`）：クリア判定は全学年横断（`allClearedStageIds`＝`clearedStages` の和集合＋`bossDex` で撃破済みのボスのステージ）。Stage 1 は常に解放、Stage n は n-1 クリアで解放（`isStageUnlocked`）。初期選択は `nextChallengeStage`（解放済みの最初の未クリア。全クリアなら最終）。
+- タイトルのステージ地図：未解放＝`disabled`・グレー＋🔒／次の挑戦先＝バウンド／クリア＝👑（図鑑の最高ランクが S なら 👑S の光る王冠）。
+- **ボスの裏話**：`BossDef.secretLore`。`isBossLoreUnlocked`＝撃破 3 回以上 または 最高ランク S。
+- **NEW 判定**：撃破済みボスで `rewards.seenUnlocks` に `boss:<id>` が無い、または裏話が解放済みで `seenLore` が未読 → 「📜 きろく」に NEW。図鑑タブを開くと撃破ボスが確認済み、詳細で裏話を読むと `seenLore`。
+- **UI**：タイトルの `[👤 名前] [📜 きろく]` 横並び、下段 `[⚙ せってい] [❓] [🔊]`。`src/ui/recordsModal.ts`（📊 せんせき＝4 ハイライト＋一覧＋「🔥 とくい」（5 問以上・正答率上位 2 分野）／📖 ボス図鑑＝未撃破は ？？？＋ヒント、撃破済みはカードと詳細）。`TABS` 配列にタブを足せば 3.2 の 🎁 を追加可能。`src/ui/howToModal.ts` の `HOWTO_CARDS` に追記すれば 4 枚目以降を追加可能。

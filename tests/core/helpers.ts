@@ -74,6 +74,7 @@ export function makeStage(prideHp = 200, id = 'test-1'): StageDef {
       id: 'test-boss',
       name: 'テストボス役',
       title: '肩書き',
+      secretLore: 'ひみつ',
       stageName: 'テスト街道',
       visualKind: 'student',
       taunts: ['a', 'b', 'c', 'd', 'e', 'f'],

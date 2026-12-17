@@ -33,7 +33,7 @@ Claude Code に次のように伝えるだけで、順番に実装を進めら�
 
 ### Phase 3（やり込み・エンドレス・新時代拡張）
 - [x] **ステップ 3.0**：[step03.0-phase3-foundation.md](step03.0-phase3-foundation.md) — Phase 3 共通土台整備（累計戦績スキーマ v6 ＋ マルチワールド＆スキン動的アセット土台）
-- [ ] **ステップ 3.1**：[step03.1-records-and-boss-dex.md](step03.1-records-and-boss-dex.md) — 冒険の記録 ＆ ボス撃破図鑑（秘密の裏話）＆ ステージ順次解放
+- [x] **ステップ 3.1**：[step03.1-records-and-boss-dex.md](step03.1-records-and-boss-dex.md) — 冒険の記録 ＆ ボス撃破図鑑（秘密の裏話）＆ ステージ順次解放
 - [ ] **ステップ 3.2**：[step03.2-rewards-skins-titles.md](step03.2-rewards-skins-titles.md) — ごほうびコレクション（中世中性リーダー着せ替え 6 種 ＋ 称号バッジ）
 - [ ] **ステップ 3.3**：[step03.3-endless-mode.md](step03.3-endless-mode.md) — エンドレスモード（道中 5 問＋ボス 1 体・任意凱旋＆精鋭引き継ぎ・連覇記録）
 - [ ] **ステップ 3.3.5**：[step03.3.5-debuffs-items-combo.md](step03.3.5-debuffs-items-combo.md) — バトル大進化（時代大将デバフ・ストックアイテム 10 種・相関合体＆改心援護）
