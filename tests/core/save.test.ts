@@ -353,12 +353,14 @@ describe('スロット操作', () => {
     deleteSlot(base, 0);
     expect(base).toEqual(snap);
   });
-  it('slotCrownCount：全コースのクリア数合計', () => {
+  it('slotCrownCount：学年をまたいでも同一ステージは重複せずユニーク数を返す', () => {
     let s = emptySave();
     expect(slotCrownCount(slotOf(s, 0))).toBe(0);
     s = markStageCleared(s, 'e4', 'medieval-1');
     s = markStageCleared(s, 'e4', 'medieval-2');
-    s = markStageCleared(s, 'j3', 'medieval-1');
+    s = markStageCleared(s, 'j3', 'medieval-1'); // 別学年で同一ステージをクリアしても増えない
+    expect(slotCrownCount(slotOf(s, 0))).toBe(2);
+    s = markStageCleared(s, 'j3', 'medieval-3');
     expect(slotCrownCount(slotOf(s, 0))).toBe(3);
   });
 });

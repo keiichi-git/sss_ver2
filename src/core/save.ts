@@ -218,9 +218,13 @@ export function deleteSlot(save: SaveData, index: number): SaveData {
   return fromSlots(slots, save.activeSlot);
 }
 
-/** その枠のクリア王冠数（全コース合計） */
+/** その枠のクリア王冠数（全学年を通してクリアしたステージ ID の重複なし数） */
 export function slotCrownCount(slot: SaveSlot): number {
-  return COURSE_IDS.reduce((n, c) => n + (slot.clearedStages[c]?.length ?? 0), 0);
+  const unique = new Set<string>();
+  for (const c of COURSE_IDS) {
+    for (const id of slot.clearedStages[c] ?? []) unique.add(id);
+  }
+  return unique.size;
 }
 
 /** そのコースの latest を previous に繰り下げ、result を latest にした新しい SaveData */
