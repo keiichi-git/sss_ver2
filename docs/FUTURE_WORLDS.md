@@ -111,7 +111,7 @@
     - `prehistoric-hunter` ⇄ `prehistoric-tamer`（ジャングル狩猟＆恐竜タッグ）
     - `prehistoric-shaman` ⇄ `prehistoric-tyranno`（聖なる炎の部族タッグ）
     - `prehistoric-mammoth` ⇄ `prehistoric-tyranno`（氷河と火山の二大豪傑）
-- **アセット進捗（`public/assets/prehistoric/`）**：3 / 28 枚マージ済み（ボス通常 3 完了／残り 25 枚）
+- **アセット進捗（`public/assets/prehistoric/`）**：28 / 28 枚完備（GCP Vertex AI 2×2 グリッド生成スクリプトで全アセット生成済み）
 
 ---
 

@@ -1,0 +1,93 @@
+{
+  "world": "prehistoric",
+  "output_dir": "public/assets/prehistoric",
+  "batches": {
+    "batch1_boss_atk_guard": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/prehistoric/boss-tamer.webp",
+        "public/assets/prehistoric/boss-mammoth.webp",
+        "public/assets/prehistoric/boss-tyranno.webp",
+        "public/assets/prehistoric/boss-hunter-atk.webp"
+      ],
+      "prompt": "Use Reference 4 (the attacking caveman with glowing smash motion lines) as the style guide for dynamic attack poses and action effects.\n- TOP-LEFT quadrant: Attack pose of Reference 1 (the female dinosaur tamer with green fern crown, braids, dinosaur-head staff, and cute baby green triceratops). She leaps forward swinging her dinosaur staff with glowing green wind energy while her baby triceratops charges forward fiercely beside her! Keep her exact outfit, face, hair, and baby triceratops design.\n- TOP-RIGHT quadrant: Attack pose of Reference 2 (the mammoth chieftain with white fur mammoth hood, curved tusks, brown beard, and spiked bone club). He leaps and slams his huge spiked bone club downward with glowing icy-blue and white shockwave smash effects! Keep his exact outfit, beard, and mammoth hood.\n- BOTTOM-LEFT quadrant: Attack pose of Reference 3 (the tyrannosaurus chief with red beard, T-rex skull crown, fiery cape, and lava spear). He roars fiercely and thrusts his blazing volcanic spear forward with fiery orange-red flame burst effects! Keep his exact armor, skull crown, and spear.\n- BOTTOM-RIGHT quadrant: A cute front-facing chibi prehistoric Raptor Guard enemy soldier (standing upright, cute comic green velociraptor wearing a prehistoric bone helmet, leather loincloth, holding a stone-tipped spear and small wooden/bone shield, ready for battle, kid-friendly non-scary).",
+      "outputs": [
+        { "file": "boss-tamer-atk.webp", "size": [512, 512] },
+        { "file": "boss-mammoth-atk.webp", "size": [512, 512] },
+        { "file": "boss-tyranno-atk.webp", "size": [512, 512] },
+        { "file": "gimmick-guard.webp", "size": [320, 320] }
+      ]
+    },
+    "batch2_mobs": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/myth/mob-lv1.webp",
+        "public/assets/myth/mob-lv4.webp"
+      ],
+      "prompt": "Match the EXACT rear-view chibi running character style of References 1 and 2 (smooth round peach-colored bald head seen from behind, cute short legs mid-stride running forward away from viewer, expressive cape/outfit seen from the back), adapted to a PREHISTORIC DINOSAUR & STONE AGE theme across 4 upgrade levels:\n- TOP-LEFT quadrant (Lv1): Simple prehistoric villager mob seen from behind — smooth round bald head, simple tan/brown ragged fur tunic cape with rough stitching, leather boots, running forward.\n- TOP-RIGHT quadrant (Lv2): Upgraded prehistoric hunter mob seen from behind — smooth round bald head with a small bone hair-pin/headband on top, leopard-print orange-brown fur cape, leather boots, running forward.\n- BOTTOM-LEFT quadrant (Lv3): Strong prehistoric tribal warrior mob seen from behind — smooth round bald head with colorful tribal feather headband, brown fur shoulder pauldrons, crimson-and-ochre tribal patterned fur cape with bone trim, running forward.\n- BOTTOM-RIGHT quadrant (Lv4): Elite prehistoric dinosaur-king mob seen from behind — smooth round bald head wearing a golden-trimmed mini T-rex skull & bone crown, ornate bone-and-gold shoulder guards, dramatic fiery orange-red and dark-brown fur royal cape with flame and dinosaur claw motifs, running forward.",
+      "outputs": [
+        { "file": "mob-lv1.webp", "size": [256, 256] },
+        { "file": "mob-lv2.webp", "size": [256, 256] },
+        { "file": "mob-lv3.webp", "size": [256, 256] },
+        { "file": "mob-lv4.webp", "size": [256, 256] }
+      ]
+    },
+    "batch3_leaders": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/myth/leader-hero.webp",
+        "public/assets/prehistoric/boss-hunter.webp",
+        "public/assets/prehistoric/boss-shaman.webp",
+        "public/assets/prehistoric/boss-mammoth.webp"
+      ],
+      "prompt": "Match the EXACT rear-view chibi running leader composition of Reference 1 (seen from behind running forward away from viewer, right hand raised high holding a flowing banner flag on a pole, flowing cape, gender-neutral cute heroic proportions), adapted to 4 PREHISTORIC leader outfits:\n- TOP-LEFT quadrant: Prehistoric Hero Leader (rear view, gender-neutral) — spiky brown hair with a bone hair-tie, ragged warm fur shoulder pads, vibrant red tribal cape with bone-tooth hem, holding a wooden spear-banner with a red tribal sun/claw flag raised in the right hand.\n- TOP-RIGHT quadrant: Prehistoric Hunter Skin (rear view, gender-neutral, inspired by Reference 2) — wild brown hair tied up with a bone hairpin, leopard-print fur cape with fur trim, holding a stone-axe-tipped pole with an orange-brown leopard/bone emblem flag.\n- BOTTOM-LEFT quadrant: Prehistoric Feather Shaman Skin (rear view, gender-neutral, inspired by Reference 3) — colorful large tribal bird-feather headdress seen from behind, ornate warm teal-and-orange flame-patterned shaman cloak, holding a totem pole with a glowing sacred-fire banner flag.\n- BOTTOM-RIGHT quadrant: Prehistoric Mammoth Fur Hero Skin (rear view, gender-neutral, inspired by Reference 4) — fluffy white mammoth fur hood with curved ivory tusks on the sides seen from behind, cozy brown-and-white fur cape with blue bone belt, holding a tusk-tipped pole with an icy-blue mammoth emblem flag.",
+      "outputs": [
+        { "file": "leader-hero.webp", "size": [320, 320] },
+        { "file": "leader-skin-hunter.webp", "size": [320, 320] },
+        { "file": "leader-skin-shaman.webp", "size": [320, 320] },
+        { "file": "leader-skin-mammoth.webp", "size": [320, 320] }
+      ]
+    },
+    "batch4_riding_and_gates": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/myth/leader-skin-pegasus-knight.webp",
+        "public/assets/myth/gate-blue.webp",
+        "public/assets/prehistoric/boss-tyranno.webp"
+      ],
+      "prompt": "- TOP-LEFT quadrant: Match the EXACT rear-view riding knight composition of Reference 1, adapted to a Prehistoric Chibi T-Rex Rider Knight (rear view, gender-neutral). A cute chibi prehistoric knight wearing a small bone-trimmed helmet and flowing volcanic-red tribal cape riding on the back of a cute chubby green-and-orange baby Tyrannosaurus Rex running forward away from viewer, raising a wooden spear with a fiery dinosaur-emblem banner flag in the right hand.\n- TOP-RIGHT quadrant: Match the EXACT front-facing magical archway gate structure of Reference 2, adapted to a PREHISTORIC Stone & Dinosaur Bone Gate (BLUE variant). Massive rough-carved stone pillars, giant fossil dinosaur ribs and skull arch at the top, burning wooden torches on both sides, hanging BLUE tribal banners, and a bright glowing magical BLUE swirling energy portal filling the archway.\n- BOTTOM-LEFT quadrant: Same prehistoric stone & dinosaur bone archway gate design as top-right, ORANGE variant — hanging ORANGE tribal banners, burning torches, and a bright glowing magical ORANGE swirling energy portal filling the archway.\n- BOTTOM-RIGHT quadrant: Same prehistoric stone & dinosaur bone archway gate design, GOLD premium variant — adorned with golden tribal ornaments and amber crystals on the dinosaur skull arch, hanging GOLD banners, burning torches, and a dazzling radiant GOLDEN magical energy portal filling the archway.",
+      "outputs": [
+        { "file": "leader-skin-tyranno-knight.webp", "size": [320, 320] },
+        { "file": "gate-blue.webp", "size": [512, 512] },
+        { "file": "gate-orange.webp", "size": [512, 512] },
+        { "file": "gate-gold.webp", "size": [512, 512] }
+      ]
+    },
+    "batch5_gimmicks_and_icon": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/myth/gimmick-barricade.webp",
+        "public/assets/myth/gimmick-barrel.webp",
+        "public/assets/myth/gimmick-shield.webp",
+        "public/assets/myth/icon-wingbolt.webp"
+      ],
+      "prompt": "Match the exact object framing, isometric/front angle, and polished mobile game asset art style of References 1–4, adapted to a PREHISTORIC DINOSAUR & VOLCANO theme:\n- TOP-LEFT quadrant (matching Reference 1 angle): Prehistoric Spiked Bone Barricade — rugged wooden logs lashed together with thick rope and sharp white dinosaur tusks/bones sticking out menacingly as a roadblock.\n- TOP-RIGHT quadrant (matching Reference 2): Rolling Volcanic Boulder — a large round rough dark-gray volcanic rock with glowing bright orange-red magma cracks and subtle motion-spin lines showing it rolling forward.\n- BOTTOM-LEFT quadrant (matching Reference 3): Ammonite Shield — a sturdy round prehistoric shield shaped like a gleaming golden-brown fossilized ammonite spiral shell framed with tribal bone and turquoise stone accents.\n- BOTTOM-RIGHT quadrant (matching Reference 4): Tribal Drum Dash Icon — a bold vibrant game UI icon of a round prehistoric wooden & animal-hide tribal war drum with two bone drumsticks striking it, surrounded by dynamic orange-gold shockwave/soundwave burst lines.",
+      "outputs": [
+        { "file": "gimmick-barricade.webp", "size": [384, 384] },
+        { "file": "gimmick-barrel.webp", "size": [320, 320] },
+        { "file": "gimmick-shield.webp", "size": [256, 256] },
+        { "file": "icon-drum.webp", "size": [160, 160] }
+      ]
+    }
+  }
+}
