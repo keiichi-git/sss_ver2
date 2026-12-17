@@ -264,3 +264,10 @@
 - **端末設定** `AudioSettings = { muted, bgmEnabled, seEnabled }`（`src/core/audioSettings.ts`）。初期値は `{ muted:false, bgmEnabled:true, seEnabled:true }`。`parseAudioSettings(raw|null)` は null・破損 JSON・型違いの項目を既定値で補う。`isBgmAudible(s)=!muted&&bgmEnabled`、`isSeAudible(s)=!muted&&seEnabled`。`localStorage` キー `manashoo.audio` に保存（全セーブ枠共通）。
 - **ボス切迫度** `urgencyFor(remainingSec)`（`src/core/audioSettings.ts`）：残り 2.5 秒以下で `(2.5 - remaining)/2.5` を 0〜1 にクランプ（残り>2.5 や ask 以外は 0）。鼓動間隔 `heartbeatInterval(u)` は 0.62s→0.32s の線形、BGM BPM 加速 `+32*u`、`u>0.6` で +1 半音。
 - UI：タイトル右上とプレイ HUD 右上に 🔊/🔇 ミュート丸ボタン。設定モーダル最下部（リベンジの下）に「🎵 BGM」「🔔 効果音」トグル。最初の `pointerdown`/`keydown` で `unlock`、タブが裏に回ると BGM 停止・復帰で再開。AudioContext 不在・テスト環境では全 API が no-op。
+
+## ステップ 3.0 追加仕様（Phase 3 共通土台）
+- **セーブ v6**（`schemaVersion: 6`）：`SaveSlot` に `stats: PlayerStats`（plays/wins/totalCorrect/totalAsked/maxCrowd/maxCombo/feverCount/weaknessWins/revengeWins/criticalWins/endlessBestStreak/subjectStats）、`bossDex`（キー＝`BossDef.id`。defeats/bestRank/bestRemaining/seenLore?）、`rewards`（equippedSkin='default'/equippedTitle/seenUnlocks）、`items`/`equippedItem`/`activeDebuff`（3.3.5 用の受け皿）を追加。
+- **安全移行**：v1〜v5 は全データ維持のまま v6 へ。v6 未満では `clearedStages` のステージに対応するボスを `bossDex[bossId] = {defeats:1, bestRank:null, bestRemaining:0}` で初期化。v6 の壊れたフィールドは個別に既定値へ（スロットは捨てない）。
+- **累計戦績**（`src/core/stats.ts` `applyPlayToStats` / `save.ts` `applyPlayStats`）：1 プレイ終了時に呼び、戦績と図鑑を更新。`maxCrowd` は残存人数、図鑑は勝利時のみ defeats+1・最高ランク（S>A>B>C）・最大残存人数を更新（敗北では増えない）。プレイ中カウンター `GameState.counters`（feverCount／weaknessWins＝⚡弱点突きゲート正解／criticalWins）を core が数え、リベンジ成功は records から集計。
+- **描画土台**：`BossVisualKind` は文字列拡張可。ボス素材は規約 `boss-<kind>` / `boss-<kind>-atk`。`preloadAssets(WorldDef|dir, timeout, extraFiles)`、`getLeaderImage(world, skinFile?)`（未読込→`leader-hero`→Canvas）、`preloadLeaderSkin`。ボス攻撃は `ATTACK_DRAWERS` レジストリ（未登録は汎用エネルギー波）。ボス顔アイコンも未登録種別は既定の切り出し・背景色で代用。
+- **上スワイプ突撃**：道中ギミック（衛兵・木柵・大樽・村人・盾）に接触すると、判定・ボーナス処理の直後にダッシュロックを解除。突撃ボタン／キー長押しは押している間継続。

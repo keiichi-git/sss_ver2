@@ -1,5 +1,6 @@
 // ゲーム状態の遷移ルール（純粋 TS・非破壊）。仕様は docs/SPEC.md §8。
 import type {
+  PlayCounters,
   BossAnswerResult,
   CourseId,
   GamePhase,
@@ -81,6 +82,15 @@ export function bossSpeedMultiplier(remainingSec: number, limitSec: number = BOS
   return Math.round(m * 20) / 20;
 }
 
+function bumpCounters(cur: PlayCounters | undefined, add: Partial<PlayCounters>): PlayCounters {
+  const c = cur ?? { feverCount: 0, weaknessWins: 0, criticalWins: 0 };
+  return {
+    feverCount: c.feverCount + (add.feverCount ?? 0),
+    weaknessWins: c.weaknessWins + (add.weaknessWins ?? 0),
+    criticalWins: c.criticalWins + (add.criticalWins ?? 0),
+  };
+}
+
 export function createGame(
   course: CourseId,
   questions: GateQuestion[],
@@ -105,6 +115,7 @@ export function createGame(
     bossMaxHp: hp,
     rank: null,
     shieldActive: false,
+    counters: { feverCount: 0, weaknessWins: 0, criticalWins: 0 },
   };
 }
 
@@ -299,6 +310,10 @@ export function answerGate(state: GameState, side: Side, opts: { dashed?: boolea
       records: [...state.records, makeRecord(q, side)],
       rank,
       shieldActive,
+      counters: bumpCounters(state.counters, {
+        feverCount: !isFeverActive(state.combo) && isFeverActive(combo) ? 1 : 0,
+        weaknessWins: isCorrect && bonus ? 1 : 0,
+      }),
     },
     isCorrect,
     delta,
@@ -418,6 +433,7 @@ export function answerBossQuestion(state: GameState, side: Side | 'timeout', rem
       rank,
       records: [...state.records, makeRecord(q, timedOut ? (q.correctSide === 'left' ? 'right' : 'left') : side)],
       shieldActive,
+      counters: bumpCounters(state.counters, { criticalWins: critical ? 1 : 0 }),
     },
     isCorrect,
     damage,

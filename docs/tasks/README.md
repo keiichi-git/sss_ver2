@@ -32,7 +32,7 @@ Claude Code に次のように伝えるだけで、順番に実装を進めら�
 - [ ] **ステップ 2.6.4**：[step02.6.4-fun-questions.md](step02.6.4-fun-questions.md) — 問題データ大拡充④ お遊び（ネットミーム・雑学）健全ネタ拡充
 
 ### Phase 3（やり込み・エンドレス・新時代拡張）
-- [-] **ステップ 3.0**：[step03.0-phase3-foundation.md](step03.0-phase3-foundation.md) — Phase 3 共通土台整備（累計戦績スキーマ v6 ＋ マルチワールド＆スキン動的アセット土台）
+- [x] **ステップ 3.0**：[step03.0-phase3-foundation.md](step03.0-phase3-foundation.md) — Phase 3 共通土台整備（累計戦績スキーマ v6 ＋ マルチワールド＆スキン動的アセット土台）
 - [ ] **ステップ 3.1**：[step03.1-records-and-boss-dex.md](step03.1-records-and-boss-dex.md) — 冒険の記録 ＆ ボス撃破図鑑（秘密の裏話）＆ ステージ順次解放
 - [ ] **ステップ 3.2**：[step03.2-rewards-skins-titles.md](step03.2-rewards-skins-titles.md) — ごほうびコレクション（中世中性リーダー着せ替え 6 種 ＋ 称号バッジ）
 - [ ] **ステップ 3.3**：[step03.3-endless-mode.md](step03.3-endless-mode.md) — エンドレスモード（道中 5 問＋ボス 1 体・任意凱旋＆精鋭引き継ぎ・連覇記録）

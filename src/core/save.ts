@@ -1,8 +1,9 @@
 // 保存データの構造操作と検証（純粋 TS。localStorage は storage/ 側）。
-import type { CourseId, Difficulty, ExamMode, ExamTier, LastSelection, PlayResult, Question, RevengeEntry, SaveData, SaveSlot, GateRecord } from './types';
+import type { BossDexEntry, PlayCounters, PlayerRewards, PlayerStats, Rank, CourseId, Difficulty, ExamMode, ExamTier, LastSelection, PlayResult, Question, RevengeEntry, SaveData, SaveSlot, GateRecord } from './types';
 import { MAX_REVENGE_PER_COURSE } from './types';
 import { COURSE_IDS, migrateCourseId } from './grades';
 import { updateRevengePool } from './revenge';
+import { applyPlayToStats, emptyStats } from './stats';
 import { ALL_STAGES } from '../data/worlds';
 
 /** v1 マイグレーション時・初期選択の既定ステージ（中世 Stage 1） */
@@ -24,7 +25,19 @@ export function normalizeName(name: unknown): string {
 }
 
 export function emptySlot(name: string = DEFAULT_PLAYER_NAME): SaveSlot {
-  return { name: normalizeName(name), lastSelection: null, clearedStages: emptyCleared(), history: {}, revengePool: emptyRevenge() };
+  return {
+    name: normalizeName(name),
+    lastSelection: null,
+    clearedStages: emptyCleared(),
+    history: {},
+    revengePool: emptyRevenge(),
+    stats: emptyStats(),
+    bossDex: {},
+    rewards: { equippedSkin: 'default', equippedTitle: null, seenUnlocks: [] },
+    items: {},
+    equippedItem: null,
+    activeDebuff: null,
+  };
 }
 
 function fromSlots(slots: (SaveSlot | null)[], activeSlot: number): SaveData {
@@ -37,7 +50,7 @@ function fromSlots(slots: (SaveSlot | null)[], activeSlot: number): SaveData {
       active = 0;
     }
   }
-  return { schemaVersion: 5, activeSlot: active, slots: arr };
+  return { schemaVersion: 6, activeSlot: active, slots: arr };
 }
 
 export function emptySave(): SaveData {
@@ -116,7 +129,92 @@ function parseSlot(data: Record<string, unknown>, name: string, hasCleared: bool
       history[hc] = { latest: latest && withCourse(latest, hc), previous: previous && withCourse(previous, hc) };
     }
   }
-  return { name: normalizeName(name), lastSelection, clearedStages, history, revengePool: parseRevengePool(data.revengePool) };
+  return {
+    name: normalizeName(name),
+    lastSelection,
+    clearedStages,
+    history,
+    revengePool: parseRevengePool(data.revengePool),
+    stats: parseStats(data.stats),
+    bossDex: parseBossDex(data.bossDex, clearedStages),
+    rewards: parseRewards(data.rewards),
+    items: parseItems(data.items),
+    equippedItem: typeof data.equippedItem === 'string' ? data.equippedItem : null,
+    activeDebuff: parseDebuff(data.activeDebuff),
+  };
+}
+
+const nonNeg = (v: unknown, d = 0): number => (isNum(v) && v >= 0 ? Math.floor(v) : d);
+
+/** 累計戦績。壊れたフィールドだけ既定値へ（旧バージョンのデータは全部 0） */
+function parseStats(raw: unknown): PlayerStats {
+  const base = emptyStats();
+  if (!isObj(raw)) return base;
+  const subjectStats: PlayerStats['subjectStats'] = {};
+  if (isObj(raw.subjectStats)) {
+    for (const [k, v] of Object.entries(raw.subjectStats)) {
+      if (isObj(v) && isNum(v.asked) && isNum(v.correct) && v.asked >= 0 && v.correct >= 0) {
+        subjectStats[k] = { asked: Math.floor(v.asked), correct: Math.floor(v.correct) };
+      }
+    }
+  }
+  return {
+    plays: nonNeg(raw.plays),
+    wins: nonNeg(raw.wins),
+    totalCorrect: nonNeg(raw.totalCorrect),
+    totalAsked: nonNeg(raw.totalAsked),
+    maxCrowd: nonNeg(raw.maxCrowd),
+    maxCombo: nonNeg(raw.maxCombo),
+    feverCount: nonNeg(raw.feverCount),
+    weaknessWins: nonNeg(raw.weaknessWins),
+    revengeWins: nonNeg(raw.revengeWins),
+    criticalWins: nonNeg(raw.criticalWins),
+    endlessBestStreak: nonNeg(raw.endlessBestStreak),
+    subjectStats,
+  };
+}
+
+const isRank = (v: unknown): v is Rank => v === 'S' || v === 'A' || v === 'B' || v === 'C';
+
+/** ボス図鑑。v6 未満（raw 不在）は、クリア済みステージのボスを defeats:1 で自動初期化する */
+function parseBossDex(raw: unknown, cleared: SaveSlot['clearedStages']): Record<string, BossDexEntry> {
+  const out: Record<string, BossDexEntry> = {};
+  if (isObj(raw)) {
+    for (const [id, v] of Object.entries(raw)) {
+      if (!isObj(v)) continue;
+      const e: BossDexEntry = { defeats: nonNeg(v.defeats), bestRank: isRank(v.bestRank) ? v.bestRank : null, bestRemaining: nonNeg(v.bestRemaining) };
+      if (v.seenLore === true) e.seenLore = true;
+      out[id] = e;
+    }
+    return out;
+  }
+  const clearedIds = new Set<string>();
+  for (const c of COURSE_IDS) for (const id of cleared[c] ?? []) clearedIds.add(id);
+  for (const st of ALL_STAGES) {
+    if (clearedIds.has(st.id)) out[st.boss.id] = { defeats: 1, bestRank: null, bestRemaining: 0 };
+  }
+  return out;
+}
+
+function parseRewards(raw: unknown): PlayerRewards {
+  const r = isObj(raw) ? raw : {};
+  return {
+    equippedSkin: typeof r.equippedSkin === 'string' && r.equippedSkin !== '' ? r.equippedSkin : 'default',
+    equippedTitle: typeof r.equippedTitle === 'string' ? r.equippedTitle : null,
+    seenUnlocks: Array.isArray(r.seenUnlocks) ? [...new Set(r.seenUnlocks.filter((x): x is string => typeof x === 'string'))] : [],
+  };
+}
+
+function parseItems(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!isObj(raw)) return out;
+  for (const [k, v] of Object.entries(raw)) if (isNum(v) && v > 0) out[k] = Math.floor(v);
+  return out;
+}
+
+function parseDebuff(raw: unknown): SaveSlot['activeDebuff'] {
+  if (!isObj(raw) || typeof raw.kind !== 'string') return null;
+  return typeof raw.sourceBossId === 'string' ? { kind: raw.kind, sourceBossId: raw.sourceBossId } : { kind: raw.kind };
 }
 
 const isDiff = (v: unknown): v is Difficulty => v === 'normal' || v === 'hard';
@@ -148,7 +246,7 @@ function parseRevengePool(raw: unknown): SaveSlot['revengePool'] {
   return out;
 }
 
-/** 生文字列を安全に SaveData（v5・5 枠）へ。v1/v2 は枠 0 へ、v3/v4 は各枠をそのまま v5 へ移行（elem4→e4, jr3→j3）。不正は emptySave。例外を投げない。 */
+/** 生文字列を安全に SaveData（v6・5 枠）へ。v1/v2 は枠 0 へ、v3〜v5 は各枠をそのまま v6 へ移行（elem4→e4, jr3→j3）。不正は emptySave。例外を投げない。 */
 export function parseSave(raw: string | null): SaveData {
   if (raw === null) return emptySave();
   try {
@@ -158,7 +256,7 @@ export function parseSave(raw: string | null): SaveData {
       const slot = parseSlot(data, DEFAULT_PLAYER_NAME, data.schemaVersion === 2);
       return slot ? fromSlots([slot], 0) : emptySave();
     }
-    if ((data.schemaVersion !== 3 && data.schemaVersion !== 4 && data.schemaVersion !== 5) || !Array.isArray(data.slots)) return emptySave();
+    if ((data.schemaVersion !== 3 && data.schemaVersion !== 4 && data.schemaVersion !== 5 && data.schemaVersion !== 6) || !Array.isArray(data.slots)) return emptySave();
     const slots: (SaveSlot | null)[] = [];
     for (let i = 0; i < SAVE_SLOT_COUNT; i++) {
       const raw = data.slots[i];
@@ -225,6 +323,18 @@ export function slotCrownCount(slot: SaveSlot): number {
     for (const id of slot.clearedStages[c] ?? []) unique.add(id);
   }
   return unique.size;
+}
+
+/** 1 プレイ終了時に累計戦績・ボス図鑑を更新（アクティブ枠） */
+export function applyPlayStats(
+  save: SaveData,
+  result: PlayResult,
+  extras: { counters?: PlayCounters; revengeWins?: number; bossId?: string | null } = {},
+): SaveData {
+  return withActive(save, (slot) => {
+    const r = applyPlayToStats(slot.stats, slot.bossDex, result, extras);
+    return { ...slot, stats: r.stats, bossDex: r.bossDex };
+  });
 }
 
 /** そのコースの latest を previous に繰り下げ、result を latest にした新しい SaveData */

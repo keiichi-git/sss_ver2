@@ -43,7 +43,7 @@ describe('定数・emptySave', () => {
   });
   it('v4 の初期構造：枠0のみ', () => {
     const s = emptySave();
-    expect(s.schemaVersion).toBe(5);
+    expect(s.schemaVersion).toBe(6);
     expect(s.activeSlot).toBe(0);
     expect(s.slots).toHaveLength(5);
     expect(s.slots[0]?.name).toBe('リーダー');
@@ -113,7 +113,7 @@ describe('parseSave（壊れたデータ）', () => {
         expect(() => {
           out = parseSave(JSON.stringify({ schemaVersion: v, ...body }));
         }).not.toThrow();
-        expect(out!.schemaVersion).toBe(5);
+        expect(out!.schemaVersion).toBe(6);
         expect(out!.slots).toHaveLength(5);
         const a = getActiveSlot(out!);
         expect(Array.isArray(a.clearedStages.e4)).toBe(true);
@@ -226,7 +226,7 @@ describe('parseSave（v1/v2 → v3 マイグレーション）', () => {
 
   it('v1: 枠0へ移行し history を失わない・lastSelection は stage1・focusMode false', () => {
     const s = parseSave(v1);
-    expect(s.schemaVersion).toBe(5);
+    expect(s.schemaVersion).toBe(6);
     expect(s.activeSlot).toBe(0);
     expect(s.slots).toHaveLength(5);
     expect(s.slots.slice(1).every((x) => x === null)).toBe(true);
@@ -245,7 +245,7 @@ describe('parseSave（v1/v2 → v3 マイグレーション）', () => {
   });
   it('v2: clearedStages・history・lastSelection を失わない', () => {
     const s = parseSave(v2);
-    expect(s.schemaVersion).toBe(5);
+    expect(s.schemaVersion).toBe(6);
     const a = getActiveSlot(s);
     expect(a.clearedStages.e4).toEqual(['medieval-1', 'medieval-2']);
     expect(a.clearedStages.j3).toEqual(['medieval-1']);
@@ -263,7 +263,7 @@ describe('parseSave（v1/v2 → v3 マイグレーション）', () => {
   it('lastSelection が null でも移行できる', () => {
     for (const v of [1, 2]) {
       const s = parseSave(JSON.stringify({ schemaVersion: v, lastSelection: null, history: {} }));
-      expect(s.schemaVersion).toBe(5);
+      expect(s.schemaVersion).toBe(6);
       expect(getActiveSlot(s).lastSelection).toBeNull();
     }
   });

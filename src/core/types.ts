@@ -56,7 +56,9 @@ export interface CourseDef {
 }
 
 // ---- 時代（ワールド）・ステージ・ボスのデータ駆動構造（src/data/worlds/） ----
-export type BossVisualKind = 'student' | 'baron' | 'duchess' | 'prince' | 'king';
+export type MedievalBossVisualKind = 'student' | 'baron' | 'duchess' | 'prince' | 'king';
+/** ボス種別。将来ワールドの種別も文字列で追加できる（規約: アセット `boss-<kind>` / `boss-<kind>-atk`） */
+export type BossVisualKind = MedievalBossVisualKind | (string & {});
 export type BossWinType = 'flee' | 'reform';
 
 export interface BossDef {
@@ -193,6 +195,15 @@ export interface GameState {
   rank: Rank | null; // 決着後に確定
   /** まもりの盾を装備中か（次の 1 回のダメージを完全ガードして割れる） */
   shieldActive: boolean;
+  /** このプレイ中の累計戦績用カウンター（旧テスト用ステートでは未設定） */
+  counters?: PlayCounters;
+}
+
+/** 1 プレイ中に数える累計戦績用カウンター */
+export interface PlayCounters {
+  feverCount: number; // 革命フィーバー発動回数
+  weaknessWins: number; // ⚡弱点突きゲート正解数
+  criticalWins: number; // ⚡会心の論破数
 }
 
 export interface GateResult {
@@ -326,11 +337,51 @@ export interface SaveSlot {
   history: Partial<Record<CourseId, { latest: PlayResult | null; previous: PlayResult | null }>>;
   /** リベンジ記録（コース別。1 コース MAX_REVENGE_PER_COURSE 件まで） */
   revengePool: Record<CourseId, RevengeEntry[]>;
+  /** 累計戦績（v6〜） */
+  stats: PlayerStats;
+  /** ボス撃破図鑑（キー＝BossDef.id） */
+  bossDex: Record<string, BossDexEntry>;
+  /** 着せ替え・称号 */
+  rewards: PlayerRewards;
+  /** ストックアイテム所持数（アイテム ID → 個数） */
+  items: Record<string, number>;
+  /** 次回持ち込みアイテム ID */
+  equippedItem: string | null;
+  /** ステージ跨ぎデバフ */
+  activeDebuff: { kind: string; sourceBossId?: string } | null;
+}
+
+export interface PlayerStats {
+  plays: number;
+  wins: number;
+  totalCorrect: number;
+  totalAsked: number;
+  maxCrowd: number;
+  maxCombo: number;
+  feverCount: number;
+  weaknessWins: number;
+  revengeWins: number;
+  criticalWins: number;
+  endlessBestStreak: number;
+  subjectStats: Record<string, { asked: number; correct: number }>;
+}
+
+export interface BossDexEntry {
+  defeats: number;
+  bestRank: Rank | null;
+  bestRemaining: number;
+  seenLore?: boolean;
+}
+
+export interface PlayerRewards {
+  equippedSkin: string;
+  equippedTitle: string | null;
+  seenUnlocks: string[];
 }
 
 /** localStorage に保存する全体構造（5 枠セーブ） */
 export interface SaveData {
-  schemaVersion: 5;
+  schemaVersion: 6;
   activeSlot: number;
   slots: (SaveSlot | null)[];
 }
