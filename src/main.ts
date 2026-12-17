@@ -8,7 +8,9 @@ import { compareResults, summarizeGame } from './core/history';
 import { getPlayerName, getPrevious, markStageCleared, recordPlay, setLastSelection, getActiveSlot, getRevengePool, applyRevengeRecords, applyPlayStats } from './core/save';
 import type { CourseId, ExamMode, ExamTier, GameState, QuestionBank, SaveData, StageDef } from './core/types';
 import { createInput } from './input/input';
-import { preloadAssets } from './render/assets';
+import { preloadAssets, setActiveLeaderSkin } from './render/assets';
+import { equippedSkinDef, equippedTitleLabel, unlockedSkinIds, unlockedTitleIds } from './core/rewards';
+import { DEFAULT_SKIN_ID } from './data/rewards';
 import { setRenderTheme } from './render/theme';
 import { RunnerScene } from './render/runnerScene';
 import { TitleBackdrop } from './render/titleScene';
@@ -39,7 +41,13 @@ const worldUi = DEFAULT_WORLD.ui;
 setRenderTheme(worldUi);
 (document.getElementById('start-btn') as HTMLElement).textContent = worldUi.startLabel;
 (document.getElementById('hud-mob-ico') as HTMLImageElement).src = `./assets/${worldUi.assetDir}/mob-lv2.webp`;
-(document.getElementById('player-ico') as HTMLImageElement).src = `./assets/${worldUi.assetDir}/leader-hero.webp`;
+
+/** 装備中スキンを描画側へ反映（プレイ中・タイトル背景デモ共通） */
+function applyEquippedSkin(): void {
+  const d = equippedSkinDef(getActiveSlot(save));
+  setActiveLeaderSkin(d.id === DEFAULT_SKIN_ID ? null : { world: d.assetWorld, file: d.file, aura: d.auraColor });
+}
+applyEquippedSkin();
 
 const dashButton = createDashButton(stageEl, worldUi, (held) => input.setDashHeld(held));
 
@@ -54,6 +62,7 @@ const title = createTitleScreen({
   onSaveChange: (s: SaveData) => {
     save = s;
     writeSave(save);
+    applyEquippedSkin();
   },
   onStart: (course, genre, stageId, focusMode, revengeMode, adv) => void startGame(course, genre, stageId, focusMode, revengeMode, adv),
 });
@@ -126,6 +135,7 @@ function finish(state: GameState, outcome: 'win' | 'lose'): void {
   const playResult = summarizeGame(state, genre, Date.now());
   const previous = getPrevious(save, state.course);
   const comparison = compareResults(playResult, previous);
+  const rewardIdsBefore = new Set([...unlockedSkinIds(getActiveSlot(save)), ...unlockedTitleIds(getActiveSlot(save))]);
   save = recordPlay(save, playResult);
   // リベンジ記録は出題 OFF でも常に更新（間違いを追加・リベンジ正解で卒業）
   save = applyRevengeRecords(save, state.course, state.records, allBankQuestions(state.course, lastBank));
@@ -138,7 +148,9 @@ function finish(state: GameState, outcome: 'win' | 'lose'): void {
   writeSave(save);
   backdrop.resize();
   sound.jingle(outcome, state.rank ?? playResult.rank);
-  result.show({ state, result: playResult, comparison, stage, outcome, next: nextStage(stage.id), playerName: getPlayerName(save) });
+  const slotNow = getActiveSlot(save);
+  const newRewards = [...unlockedSkinIds(slotNow), ...unlockedTitleIds(slotNow)].some((id) => !rewardIdsBefore.has(id));
+  result.show({ state, result: playResult, comparison, stage, outcome, next: nextStage(stage.id), playerName: getPlayerName(save), title: equippedTitleLabel(slotNow), newRewards });
 }
 
 function backToTitle(): void {

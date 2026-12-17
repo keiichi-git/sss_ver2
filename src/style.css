@@ -316,3 +316,23 @@ img { -webkit-user-drag: none; user-drag: none; }
 .howto-card { background: #fff7ed; border: 2px solid var(--gold); border-radius: 14px; padding: 8px 12px; }
 .howto-title { font-weight: 900; font-size: 17px; color: var(--brown); margin-bottom: 2px; }
 .howto-card p { font-weight: 800; font-size: 14px; line-height: 1.5; color: #78350F; margin: 2px 0; }
+
+/* ===== ステップ 3.2：ごほうび ===== */
+.result-rewards { font-weight: 900; font-size: 14px; color: #7C2D12; text-align: center; background: linear-gradient(180deg, #FEF3C7, #FDE68A); border: 3px solid #F59E0B; border-radius: 12px; padding: 6px 10px; box-shadow: 0 0 10px rgba(245,158,11,.5); }
+.result-title { font-weight: 900; font-size: 12px; color: #9A3412; }
+.player-text { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.1; vertical-align: middle; min-width: 0; }
+.player-title { font-size: 10px; font-weight: 900; color: #B45309; }
+.player-title.hidden { display: none; }
+.rw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rw-skin { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 8px; background: #fff7ed; border: 2px solid #D6A560; border-radius: 14px; color: #78350F; text-align: center; }
+.rw-skin img { width: 84px; height: 84px; object-fit: contain; }
+.rw-skin.locked img { filter: brightness(0) opacity(.5); }
+.rw-skin.equipped { border-color: #F59E0B; background: linear-gradient(180deg, #FEF3C7, #FDE68A); box-shadow: 0 0 10px rgba(245,158,11,.6); }
+.rw-name { font-weight: 900; font-size: 13px; line-height: 1.2; }
+.rw-sub { font-weight: 800; font-size: 11px; color: #B45309; line-height: 1.25; }
+.rw-skin .lockmark { position: absolute; top: 4px; right: 6px; font-size: 16px; }
+.rw-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 6px 12px; text-align: left; background: #fff7ed; border: 2px solid #D6A560; border-radius: 12px; color: #78350F; font-weight: 900; font-size: 14px; }
+.rw-title small { display: block; font-size: 11px; font-weight: 800; color: #B45309; }
+.rw-title.equipped { border-color: #F59E0B; background: linear-gradient(180deg, #FEF3C7, #FDE68A); }
+.rw-title.locked { opacity: .6; border-style: dashed; }
+.rw-list { display: flex; flex-direction: column; gap: 6px; }

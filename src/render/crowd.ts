@@ -1,6 +1,6 @@
 // 味方群衆（デフォルメ駒）と人数バッジの描画。知恵レベル Lv1〜4 で見た目が変わる。
 import type { WisdomLevel } from '../core/types';
-import { getMobImage, getLeaderImage } from './assets';
+import { getMobImage, getLeaderImage, getLeaderAura } from './assets';
 import { View, roundRect, outlinedText, FONT, sparkle } from './view';
 
 export const MAX_DRAWN = 110;
@@ -132,6 +132,18 @@ function drawLeader(ctx: CanvasRenderingContext2D, x: number, y: number, sz: num
   ctx.beginPath();
   ctx.ellipse(x + L * 0.35, y + L * 0.05, L * 0.75 * shK, L * 0.24 * shK, 0, 0, Math.PI * 2);
   ctx.fill();
+  const aura = getLeaderAura();
+  if (aura && img) {
+    // 装備スキン連動のほのかな足元オーラ（さりげなく）
+    const r = L * 0.9;
+    const g = ctx.createRadialGradient(x, y - L * 0.3, r * 0.1, x, y - L * 0.3, r);
+    g.addColorStop(0, aura + '55');
+    g.addColorStop(1, aura + '00');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(x, y - L * 0.3, r, r * 1.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.save();
   ctx.translate(x, y - hop * L);
   ctx.rotate(tilt);

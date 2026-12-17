@@ -5,6 +5,9 @@ import { WORLDS } from '../data/worlds';
 import { bossIconDataUrl } from '../render/bossIcon';
 import { formatBossLine } from '../core/lines';
 import { getPlayerName } from '../core/save';
+import { SKINS, TITLES } from '../data/rewards';
+import { equipSkin, equipTitle, markRewardsSeen, unlockedSkinIds, unlockedTitleIds } from '../core/rewards';
+import { assetUrl } from '../render/assets';
 import type { BossDef, SaveData, SaveSlot, WorldDef } from '../core/types';
 
 export interface RecordsModalOptions {
@@ -145,6 +148,16 @@ function detailView(body: HTMLElement, ctx: TabCtx, boss: BossDef, close: () => 
   body.appendChild(lore);
 }
 
+/** 解放済みごほうびを確認済みにした SaveData */
+function markRewardsSeenSave(save: SaveData): SaveData {
+  const slot = getActiveSlot(save);
+  const next = markRewardsSeen(slot);
+  if (next === slot) return save;
+  const slots = [...save.slots];
+  slots[save.activeSlot] = next;
+  return { ...save, slots };
+}
+
 export function createRecordsModal(opts: RecordsModalOptions): { open(): void; close(): void } {
   const modal = document.getElementById('records-modal') as HTMLElement;
   const tabBar = document.getElementById('records-tabs') as HTMLElement;
@@ -154,6 +167,7 @@ export function createRecordsModal(opts: RecordsModalOptions): { open(): void; c
   const TABS: TabDef[] = [
     { id: 'stats', label: '📊 せんせき', render: (b, c) => statsTab(b, c) },
     { id: 'dex', label: '📖 ボス図鑑', render: (b, c) => renderDex(b, c) },
+    { id: 'rewards', label: '🎁 ごほうび', render: (b, c) => renderRewards(b, c) },
   ];
 
   const change = (s: SaveData): void => {
@@ -172,6 +186,63 @@ export function createRecordsModal(opts: RecordsModalOptions): { open(): void; c
         change(markBossLoreSeen(ctx.save, boss.id)); // 次回描画から NEW は消える（この表示はそのまま）
       }
     } else dexTab(b, ctx, openBoss);
+  }
+
+  function renderRewards(b: HTMLElement, ctx: TabCtx): void {
+    const slot = ctx.slot;
+    const skins = new Set(unlockedSkinIds(slot));
+    const titles = new Set(unlockedTitleIds(slot));
+    b.appendChild(el('div', 'modal-label', 'リーダーの きがえ'));
+    const grid = el('div', 'rw-grid');
+    for (const d of SKINS) {
+      const open = skins.has(d.id);
+      const equipped = open && slot.rewards.equippedSkin === d.id;
+      const card = el('button', 'rw-skin' + (open ? '' : ' locked') + (equipped ? ' equipped' : ''));
+      card.type = 'button';
+      const img = el('img');
+      img.alt = '';
+      img.width = 84;
+      img.height = 84;
+      img.src = assetUrl(d.assetWorld, d.file);
+      card.append(img, el('div', 'rw-name', open ? d.name : '？？？'), el('div', 'rw-sub', open ? (equipped ? '✨ そうび中！' : 'タップで そうび') : d.hint));
+      if (!open) card.appendChild(el('span', 'lockmark', '🔒'));
+      else card.addEventListener('click', () => {
+        if (equipped) return;
+        change(equipSkin(opts.getSave(), d.id));
+        render();
+      });
+      grid.appendChild(card);
+    }
+    b.appendChild(grid);
+    b.appendChild(el('div', 'modal-label', 'しょうごう'));
+    const list = el('div', 'rw-list');
+    const mk = (label: string, sub: string, cls: string, onClick: (() => void) | null): void => {
+      const t = el('button', 'rw-title ' + cls);
+      t.type = 'button';
+      const x = el('span');
+      x.append(document.createTextNode(label), el('small', '', sub));
+      t.appendChild(x);
+      if (onClick) t.addEventListener('click', onClick);
+      list.appendChild(t);
+    };
+    mk('しょうごう なし', slot.rewards.equippedTitle === null ? '✨ そうび中！' : 'タップで はずす', slot.rewards.equippedTitle === null ? 'equipped' : '', () => {
+      change(equipTitle(opts.getSave(), null));
+      render();
+    });
+    for (const d of TITLES) {
+      const open = titles.has(d.id);
+      const equipped = open && slot.rewards.equippedTitle === d.id;
+      mk(
+        open ? `🏅 ${d.label}` : '？？？',
+        open ? (equipped ? '✨ そうび中！ （タップで はずす）' : 'タップで そうび') : d.hint,
+        open ? (equipped ? 'equipped' : '') : 'locked',
+        open ? () => {
+          change(equipTitle(opts.getSave(), equipped ? null : d.id));
+          render();
+        } : null,
+      );
+    }
+    b.appendChild(list);
   }
 
   function render(): void {
@@ -195,6 +266,10 @@ export function createRecordsModal(opts: RecordsModalOptions): { open(): void; c
     if (tab === 'dex' && !openBoss.v) {
       const seen = markBossDexSeen(save);
       if (seen !== save) change(seen);
+    }
+    if (tab === 'rewards') {
+      const seen = markRewardsSeenSave(save);
+      if (seen !== save) change(seen); // 表示は今のまま、次回から NEW が消える
     }
   }
 

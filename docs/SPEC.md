@@ -278,3 +278,9 @@
 - **ボスの裏話**：`BossDef.secretLore`。`isBossLoreUnlocked`＝撃破 3 回以上 または 最高ランク S。
 - **NEW 判定**：撃破済みボスで `rewards.seenUnlocks` に `boss:<id>` が無い、または裏話が解放済みで `seenLore` が未読 → 「📜 きろく」に NEW。図鑑タブを開くと撃破ボスが確認済み、詳細で裏話を読むと `seenLore`。
 - **UI**：タイトルの `[👤 名前] [📜 きろく]` 横並び、下段 `[⚙ せってい] [❓] [🔊]`。`src/ui/recordsModal.ts`（📊 せんせき＝4 ハイライト＋一覧＋「🔥 とくい」（5 問以上・正答率上位 2 分野）／📖 ボス図鑑＝未撃破は ？？？＋ヒント、撃破済みはカードと詳細）。`TABS` 配列にタブを足せば 3.2 の 🎁 を追加可能。`src/ui/howToModal.ts` の `HOWTO_CARDS` に追記すれば 4 枚目以降を追加可能。
+
+## ステップ 3.2 追加仕様（ごほうび：リーダー着せ替え・称号）
+- データ駆動：`src/data/rewards.ts`（`SKINS` 7 種＝標準＋中世 6、`TITLES` 7 種。解放条件は `UnlockCondition` の判別共用体＝累計正解・フィーバー回数・ランク S・特定ボス撃破・ワールド全ボス撃破・エンドレス連覇 など）。新ワールドはここへ追記するだけ。
+- 純粋ロジック `src/core/rewards.ts`：`unlockedSkinIds` / `unlockedTitleIds` / `newlyUnlockedRewardIds`（初期スキンは通知しない）/ `markRewardsSeen` / `equipSkin` / `equipTitle(null で解除)`（未解放 ID は無視）。`equippedSkinDef` は未解放や不明 ID なら標準スキンへ。
+- 反映：`render/assets.ts` の `setActiveLeaderSkin`（`getLeaderImage()` が自動参照。未読込→標準 `leader-hero`→Canvas）。標準以外のスキンは足元にほのかなオーラ（`auraColor`）。タイトルのプレイヤーチップは装備スキンの顔と称号（2 行目）に連動。リザルトに称号と、新規解放時の金バナー「🎁 あたらしい ごほうび を ゲット！」。
+- 「📜 きろく」に `🎁 ごほうび` タブ（スキン 2 列カード＝未解放はシルエット＋🔒＋解放条件、タップで即装備／称号は装備・解除）。解放済みで未確認のごほうびがあると 📜 に NEW。エンドレス連覇将軍は 3.3 まで条件表示付きロック。

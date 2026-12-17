@@ -73,8 +73,24 @@ export const getGimmickImage = (kind: GimmickSpriteKind, world = getRenderTheme(
  * 先頭リーダースプライト。skinFile（例: 'leader-skin-wizard'）が読み込み済みならそれ、
  * 未指定・未読込・失敗時は標準 leader-hero、それも無ければ null（Canvas 仮描画）。
  */
-export const getLeaderImage = (world = getRenderTheme().assetDir, skinFile?: string | null): HTMLImageElement | null =>
-  (skinFile ? getImage(world, skinFile) : null) ?? getImage(world, LEADER_FILE);
+export const getLeaderImage = (world = getRenderTheme().assetDir, skinFile?: string | null): HTMLImageElement | null => {
+  const file = skinFile ?? (activeSkin && activeSkin.world === world ? activeSkin.file : null);
+  return (file ? getImage(world, file) : null) ?? getImage(world, LEADER_FILE);
+};
+
+/** 装備中スキン（描画側が getLeaderImage() で自動参照する）。null＝標準リーダー */
+export interface ActiveSkin {
+  world: string;
+  file: string;
+  /** 足元のほのかなオーラ色（標準スキンは null） */
+  aura: string | null;
+}
+let activeSkin: ActiveSkin | null = null;
+export function setActiveLeaderSkin(skin: ActiveSkin | null): void {
+  activeSkin = skin;
+  if (skin) void load(skin.world, skin.file).then(() => listeners.forEach((f) => f()));
+}
+export const getLeaderAura = (): string | null => activeSkin?.aura ?? null;
 
 /** 装備中スキンを非同期プリロード（失敗しても例外にせず、標準リーダーへフォールバックされる） */
 export function preloadLeaderSkin(world: string | WorldDef, skinFile: string): Promise<void> {
