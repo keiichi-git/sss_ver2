@@ -54,6 +54,18 @@ export const getBackground = (world = getRenderTheme().assetDir): HTMLImageEleme
 export const getBossImage = (kind: BossVisualKind, world = getRenderTheme().assetDir): HTMLImageElement | null =>
   getImage(world, bossFile(kind));
 
+/**
+ * 他ワールドのボス立ち絵のオンデマンド先読み（合体攻撃の相棒・改心ボスの助っ人用）。
+ * (assetWorld, visualKind) をキーにキャッシュ。失敗しても例外にしない。
+ */
+export function preloadBossSprite(assetWorld: string, kind: BossVisualKind): Promise<void> {
+  if (!assetWorld) return Promise.resolve();
+  return load(assetWorld, bossFile(kind));
+}
+/** 他ワールド対応のボス立ち絵（未読込・失敗は null） */
+export const getBossSprite = (assetWorld: string, kind: BossVisualKind): HTMLImageElement | null =>
+  assetWorld ? getImage(assetWorld, bossFile(kind)) : null;
+
 /** ボスの攻撃モーション絵（未読込は null → 通常立ち絵のまま） */
 export const getBossAttackImage = (kind: BossVisualKind, world = getRenderTheme().assetDir): HTMLImageElement | null =>
   getImage(world, bossAttackFile(kind));

@@ -241,8 +241,10 @@ export interface GameState {
   /** 1 バトルで合体援軍を使い切ったか（敵側／味方側それぞれ最大 1 回） */
   assistUsed?: { enemy: boolean; ally: boolean };
   /** 相関のある相棒ボス（敵側合体の候補）と、参戦できる改心ボス（味方側援護の候補） */
-  partner?: { id: string; name: string; tag: string; line: string } | null;
-  allies?: { id: string; name: string }[];
+  partner?: { id: string; name: string; tag: string; line: string; visualKind: BossVisualKind; assetWorld: string } | null;
+  allies?: { id: string; name: string; visualKind: BossVisualKind; assetWorld: string }[];
+  /** このターンに実際に駆けつけた味方助っ人（turnAssist が allyCombo／allyGuard のとき） */
+  activeAlly?: { id: string; name: string; visualKind: BossVisualKind; assetWorld: string };
   /** ストックアイテムの効果フラグ */
   itemFx?: ItemFx;
   /** 拾ったお宝袋の数（完走時にアイテムへ） */

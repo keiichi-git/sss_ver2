@@ -1,4 +1,4 @@
-// 時代大将のステージ跨ぎデバフ（純粋 TS）。重圧＝ボス戦時間 −0.7 秒／呪い＝時間 ×0.9／神罰＝全問背伸び。
+// 時代大将のステージ跨ぎデバフ（純粋 TS）。重圧＝ボス戦時間 −0.7 秒／呪い＝時間 ×0.9／神の試練＝全問背伸び。
 import type { Rng, RoundLayout, StageDebuffKind, WorldDef } from './types';
 import { pickOne } from './rng';
 
@@ -42,7 +42,7 @@ export function roadSpeedMultiplier(kind: StageDebuffKind | undefined | null): n
   return kind === 'curse' ? 1 / CURSE_TIME_MULT : 1;
 }
 
-/** 神罰：全問を背伸び扱いにするか */
+/** 神の試練：全問を背伸び扱いにするか */
 export function forcesStretch(kind: StageDebuffKind | undefined | null): boolean {
   return kind === 'divinePunishment';
 }

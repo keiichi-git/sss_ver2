@@ -517,6 +517,7 @@ export function answerBossQuestion(state: GameState, side: Side | 'timeout', rem
       ...clearedFx(state, { magnify: true, weakMemo: true }),
       battleDebuff: staggerNext ? 'stagger' : undefined,
       turnAssist: undefined,
+      activeAlly: undefined,
     },
     isCorrect,
     damage,

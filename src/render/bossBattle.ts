@@ -1,7 +1,7 @@
 // ボス戦の演出状態管理：登場 → 3 問知恵比べ（突撃／反撃）→ 逃亡・改心・挑発の決着。
 // 道中ランナーの進行（RunnerScene）とは分離し、Phase 2 の SE フック等を差し込みやすくする。
 import type { BossAnswerResult, GameState, Side, StageDef } from '../core/types';
-import { rollTurnAssist } from '../core/comboAssist';
+import { isEnemyAssist, rollTurnAssist } from '../core/comboAssist';
 import { answerBossQuestion, BOSS_TIME_LIMIT, bossTimeLimitFor, isBossUltimate } from '../core/game';
 import { formatBossLine } from '../core/lines';
 import { View, scaleAt, yAt, clamp, easeIn, easeOut } from './view';
@@ -9,8 +9,10 @@ import { levelColor } from './crowd';
 import { sound } from '../audio/sound';
 import { urgencyFor } from '../core/audioSettings';
 import { DEFAULT_BOSS_DRAW } from './boss';
-import { drawBossScene, showAssistCutIn, showSpeedFx, type BossPose } from './bossBattleDraw';
+import { drawAllyBeside, drawBossScene, showAssistCutIn, showSpeedFx, type AssistView, type BossPose } from './bossBattleDraw';
 import type { Effects } from './effects';
+import { preloadBossSprite } from './assets';
+
 
 export type Phase = 'idle' | 'opening' | 'run' | 'approach' | 'intro' | 'ask' | 'act' | 'ending' | 'dead';
 
@@ -75,6 +77,8 @@ export class BossBattle {
   private speedT = 0;
   private speedMult = 1;
   private slowT = 0;
+  /** このターンの助っ人（回答〜突撃／反撃演出が終わるまで保持。state.turnAssist は回答時にクリアされるため自前で持つ） */
+  private assist: AssistView | null = null;
 
   constructor(private h: BattleHost) {}
 
@@ -92,6 +96,7 @@ export class BossBattle {
     this.atkP = 0;
     this.speedT = 0;
     this.slowT = 0;
+    this.assist = null;
   }
 
   get winning(): boolean {
@@ -105,6 +110,7 @@ export class BossBattle {
     this.pose.brace = Math.max(0, this.pose.brace - dt * 1.5);
     this.speedT = Math.max(0, this.speedT - dt);
     this.slowT = Math.max(0, this.slowT - dt);
+    if (this.assist) this.assist.t += dt;
     this.ultLineT = Math.max(0, this.ultLineT - dt);
     if (this.critT >= 0) this.critT = this.critT > 1.2 ? -1 : this.critT + dt;
   }
@@ -119,7 +125,24 @@ export class BossBattle {
   private rollAssist(): void {
     if (!this.h.state) return;
     this.h.state = rollTurnAssist(this.h.state, Math.random);
+    this.assist = this.captureAssist(this.h.state);
     showAssistCutIn(this.h, this.h.state);
+  }
+
+  /** 立ち絵を先読み（他ワールドの相棒・改心ボスも遅延なく並べるため。ボス戦開始時に呼ぶ） */
+  private preloadAssistSprites(s: GameState | null): void {
+    if (!s) return;
+    const list = [...(s.partner ? [s.partner] : []), ...(s.allies ?? [])];
+    for (const w of list) if (w.assetWorld && w.visualKind) void preloadBossSprite(w.assetWorld, w.visualKind);
+  }
+
+  private captureAssist(s: GameState): AssistView | null {
+    const kind = s.turnAssist;
+    if (!kind) return null;
+    const who = isEnemyAssist(kind) ? s.partner : s.activeAlly;
+    if (!who || !who.visualKind) return null;
+    void preloadBossSprite(who.assetWorld, who.visualKind);
+    return { kind, name: who.name, visualKind: who.visualKind, assetWorld: who.assetWorld, line: isEnemyAssist(kind) ? s.partner?.line : undefined, t: 0 };
   }
 
   private startAsk(): void {
@@ -182,6 +205,7 @@ export class BossBattle {
     h.stageT = 0;
     this.pose = { ...DEFAULT_BOSS_DRAW, appear: 0 };
     sound.se('bossIntro');
+    this.preloadAssistSprites(h.state);
     this.shown = false;
     h.hudLine = h.stageDef ? formatBossLine(h.stageDef.boss.introLine, h.playerName) : null;
     h.emitHud();
@@ -380,6 +404,7 @@ export class BossBattle {
     const h = this.h;
     const v = h.v;
     this.endOutcome = outcome;
+    this.assist = null;
     sound.setUrgency(0);
     sound.stopBgm();
     h.phase = 'ending';
@@ -445,6 +470,12 @@ export class BossBattle {
       slowT: this.slowT,
       speedMult: this.speedMult,
       attackP,
+      assist: this.assist,
     });
+  }
+
+  /** 味方の改心ボス助っ人（群衆より手前に描く） */
+  drawAlly(ctx: CanvasRenderingContext2D): void {
+    drawAllyBeside(ctx, this.h, this.assist);
   }
 }

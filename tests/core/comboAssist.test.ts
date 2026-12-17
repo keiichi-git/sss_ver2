@@ -23,8 +23,8 @@ function boss(over: Partial<GameState> = {}): GameState {
     ...over,
   };
 }
-const partner = { id: 'king', name: '王', tag: 'tag', line: 'line' };
-const allies = [{ id: 'noble', name: '貴族' }];
+const partner = { id: 'king', name: '王', tag: 'tag', line: 'line', visualKind: 'king', assetWorld: 'medieval' };
+const allies = [{ id: 'noble', name: '貴族', visualKind: 'baron', assetWorld: 'medieval' }, { id: 'lord', name: '領主', visualKind: 'duchess', assetWorld: 'ancient' }];
 /** 順番に値を返す rng */
 const seq = (...v: number[]) => {
   let i = 0;
@@ -51,6 +51,23 @@ describe('相関ペア検索', () => {
     expect(p.name.length).toBeGreaterThan(0);
     expect(pickPartner('nobody', WORLDS)).toBeNull();
   });
+  it('pickPartner は visualKind と assetWorld（所属ワールドの assetDir）を持つ', () => {
+    const p = pickPartner('king', WORLDS)!;
+    const w = WORLDS.find((x) => x.stages.some((s) => s.boss.id === p.id))!;
+    expect(p.assetWorld).toBe(w.ui.assetDir);
+    expect(p.visualKind).toBe(w.stages.find((s) => s.boss.id === p.id)!.boss.visualKind);
+  });
+  it('pickPartner は複数候補から rng で選べ、rng 省略時は先頭', () => {
+    const multi = BOSS_RELATIONS.map((r) => r.a).filter((id, _i, arr) => relationsOf(id).length > 1 && arr.length > 0)[0];
+    const n = relationsOf(multi).length;
+    expect(n).toBeGreaterThan(1);
+    const first = pickPartner(multi, WORLDS)!;
+    const lo = pickPartner(multi, WORLDS, undefined, () => 0)!;
+    const hi = pickPartner(multi, WORLDS, undefined, () => 0.999)!;
+    expect(lo.id).toBe(first.id);
+    expect(hi.id).toBe(relationsOf(multi)[n - 1].partnerId);
+    expect(hi.id).not.toBe(lo.id);
+  });
 });
 
 describe('改心ボス味方', () => {
@@ -71,7 +88,7 @@ describe('rollTurnAssist', () => {
     expect(s.turnAssist).toBeUndefined();
   });
   it('敵側：確率内なら comboAttack か substitute、once per battle', () => {
-    expect(ENEMY_ASSIST_CHANCE).toBe(0.3);
+    expect(ENEMY_ASSIST_CHANCE).toBe(0.45);
     const a = rollTurnAssist(boss({ partner }), seq(0.1, 0.1));
     const b = rollTurnAssist(boss({ partner }), seq(0.1, 0.9));
     expect([a.turnAssist, b.turnAssist].sort()).toEqual(['comboAttack', 'substitute']);
@@ -86,13 +103,23 @@ describe('rollTurnAssist', () => {
     expect(s.assistUsed?.enemy ?? false).toBe(false);
   });
   it('味方側：確率内なら allyCombo か allyGuard、once per battle', () => {
-    expect(ALLY_ASSIST_CHANCE).toBe(0.25);
+    expect(ALLY_ASSIST_CHANCE).toBe(0.4);
     const a = rollTurnAssist(boss({ allies }), seq(0.1, 0.1));
     const b = rollTurnAssist(boss({ allies }), seq(0.1, 0.9));
     expect([a.turnAssist, b.turnAssist].sort()).toEqual(['allyCombo', 'allyGuard']);
     expect(a.assistUsed?.ally).toBe(true);
     const again = rollTurnAssist({ ...a, turnAssist: undefined }, seq(0, 0));
     expect(again.turnAssist).toBeUndefined();
+  });
+  it('味方助っ人発動時は rng で allies から activeAlly を選び、回答後にクリアされる', () => {
+    const a = rollTurnAssist(boss({ allies }), seq(0.1, 0.1, 0));
+    expect(a.activeAlly?.id).toBe('noble');
+    const b = rollTurnAssist(boss({ allies }), seq(0.1, 0.1, 0.99));
+    expect(b.activeAlly).toEqual(allies[1]);
+    expect(b.activeAlly?.assetWorld).toBe('ancient');
+    const cleared = rollTurnAssist({ ...b, assistUsed: { enemy: true, ally: true } }, seq(0, 0, 0));
+    expect(cleared.activeAlly).toBeUndefined();
+    expect(cleared.turnAssist).toBeUndefined();
   });
   it('両方いる場合は同じターンに併発せず、敵側が優先される', () => {
     const s = rollTurnAssist(boss({ partner, allies }), seq(0.1, 0.1, 0.1, 0.1));
