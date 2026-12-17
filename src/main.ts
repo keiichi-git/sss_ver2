@@ -243,8 +243,8 @@ function persistPlay(state: GameState, outcome: 'win' | 'lose', markCleared: boo
   });
   if (outcome === 'win' && markCleared) save = markStageCleared(save, state.course, stage.id);
   // ステージ跨ぎデバフは 1 プレイで消え、大将を倒したときだけ次の挑戦に付く
-  // （エンドレスの途中ではデバフを新たに付けない／消さない）
-  if (markCleared) save = setActiveDebuff(save, debuffAfterPlay(WORLDS, stage.boss.id, outcome === 'win'));
+  // 【仕様】エンドレスの途中でも同じ：時代の大将を倒すと次の 1 戦にデバフが付く（エンドレスの緊張感のため。K1 承認済み）
+  save = setActiveDebuff(save, debuffAfterPlay(WORLDS, stage.boss.id, outcome === 'win'));
   // ごほうびアイテム：クリア報酬 1 個＋拾ったお宝袋ぶん
   const got: ItemId[] = [];
   if (outcome === 'win') {

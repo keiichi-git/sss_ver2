@@ -314,3 +314,6 @@
 ## コード整理（動作変更なし）
 - `DEBUFF_INFO` を `src/data/debuffs.ts` へ、ラウンド出陣時の持ち込み決定を純粋関数 `core/roundSetup.ts`（`roundSetupFor`）へ、トーストと凱旋モーダルを `ui/toast.ts` / `ui/waveModal.ts` へ分離。`main.ts` は 516→約 485 行。
 - 今後の課題：アイテム効果（`core/items.ts` の switch）と `OOPARTS_POOL`、エンドレス進行と `persistPlay` の `main.ts` からの切り出し（時代 3 を足す前に実施推奨）。
+
+## 仕様確認：エンドレス中のデバフ
+- エンドレスの途中で時代の大将（各時代の最終ボス）を倒した場合も、通常ステージと同じく次の 1 戦にデバフが付く（エンドレスの緊張感のための意図した仕様。オーナー承認済み）。デバフは 1 戦で消える。
