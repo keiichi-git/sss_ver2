@@ -34,6 +34,8 @@ export interface BuildOptions {
   examMode?: ExamMode;
   examTier?: ExamTier;
   stretchMode?: boolean;
+  /** 神罰：全問を背伸び扱いにする */
+  allStretch?: boolean;
   /** 問題配置（省略時は通常ステージ） */
   layout?: RoundLayout;
   /** 出題を避けたい問題 ID（エンドレスの直近ウェーブ分。尽きたら重複を許容） */
@@ -64,7 +66,7 @@ export function buildQuestionSet(
 ): GateQuestion[] {
   const examMode: ExamMode = opts ? effectiveExamMode(course, opts.examMode) : 'none';
   const examTier: ExamTier = opts?.examTier ?? 'std';
-  const stretchOn = opts?.stretchMode === true;
+  const stretchOn = opts?.stretchMode === true || opts?.allStretch === true;
   const layout = opts?.layout ?? STANDARD_LAYOUT;
   const ROAD = layout.roadGates;
   const GATE_COUNT = ROAD + BOSS_QUESTION_COUNT;
@@ -187,7 +189,7 @@ export function buildQuestionSet(
       continue;
     }
     let q: Question | null = null;
-    if (stretchOn && layout.stretchIndexes.includes(i)) {
+    if (stretchOn && (opts?.allStretch || layout.stretchIndexes.includes(i))) {
       q = stretchQuestion(subject, diff);
       if (q) {
         used.add(q.id);

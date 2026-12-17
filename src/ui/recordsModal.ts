@@ -3,6 +3,7 @@ import { getActiveSlot, markBossDexSeen, markBossLoreSeen } from '../core/save';
 import { bestSubjects, isBossLoreUnlocked } from '../core/progression';
 import { WORLDS } from '../data/worlds';
 import { bossIconDataUrl } from '../render/bossIcon';
+import { relationsOf } from '../core/comboAssist';
 import { formatBossLine } from '../core/lines';
 import { getPlayerName } from '../core/save';
 import { SKINS, TITLES } from '../data/rewards';
@@ -139,6 +140,12 @@ function detailView(body: HTMLElement, ctx: TabCtx, boss: BossDef, close: () => 
   ] as const) {
     const r = el('div', 'dex-line');
     r.append(el('small', '', label), el('div', '', `「${formatBossLine(text, name)}」`));
+    body.appendChild(r);
+  }
+  const names = new Map(WORLDS.flatMap((w) => w.stages).map((st) => [st.boss.id, st.boss.name] as const));
+  for (const { partnerId, rel } of relationsOf(boss.id)) {
+    const r = el('div', 'dex-line');
+    r.append(el('small', '', '🤝 つながり'), el('div', '', `${rel.tag}（${names.get(partnerId) ?? '？？？'}）`));
     body.appendChild(r);
   }
   const unlocked = isBossLoreUnlocked(entry);

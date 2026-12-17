@@ -1,6 +1,7 @@
 import type { HudInfo } from '../render/hudInfo';
 import { bossIconDataUrl } from '../render/bossIcon';
 import type { Side, StageDef } from '../core/types';
+import { DEBUFF_INFO, isDebuffKind } from '../core/debuffs';
 import { wrapChoice } from '../core/textWrap';
 
 export interface Hud {
@@ -20,6 +21,8 @@ export function createHud(onBossChoice: (side: Side) => void, onRetreat: () => v
   const wisdom = $('wisdom-badge');
   const combo = $('combo');
   const endlessBadge = $('endless-badge');
+  const debuffBadge = $('hud-debuff');
+  const itemBtn = $('item-btn');
   const retreat = $<HTMLButtonElement>('hud-retreat');
   const bossPanel = $('boss-panel');
   const bossRound = $('boss-round');
@@ -107,6 +110,13 @@ export function createHud(onBossChoice: (side: Side) => void, onRetreat: () => v
       endlessBadge.textContent = info.endlessWave ? `♾️ ${info.endlessWave}戦目` : '';
       endlessBadge.classList.toggle('hidden', !info.endlessWave);
       retreat.classList.toggle('hidden', !info.endlessWave);
+
+      itemBtn.classList.toggle('in-boss', info.phase === 'bossBattle');
+
+      // ステージ跨ぎデバフ中の表示（打ち砕くと消える）
+      const dInfo = info.debuff && isDebuffKind(info.debuff) ? DEBUFF_INFO[info.debuff] : null;
+      debuffBadge.textContent = dInfo ? `${dInfo.icon} ${dInfo.label}中` : '';
+      debuffBadge.classList.toggle('hidden', !dInfo);
 
       // 知恵レベル
       wisdom.textContent = `知恵 Lv.${info.wisdomLevel}`;
@@ -205,6 +215,8 @@ export function createHud(onBossChoice: (side: Side) => void, onRetreat: () => v
         bubble.classList.toggle('bonus', q.bonus);
         setChoice(left, leftText, q.left);
         setChoice(right, rightText, q.right);
+        left.classList.toggle('magnify', q.magnify === 'left');
+        right.classList.toggle('magnify', q.magnify === 'right');
       }
       // ボス登場セリフ中は大きなセリフを優先して吹き出しを隠す
       tauntRow.classList.toggle('hidden', !!info.bossLine && !!boss);

@@ -22,6 +22,8 @@ export interface GateDrawOpts {
   far?: boolean;
   /** 選択肢文字の不透明度 0〜1（アクティブになった瞬間にフワッと出す）。省略時 1 */
   textAlpha?: number;
+  /** 🔍虫眼鏡：正解側のポータルを光らせる（このアイテム使用時だけ正誤が見える） */
+  magnify?: Side;
 }
 const FALLBACK = { left: '#0EA5E9', right: '#F97316', gold: '#FBBF24' } as const;
 
@@ -208,6 +210,19 @@ function drawGatePair(
       ctx.ellipse(pcx, pcy, pw * 0.62, ph * 0.52, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = baseAlpha;
+    }
+    if (opts.magnify === p.side && !opts.far) {
+      const pulse = 0.55 + 0.35 * Math.sin(time * 8);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const gr = ctx.createRadialGradient(pcx, pcy, pw * 0.1, pcx, pcy, pw * 1.05);
+      gr.addColorStop(0, `rgba(253,224,71,${pulse})`);
+      gr.addColorStop(1, 'rgba(253,224,71,0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.ellipse(pcx, pcy, pw * 1.05, ph * 0.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
     // 選択肢（ポータル内側に大きく・高コントラスト）
     drawChoiceText(ctx, p.text, pcx, pcy, pw * 1.5, Math.min(ph * 0.55, 96 * v.u * s), v.u * s, opts, baseAlpha);

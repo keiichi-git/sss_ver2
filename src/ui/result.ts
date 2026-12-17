@@ -18,6 +18,8 @@ export interface ResultData {
   /** 今回あたらしく解放されたごほうびがあるか */
   newRewards?: boolean;
   /** エンドレス連戦の結果（通常ステージは未設定） */
+  /** 今回ゲットしたアイテム表示（例：['🔍 虫眼鏡']） */
+  gotItems?: string[];
   endless?: { streak: number; newRecord: boolean; triumph: boolean };
 }
 
@@ -116,7 +118,10 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
   }
 
   return {
-    show({ state, result, comparison, stage, outcome, next, playerName, title, newRewards, endless }) {
+    show({ state, result, comparison, stage, outcome, next, playerName, title, newRewards, endless, gotItems }) {
+      const itemsEl = $('result-items');
+      itemsEl.textContent = gotItems && gotItems.length > 0 ? `🎒 アイテム ゲット！ ${gotItems.join(' ・ ')}` : '';
+      itemsEl.classList.toggle('hidden', !gotItems || gotItems.length === 0);
       rewardsEl.classList.toggle('hidden', !newRewards);
       titleEl.textContent = title ? `🏅 ${title}` : '';
       titleEl.classList.toggle('hidden', !title);

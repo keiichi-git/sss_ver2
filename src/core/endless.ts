@@ -2,6 +2,7 @@
 import type { CourseId, GameState, GateQuestion, StageDef } from './types';
 import { ENDLESS_LAYOUT } from './types';
 import { createGame, wisdomLevelFor } from './game';
+import type { CreateGameOptions } from './game';
 
 /** 直近ウェーブの重複回避に覚える問題 ID の数 */
 export const ENDLESS_RECENT_LIMIT = 30;
@@ -59,12 +60,14 @@ export function createEndlessWave(
   weakness: string,
   prev: GameState | null,
   recentIds: string[] = [],
+  extra: Pick<CreateGameOptions, 'debuff' | 'partner' | 'allies' | 'itemFx'> = {},
 ): GameState {
   const sc = endlessScaling(wave);
   const base = createGame(course, questions, stage, weakness, {
     layout: ENDLESS_LAYOUT,
     hpScale: sc.hpMult,
     endless: { wave, recentIds: pushRecentIds(recentIds, questions) },
+    ...extra,
   });
   if (!prev) return base;
   return {

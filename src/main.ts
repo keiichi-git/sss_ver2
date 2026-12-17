@@ -1,7 +1,12 @@
 import './style.css';
 import './dash.css';
 import { loadQuestionBank } from './data/loader';
-import { ALL_STAGES, DEFAULT_WORLD, getStage, nextStage } from './data/worlds';
+import { ALL_STAGES, DEFAULT_WORLD, WORLDS, getStage, nextStage } from './data/worlds';
+import { debuffAfterPlay, forcesStretch, isDebuffKind } from './core/debuffs';
+import { pickPartner, reformedAllies } from './core/comboAssist';
+import { addItemToSave, applyStartItem, awardStageItem, awardTreasureItem, consumeEquippedItem, isItemId, setActiveDebuff, useTapItem } from './core/items';
+import { getItemDef, type ItemId } from './data/items';
+import type { StageDebuffKind } from './core/types';
 import { allBankQuestions, buildQuestionSet } from './core/questions';
 import { createGame } from './core/game';
 import { carryOverCrowd, createEndlessWave, endlessStageFor, streakAtEnd } from './core/endless';
@@ -32,7 +37,7 @@ let current: { course: CourseId; genre: string; stageId: string; focusMode: bool
 /** 直近に読み込んだ問題バンク（finish 時のリベンジ復元用） */
 let lastBank: QuestionBank = {};
 /** エンドレス連戦の進行（通常ステージ中は null） */
-let endlessRun: { wave: number; prev: GameState | null; recentIds: string[]; weakness: string } | null = null;
+let endlessRun: { wave: number; prev: GameState | null; recentIds: string[]; weakness: string; got: string[] } | null = null;
 let loading = false;
 let running = false;
 let lastTime = 0;
@@ -90,6 +95,72 @@ function stageOf(id: string): StageDef {
 
 let startTicket = 0;
 
+/** その 1 戦に持ち込むもの（デバフ・持ち込みアイテム・相関ボス・参戦できる改心ボス） */
+function roundSetup(stage: StageDef): {
+  debuff: StageDebuffKind | undefined;
+  itemId: ItemId | null;
+  partner: ReturnType<typeof pickPartner>;
+  allies: ReturnType<typeof reformedAllies>;
+} {
+  const slot = getActiveSlot(save);
+  const eq = slot.equippedItem;
+  const itemId = isItemId(eq) && (slot.items[eq] ?? 0) > 0 ? eq : null;
+  const kind = slot.activeDebuff?.kind;
+  const debuff = itemId === 'purify' ? undefined : isDebuffKind(kind) ? kind : undefined;
+  return { debuff, itemId, partner: pickPartner(stage.boss.id, WORLDS), allies: reformedAllies(WORLDS, slot.bossDex, stage.boss.id) };
+}
+
+/** 持ち込みアイテムの出陣時処理：自動系を適用して消費。任意発動系はプレイ中ボタンへ */
+let tapItem: ItemId | null = null;
+let startSnap: GameState | null = null;
+const itemBtnEl = document.getElementById('item-btn') as HTMLButtonElement;
+function applyItemAtStart(state: GameState, itemId: ItemId | null): GameState {
+  tapItem = null;
+  itemBtnEl.classList.add('hidden');
+  if (!itemId) {
+    startSnap = state;
+    return state;
+  }
+  const def = getItemDef(itemId);
+  let next = state;
+  if (def?.mode === 'tap') {
+    tapItem = itemId;
+    (document.getElementById('item-btn-ico') as HTMLElement).textContent = def.icon;
+    itemBtnEl.classList.remove('hidden');
+  } else {
+    next = applyStartItem(state, itemId);
+    if (itemId === 'purify') save = setActiveDebuff(save, null);
+    if (itemId !== 'reviveOrb') save = consumeEquippedItem(save); // 不思議な玉は復活したときに消費
+    writeSave(save);
+  }
+  startSnap = next;
+  return next;
+}
+
+function toast(text: string): void {
+  const t = Object.assign(document.createElement('div'), { className: 'toast', textContent: text });
+  document.body.appendChild(t);
+  window.setTimeout(() => t.remove(), 2600);
+}
+
+for (const ev of ['pointerdown', 'mousedown', 'touchstart']) itemBtnEl.addEventListener(ev, (e) => e.stopPropagation());
+itemBtnEl.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const st = scene.currentState();
+  if (!tapItem || !running || !st) return;
+  const r = useTapItem(st, tapItem, Math.random);
+  if (!r) return;
+  scene.patchState(() => r.state);
+  const used = getItemDef(tapItem);
+  const eff = getItemDef(r.effect);
+  scene.announce(used?.id === 'ooparts' ? `🔮 ${eff?.icon ?? ''} ${eff?.name ?? ''}！` : `${used?.icon ?? ''} ${used?.name ?? ''}！`);
+  sound.se('shieldGet');
+  tapItem = null;
+  itemBtnEl.classList.add('hidden');
+  save = consumeEquippedItem(save);
+  writeSave(save);
+});
+
 const endlessStages = (): StageDef[] => ALL_STAGES;
 
 /** エンドレス連戦を 1 戦目から始める */
@@ -118,7 +189,7 @@ async function startEndless(course: CourseId, genre: string, focusMode: boolean,
   current = { course, genre, stageId: first.id, focusMode, revengeMode, examMode: adv.examMode, examTier: adv.examTier, stretchMode: adv.stretchMode };
   save = setLastSelection(save, course, genre, current.stageId, focusMode, revengeMode, { examMode: adv.examMode, examTier: adv.examTier, stretchMode: adv.stretchMode });
   writeSave(save);
-  endlessRun = { wave: 1, prev: null, recentIds: [], weakness: genre };
+  endlessRun = { wave: 1, prev: null, recentIds: [], weakness: genre, got: [] };
   title.hide();
   result.hide();
   startWave();
@@ -129,14 +200,19 @@ function startWave(): void {
   const run = endlessRun;
   if (!run || !current) return;
   const stage = endlessStageFor(endlessStages(), run.wave);
+  const setup = roundSetup(stage);
   const questions = buildQuestionSet(current.course, current.genre, lastBank, Math.random, current.focusMode, getRevengePool(save, current.course), current.revengeMode, {
     examMode: current.examMode,
     examTier: current.examTier,
     stretchMode: current.stretchMode,
     layout: ENDLESS_LAYOUT,
     avoidIds: run.recentIds,
+    allStretch: forcesStretch(setup.debuff),
   });
-  const state = createEndlessWave(current.course, questions, stage, run.wave, current.genre, run.prev, run.recentIds);
+  const state = applyItemAtStart(
+    createEndlessWave(current.course, questions, stage, run.wave, current.genre, run.prev, run.recentIds, { debuff: setup.debuff, partner: setup.partner, allies: setup.allies }),
+    setup.itemId,
+  );
   waveModal.hide();
   hud.show(stage);
   scene.resize();
@@ -160,7 +236,17 @@ function persistPlay(state: GameState, outcome: 'win' | 'lose', markCleared: boo
     bossId: stage.boss.id,
   });
   if (outcome === 'win' && markCleared) save = markStageCleared(save, state.course, stage.id);
-  return { stage, playResult, comparison, rewardIdsBefore };
+  // ステージ跨ぎデバフは 1 プレイで消え、大将を倒したときだけ次の挑戦に付く
+  save = setActiveDebuff(save, debuffAfterPlay(WORLDS, stage.boss.id, outcome === 'win'));
+  // ごほうびアイテム：クリア報酬 1 個＋拾ったお宝袋ぶん
+  const got: ItemId[] = [];
+  if (outcome === 'win') {
+    got.push(awardStageItem(Math.random, state.rank ?? 'B'));
+    for (let i = 0; i < (state.treasures ?? 0); i++) got.push(awardTreasureItem(Math.random));
+    for (const id of got) save = addItemToSave(save, id);
+  }
+  const gotItems = got.map((id) => `${getItemDef(id)?.icon ?? ''} ${getItemDef(id)?.name ?? id}`);
+  return { stage, playResult, comparison, rewardIdsBefore, gotItems };
 }
 
 /** エンドレスを終えて結果を出す（凱旋・撤退・敗北すべて。そこまでの連覇数は没収しない） */
@@ -191,6 +277,7 @@ function endEndless(state: GameState, streak: number, triumph: boolean, persiste
     title: equippedTitleLabel(slotNow),
     newRewards,
     endless: { streak, newRecord: streak > before, triumph },
+    gotItems: endlessRun?.got ?? [],
   });
 }
 
@@ -259,12 +346,17 @@ async function startGame(course: CourseId, genre: string, stageId: string, focus
   current = { course, genre, stageId: stage.id, focusMode, revengeMode, examMode: adv.examMode, examTier: adv.examTier, stretchMode: adv.stretchMode };
   save = setLastSelection(save, course, genre, stage.id, focusMode, revengeMode, { examMode: adv.examMode, examTier: adv.examTier, stretchMode: adv.stretchMode });
   writeSave(save);
+  const setup = roundSetup(stage);
   const questions = buildQuestionSet(course, genre, bank, Math.random, focusMode, getRevengePool(save, course), revengeMode, {
     examMode: adv.examMode,
     examTier: adv.examTier,
     stretchMode: adv.stretchMode,
+    allStretch: forcesStretch(setup.debuff),
   });
-  const state = createGame(course, questions, stage, genre);
+  const state = applyItemAtStart(
+    createGame(course, questions, stage, genre, { debuff: setup.debuff, partner: setup.partner, allies: setup.allies }),
+    setup.itemId,
+  );
   title.hide();
   result.hide();
   hud.show(stage);
@@ -275,12 +367,23 @@ async function startGame(course: CourseId, genre: string, stageId: string, focus
 }
 
 function finish(state: GameState, outcome: 'win' | 'lose'): void {
+  // 💎不思議な玉：力尽きても一度だけ、そのバトルの最初から復活
+  if (outcome === 'lose' && state.itemFx?.revive && startSnap && getActiveSlot(save).equippedItem === 'reviveOrb') {
+    save = consumeEquippedItem(save);
+    writeSave(save);
+    const snap: GameState = { ...startSnap, itemFx: { ...startSnap.itemFx, revive: false } };
+    startSnap = snap;
+    scene.start(snap, stageOf(snap.stageId), getPlayerName(save));
+    toast('💎 不思議な玉で ふっかつ！ もういちど！');
+    return;
+  }
   running = false;
   scene.render();
   scene.stop();
   hud.hide();
   if (endlessRun && state.endless) {
     const p = persistPlay(state, outcome, false);
+    endlessRun.got = [...endlessRun.got, ...p.gotItems];
     writeSave(save);
     if (outcome === 'win') {
       // 凱旋チェック：続ける or ここで凱旋
@@ -296,13 +399,13 @@ function finish(state: GameState, outcome: 'win' | 'lose'): void {
     endEndless(state, streakAtEnd(state.endless.wave, false), false, p);
     return;
   }
-  const { stage, playResult, comparison, rewardIdsBefore } = persistPlay(state, outcome, true);
+  const { stage, playResult, comparison, rewardIdsBefore, gotItems } = persistPlay(state, outcome, true);
   writeSave(save);
   backdrop.resize();
   sound.jingle(outcome, state.rank ?? playResult.rank);
   const slotNow = getActiveSlot(save);
   const newRewards = [...unlockedSkinIds(slotNow), ...unlockedTitleIds(slotNow)].some((id) => !rewardIdsBefore.has(id));
-  result.show({ state, result: playResult, comparison, stage, outcome, next: nextStage(stage.id), playerName: getPlayerName(save), title: equippedTitleLabel(slotNow), newRewards });
+  result.show({ state, result: playResult, comparison, stage, outcome, next: nextStage(stage.id), playerName: getPlayerName(save), title: equippedTitleLabel(slotNow), newRewards, gotItems });
 }
 
 function backToTitle(): void {

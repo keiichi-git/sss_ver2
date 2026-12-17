@@ -117,6 +117,12 @@ function drawMobSprites(
   }
 }
 
+let leaderClone = false;
+/** 📜秘伝書：リーダーが分身して 2 体並ぶ */
+export function setLeaderClone(on: boolean): void {
+  leaderClone = on;
+}
+
 // 先頭リーダー（勇者スプライト）。未読み込み時はシンプルな丸＋三角のシルエット。足元が原点。
 function drawLeader(ctx: CanvasRenderingContext2D, x: number, y: number, sz: number, time: number, runSpeed: number, dash = false): void {
   const act = Math.min(1, runSpeed + 0.15);
@@ -272,7 +278,14 @@ export function drawCrowd(
   const dash = !!opts.dash && runSpeed > 0.2;
   // 先頭リーダー（勇者）: 群衆の先頭に立つ。群衆より先（奥）に描き、群衆の先頭列がリーダーの下部に手前から重なる。x は群衆の中心＝ゲートを選ぶ位置
   const topFoot = y - Math.sqrt(n) * sp * 0.5 - sz * 0.3;
-  drawLeader(ctx, x, topFoot + sz * LEADER_OVERLAP, sz, time, runSpeed, dash);
+  if (leaderClone) {
+    const off = sz * LEADER_SCALE * 0.62;
+    ctx.save();
+    ctx.globalAlpha *= 0.85;
+    drawLeader(ctx, x - off, topFoot + sz * LEADER_OVERLAP, sz, time + 0.2, runSpeed, dash);
+    ctx.restore();
+    drawLeader(ctx, x + off, topFoot + sz * LEADER_OVERLAP, sz, time, runSpeed, dash);
+  } else drawLeader(ctx, x, topFoot + sz * LEADER_OVERLAP, sz, time, runSpeed, dash);
   // ダッシュ中は群衆全体を前傾・小刻みバウンスさせる
   const crowdBob = dash ? Math.abs(Math.sin(time * 26)) * sz * 0.16 : 0;
   if (dash) {

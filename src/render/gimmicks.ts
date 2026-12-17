@@ -250,6 +250,35 @@ export function drawGimmick(ctx: CanvasRenderingContext2D, v: View, g: RoadGimmi
       badge(ctx, `+${g.power}`, x, y - h * 1.8, 20 * k + 4, '#16A34A', '#14532D');
       break;
     }
+    case 'treasure': {
+      // 🎁 お宝袋：ふわふわ浮かぶ金色の袋＋きらめき
+      const r = 36 * k;
+      const bob = Math.sin(t * 3) * r * 0.25;
+      shadow(ctx, x, y, r * 0.9);
+      const cy = y - r * 1.5 + bob;
+      ctx.fillStyle = '#B45309';
+      ctx.strokeStyle = '#78350F';
+      ctx.lineWidth = Math.max(2, r * 0.08);
+      ctx.beginPath();
+      ctx.ellipse(x, cy, r * 0.9, r * 0.95, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FBBF24';
+      ctx.fillRect(x - r * 0.45, cy - r * 1.05, r * 0.9, r * 0.28);
+      ctx.fillStyle = '#FDE047';
+      ctx.font = `900 ${Math.round(r * 1.1)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🎁', x, cy + r * 0.05);
+      ctx.fillStyle = '#FEF9C3';
+      for (let i = 0; i < 4; i++) {
+        const p = (t * 0.9 + i / 4) % 1;
+        ctx.globalAlpha = a * Math.sin(p * Math.PI);
+        sparkle(ctx, x + Math.cos(i * 2.1 + t) * r * 1.2, cy - p * r * 1.6, r * 0.28);
+      }
+      ctx.globalAlpha = a;
+      break;
+    }
     case 'shield': {
       const r = 38 * k;
       const bob = Math.sin(t * 3.2) * r * 0.3;
