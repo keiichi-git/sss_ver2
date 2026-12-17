@@ -16,7 +16,7 @@ export const ITEMS: ItemDef[] = [
   { id: 'purify', icon: '🧪', name: 'きよめの水', mode: 'auto', desc: 'ついている デバフを その場で はらう！', hint: 'ステージクリアや お宝袋で ゲット' },
   { id: 'shield', icon: '🛡️', name: '黄金の大盾', mode: 'auto', desc: 'さいしょから 「まもりの盾」を 1まい もって スタート！', hint: 'ステージクリアや お宝袋で ゲット' },
   { id: 'hourglass', icon: '⏳', name: '時の砂時計', mode: 'auto', desc: 'ボスせんの せいげん時間が 1.5びょう のびる！', hint: 'ステージクリアや お宝袋で ゲット' },
-  { id: 'reviveOrb', icon: '💎', name: '不思議な玉', mode: 'auto', desc: 'ちからつきても 1かいだけ バトルの まえから やりなおし！', hint: 'とても レア！ Sランククリアで でやすい', rare: true },
+  { id: 'reviveOrb', icon: '💎', name: '不思議な玉', mode: 'auto', desc: 'ちからつきても 1かいだけ ボスせんの まえから やりなおし！', hint: 'とても レア！ Sランククリアで でやすい', rare: true },
   { id: 'horn', icon: '📯', name: '援軍の角笛', mode: 'tap', desc: 'なかま 25にんが かけつけて ごうりゅう！', hint: 'ステージクリアや お宝袋で ゲット' },
   { id: 'torch', icon: '🔥', name: '闘志のたいまつ', mode: 'tap', desc: 'つぎの せいかい 1かいだけ ふえる人数が 2ばい！', hint: 'ステージクリアや お宝袋で ゲット' },
   { id: 'magnifier', icon: '🔍', name: '虫眼鏡', mode: 'tap', desc: 'つぎの 1もんだけ ただしい こたえが ピカッと ひかる！', hint: 'ステージクリアや お宝袋で ゲット' },
