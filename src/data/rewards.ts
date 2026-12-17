@@ -41,6 +41,10 @@ export const SKINS: SkinDef[] = [
   { id: 'medieval-king', name: '王冠の民衆王', assetWorld: 'medieval', file: 'leader-skin-king', auraColor: '#DC2626', condition: { type: 'bossDefeated', bossId: 'king' }, hint: 'ステージ5の 国王を たおす' },
   { id: 'medieval-horse-knight', name: '白馬の騎士', assetWorld: 'medieval', file: 'leader-skin-horse-knight', auraColor: '#2563EB', condition: { type: 'worldCleared', worldId: 'medieval' }, hint: '中世の ボス5人を ぜんいん たおす' },
   { id: 'medieval-general', name: '不屈の連覇将軍', assetWorld: 'medieval', file: 'leader-skin-general', auraColor: '#B91C1C', condition: { type: 'endlessBestStreak', n: 5 }, hint: 'エンドレスで 5れんぱ する' },
+  { id: 'ancient-traveler', name: '砂漠の旅人', assetWorld: 'ancient', file: 'leader-skin-traveler', auraColor: '#F59E0B', condition: { type: 'bossDefeated', bossId: 'ancient-scribe' }, hint: '古代 ステージ1の 書記官を たおす' },
+  { id: 'ancient-priest', name: '星読みの古代神官', assetWorld: 'ancient', file: 'leader-skin-priest', auraColor: '#6366F1', condition: { type: 'bossDefeated', bossId: 'ancient-dancer' }, hint: '古代 ステージ3の 踊り子を たおす' },
+  { id: 'ancient-pharaoh', name: '黄金ファラオの装束', assetWorld: 'ancient', file: 'leader-skin-pharaoh', auraColor: '#FACC15', condition: { type: 'bossDefeated', bossId: 'ancient-pharaoh' }, hint: '古代 ステージ5の ファラオを たおす' },
+  { id: 'ancient-camel-knight', name: 'ラクダの砂漠騎士', assetWorld: 'ancient', file: 'leader-skin-camel-knight', auraColor: '#0EA5E9', condition: { type: 'worldCleared', worldId: 'ancient' }, hint: '古代の ボス5人を ぜんいん たおす' },
 ];
 
 export const TITLES: TitleDef[] = [
@@ -50,5 +54,6 @@ export const TITLES: TitleDef[] = [
   { id: 'title-critical', label: '電光石火の論破王', condition: { type: 'criticalWins', n: 5 }, hint: '⚡会心の論破を 5かい きめる' },
   { id: 'title-revenge', label: '不屈のリベンジャー', condition: { type: 'revengeWins', n: 5 }, hint: '🔥リベンジに 5かい せいこうする' },
   { id: 'title-medieval-hero', label: '王都解放の英雄', condition: { type: 'worldCleared', worldId: 'medieval' }, hint: '中世の ボス5人を ぜんいん たおす' },
+  { id: 'title-ancient-hero', label: '砂漠帝国の解放者', condition: { type: 'worldCleared', worldId: 'ancient' }, hint: '古代の ボス5人を ぜんいん たおす' },
   { id: 'title-s-rank', label: '伝説のSランカー', condition: { type: 'anyRankS' }, hint: 'どれかの ボスに ランクSで かつ' },
 ];

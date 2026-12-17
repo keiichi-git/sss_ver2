@@ -18,7 +18,13 @@ export function allClearedStageIds(slot: SaveSlot, stages: readonly StageDef[]):
   return out;
 }
 
-/** ワールドの stageIndex（1 始まり）が解放済みか。Stage 1 は常に解放、以降は前ステージのクリアで解放 */
+/** ワールドが解放済みか。unlock 未指定は初期解放、指定ありは条件ステージを（全学年横断で）クリア済みなら解放 */
+export function isWorldUnlocked(slot: SaveSlot, world: WorldDef, allStages: readonly StageDef[]): boolean {
+  if (!world.unlock) return true;
+  return allClearedStageIds(slot, allStages).has(world.unlock.requiresStageId);
+}
+
+/** ワールドの stageIndex（1 始まり）が解放済みか。Stage 1 は常に解放、以降は前ステージのクリアで解放。ワールド自体の解放は isWorldUnlocked で別に見る */
 export function isStageUnlocked(slot: SaveSlot, world: WorldDef, stageIndex: number): boolean {
   if (stageIndex <= 1) return true;
   const prev = world.stages.find((s) => s.index === stageIndex - 1);

@@ -1,12 +1,13 @@
 import './style.css';
 import './dash.css';
 import { loadQuestionBank } from './data/loader';
-import { ALL_STAGES, DEFAULT_WORLD, WORLDS, getStage, nextStage } from './data/worlds';
+import { ALL_STAGES, DEFAULT_WORLD, WORLDS, getStage, nextStage, worldOfStage } from './data/worlds';
+import { isWorldUnlocked } from './core/progression';
 import { debuffAfterPlay, forcesStretch, isDebuffKind } from './core/debuffs';
 import { pickPartner, reformedAllies } from './core/comboAssist';
 import { addItemToSave, applyStartItem, awardStageItem, awardTreasureItem, consumeEquippedItem, isItemId, setActiveDebuff, useTapItem } from './core/items';
 import { getItemDef, type ItemId } from './data/items';
-import type { StageDebuffKind } from './core/types';
+import type { StageDebuffKind, WorldDef } from './core/types';
 import { allBankQuestions, buildQuestionSet } from './core/questions';
 import { createGame } from './core/game';
 import { carryOverCrowd, createEndlessWave, endlessStageFor, streakAtEnd } from './core/endless';
@@ -46,10 +47,8 @@ const hud = createHud((side) => scene.answerBoss(side), () => retreatEndless());
 const input = createInput(stageEl);
 
 // 時代テーマ（WorldDef.ui）を描画・UI に反映（ワールド追加はデータ定義だけで切り替わる）
-const worldUi = DEFAULT_WORLD.ui;
-setRenderTheme(worldUi);
-(document.getElementById('start-btn') as HTMLElement).textContent = worldUi.startLabel;
-(document.getElementById('hud-mob-ico') as HTMLImageElement).src = `./assets/${worldUi.assetDir}/mob-lv2.webp`;
+let currentWorld: WorldDef = DEFAULT_WORLD;
+let worldUi = currentWorld.ui;
 
 /** 装備中スキンを描画側へ反映（プレイ中・タイトル背景デモ共通） */
 function applyEquippedSkin(): void {
@@ -60,11 +59,25 @@ applyEquippedSkin();
 
 const dashButton = createDashButton(stageEl, worldUi, (held) => input.setDashHeld(held));
 
+/** 時代テーマを切り替える（描画テーマ・出陣ボタン・群衆アイコン・加速ボタン。タイトル BGM は playTitleBgm で） */
+function applyWorldTheme(world: WorldDef): void {
+  currentWorld = world;
+  worldUi = world.ui;
+  setRenderTheme(worldUi);
+  (document.getElementById('start-btn') as HTMLElement).textContent = worldUi.startLabel;
+  (document.getElementById('start-btn') as HTMLElement).dataset.label = worldUi.startLabel;
+  (document.getElementById('hud-mob-ico') as HTMLImageElement).src = `./assets/${worldUi.assetDir}/mob-lv2.webp`;
+  dashButton.setUi(worldUi);
+  backdrop?.resize();
+}
+
+
 const scene = new RunnerScene(canvas, input, {
   onHud: (info) => hud.update(info),
   onFinish: (state, outcome) => finish(state, outcome),
 });
 const backdrop = new TitleBackdrop(canvas);
+applyWorldTheme(currentWorld);
 
 const title = createTitleScreen({
   getSave: () => save,
@@ -72,6 +85,10 @@ const title = createTitleScreen({
     save = s;
     writeSave(save);
     applyEquippedSkin();
+  },
+  onWorldChange: (w) => {
+    applyWorldTheme(w);
+    sound.playBgm('title', worldUi.bgmTheme);
   },
   onStart: (course, genre, stageId, focusMode, revengeMode, adv) => void startGame(course, genre, stageId, focusMode, revengeMode, adv),
   onStartEndless: (course, genre, focusMode, revengeMode, adv) => void startEndless(course, genre, focusMode, revengeMode, adv),
@@ -161,7 +178,9 @@ itemBtnEl.addEventListener('click', (e) => {
   writeSave(save);
 });
 
-const endlessStages = (): StageDef[] => ALL_STAGES;
+/** エンドレスで戦う順：解放済みの時代のボスが順に連なる（古代が解放済みなら中世→古代のオールスター） */
+const endlessStages = (): StageDef[] =>
+  WORLDS.filter((w) => isWorldUnlocked(getActiveSlot(save), w, ALL_STAGES)).flatMap((w) => w.stages);
 
 /** エンドレス連戦を 1 戦目から始める */
 async function startEndless(course: CourseId, genre: string, focusMode: boolean, revengeMode: boolean, adv: AdvancedSelection): Promise<void> {
@@ -214,6 +233,7 @@ function startWave(): void {
     setup.itemId,
   );
   waveModal.hide();
+  applyWorldTheme(worldOfStage(stage.id));
   hud.show(stage);
   scene.resize();
   scene.start(state, stage, getPlayerName(save));
@@ -227,6 +247,7 @@ function persistPlay(state: GameState, outcome: 'win' | 'lose', markCleared: boo
   const playResult = summarizeGame(state, current?.genre ?? '', Date.now());
   const comparison = compareResults(playResult, getPrevious(save, state.course));
   const rewardIdsBefore = new Set([...unlockedSkinIds(getActiveSlot(save)), ...unlockedTitleIds(getActiveSlot(save))]);
+  const worldsBefore = WORLDS.filter((w) => isWorldUnlocked(getActiveSlot(save), w, ALL_STAGES)).map((w) => w.id);
   save = recordPlay(save, playResult);
   // リベンジ記録は出題 OFF でも常に更新（間違いを追加・リベンジ正解で卒業）
   save = applyRevengeRecords(save, state.course, state.records, allBankQuestions(state.course, lastBank));
@@ -246,7 +267,8 @@ function persistPlay(state: GameState, outcome: 'win' | 'lose', markCleared: boo
     for (const id of got) save = addItemToSave(save, id);
   }
   const gotItems = got.map((id) => `${getItemDef(id)?.icon ?? ''} ${getItemDef(id)?.name ?? id}`);
-  return { stage, playResult, comparison, rewardIdsBefore, gotItems };
+  const worldUnlocked = WORLDS.filter((w) => isWorldUnlocked(getActiveSlot(save), w, ALL_STAGES) && !worldsBefore.includes(w.id)).map((w) => `${w.name}：${w.subtitle}`)[0];
+  return { stage, playResult, comparison, rewardIdsBefore, gotItems, worldUnlocked };
 }
 
 /** エンドレスを終えて結果を出す（凱旋・撤退・敗北すべて。そこまでの連覇数は没収しない） */
@@ -359,6 +381,7 @@ async function startGame(course: CourseId, genre: string, stageId: string, focus
   );
   title.hide();
   result.hide();
+  applyWorldTheme(worldOfStage(stage.id));
   hud.show(stage);
   scene.resize();
   scene.start(state, stage, getPlayerName(save));
@@ -399,13 +422,13 @@ function finish(state: GameState, outcome: 'win' | 'lose'): void {
     endEndless(state, streakAtEnd(state.endless.wave, false), false, p);
     return;
   }
-  const { stage, playResult, comparison, rewardIdsBefore, gotItems } = persistPlay(state, outcome, true);
+  const { stage, playResult, comparison, rewardIdsBefore, gotItems, worldUnlocked } = persistPlay(state, outcome, true);
   writeSave(save);
   backdrop.resize();
   sound.jingle(outcome, state.rank ?? playResult.rank);
   const slotNow = getActiveSlot(save);
   const newRewards = [...unlockedSkinIds(slotNow), ...unlockedTitleIds(slotNow)].some((id) => !rewardIdsBefore.has(id));
-  result.show({ state, result: playResult, comparison, stage, outcome, next: nextStage(stage.id), playerName: getPlayerName(save), title: equippedTitleLabel(slotNow), newRewards, gotItems });
+  result.show({ state, result: playResult, comparison, stage, outcome, next: nextStage(stage.id), playerName: getPlayerName(save), title: equippedTitleLabel(slotNow), newRewards, gotItems, worldUnlocked });
 }
 
 function backToTitle(): void {
@@ -482,6 +505,7 @@ document.addEventListener('click', (e) => {
 // タブが裏に回ったら止め、戻ったら再開
 document.addEventListener('visibilitychange', () => sound.setSuspended(document.hidden));
 // 専用イラストを裏で読み込む（読み込み前は Canvas 描画でそのまま遊べる）。完了後にタイトルの顔アイコンを描き直す。
-void preloadAssets().then(() => {
+for (const w of WORLDS) if (w !== DEFAULT_WORLD) void preloadAssets(w);
+void preloadAssets(DEFAULT_WORLD).then(() => {
   if (!running && title.isVisible()) title.show();
 });

@@ -37,7 +37,7 @@ Claude Code に次のように伝えるだけで、順番に実装を進めら�
 - [x] **ステップ 3.2**：[step03.2-rewards-skins-titles.md](step03.2-rewards-skins-titles.md) — ごほうびコレクション（中世中性リーダー着せ替え 6 種 ＋ 称号バッジ）
 - [x] **ステップ 3.3**：[step03.3-endless-mode.md](step03.3-endless-mode.md) — エンドレスモード（道中 5 問＋ボス 1 体・任意凱旋＆精鋭引き継ぎ・連覇記録）
 - [x] **ステップ 3.3.5**：[step03.3.5-debuffs-items-combo.md](step03.3.5-debuffs-items-combo.md) — バトル大進化（時代大将デバフ・ストックアイテム 10 種・相関合体＆改心援護）
-- [ ] **ステップ 3.4**：[step03.4-world2-ancient.md](step03.4-world2-ancient.md) — World 2「古代（砂漠帝国への逆襲）」追加 ＆ ワールド切替 UI・オリエンタル調 BGM・古代着せ替え 4 種
+- [x] **ステップ 3.4**：[step03.4-world2-ancient.md](step03.4-world2-ancient.md) — World 2「古代（砂漠帝国への逆襲）」追加 ＆ ワールド切替 UI・オリエンタル調 BGM・古代着せ替え 4 種
 
 ---
 

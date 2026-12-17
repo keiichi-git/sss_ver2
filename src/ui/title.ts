@@ -2,8 +2,8 @@ import { COURSES, COURSE_ORDER } from '../data/courses';
 import { availableExamMode, effectiveExamMode } from '../core/grades';
 import { GENRE_LABELS, genreLabel as genreLabel2 } from '../data/genres';
 import { joinGenre, splitGenre } from '../core/genreSel';
-import { ALL_STAGES, DEFAULT_WORLD } from '../data/worlds';
-import { allClearedStageIds, hasNewRecords, isStageUnlocked, nextChallengeStage } from '../core/progression';
+import { ALL_STAGES, DEFAULT_WORLD, WORLDS, worldOfStage } from '../data/worlds';
+import { allClearedStageIds, hasNewRecords, isStageUnlocked, isWorldUnlocked, nextChallengeStage } from '../core/progression';
 import { equippedSkinDef, equippedTitleLabel, newlyUnlockedRewardIds } from '../core/rewards';
 import { assetUrl } from '../render/assets';
 import { createItemsModal, equippedItemLabel } from './itemsModal';
@@ -24,7 +24,7 @@ import { formatBossLine } from '../core/lines';
 import { FUN_GENRES } from '../data/fun';
 import { bossIconDataUrl } from '../render/bossIcon';
 import { MIX_GENRE } from '../core/types';
-import type { CourseId, ExamMode, ExamTier, SaveData, StageDef } from '../core/types';
+import type { CourseId, ExamMode, ExamTier, SaveData, StageDef, WorldDef } from '../core/types';
 
 export interface TitleScreen {
   /** タイトルを表示。preferStageId を渡すとそのステージを選択、省略時は次の未クリア */
@@ -60,6 +60,8 @@ export interface TitleOptions {
   getSave: () => SaveData;
   /** 5枠セーブの変更（枠切替・名前変更・削除）を本体へ通知（保存は本体側） */
   onSaveChange: (save: SaveData) => void;
+  /** タイトルで見ているワールドが変わった（背景・BGM・テーマの切替用） */
+  onWorldChange: (world: WorldDef) => void;
   /** エンドレス連戦で出陣 */
   onStartEndless: (course: CourseId, genre: string, focusMode: boolean, revengeMode: boolean, adv: AdvancedSelection) => void;
   onStart: (course: CourseId, genre: string, stageId: string, focusMode: boolean, revengeMode: boolean, adv: AdvancedSelection) => void;
@@ -149,13 +151,22 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     stretchMode = init?.stretchMode === true;
     stageId = nextStageId();
   }
-  const nextStageId = (): string => nextChallengeStage(getActiveSlot(opts.getSave()), DEFAULT_WORLD).id;
+  let world: WorldDef = DEFAULT_WORLD;
+  const worldOpen = (w: WorldDef = world): boolean => isWorldUnlocked(getActiveSlot(opts.getSave()), w, ALL_STAGES);
+  const nextStageId = (): string => (worldOpen() ? nextChallengeStage(getActiveSlot(opts.getSave()), world).id : world.stages[0].id);
+  /** 遊べる中で次に挑む時代（最後に解放された、未クリアのステージがある時代）を選ぶ */
+  const bestWorld = (): WorldDef => {
+    const slot = getActiveSlot(opts.getSave());
+    const cleared = allClearedStageIds(slot, ALL_STAGES);
+    const open = WORLDS.filter((w) => isWorldUnlocked(slot, w, ALL_STAGES));
+    return open.find((w) => w.stages.some((st) => !cleared.has(st.id))) ?? open[open.length - 1] ?? DEFAULT_WORLD;
+  };
   loadSelection();
   const currentGenre = (): string => joinGenre([...weakSel, ...funSel]);
   const playerName = (): string => getPlayerName(opts.getSave());
 
   function currentStage(): StageDef {
-    return ALL_STAGES.find((s) => s.id === stageId) ?? ALL_STAGES[0];
+    return world.stages.find((s) => s.id === stageId) ?? world.stages[0];
   }
 
   function pickTaunt(): void {
@@ -165,11 +176,32 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
 
   function renderFoe(): void {
     const st = currentStage();
+    const open = worldOpen();
     foeFace.src = bossIconDataUrl(st.boss.visualKind, 72);
-    foeStage.textContent = `ステージ ${st.index}　${st.name}`;
-    foeName.textContent = `${st.boss.name}`;
-    pickTaunt();
+    foeFace.style.filter = open ? '' : 'brightness(0) opacity(.5)';
+    foeStage.textContent = open ? `ステージ ${st.index}　${st.name}` : `🔒 ${world.unlock?.hint ?? ''}`;
+    foeName.textContent = open ? `${st.boss.name}` : '？？？';
+    if (open) pickTaunt();
+    else foeTaunt.textContent = '';
   }
+
+  function renderWorldBar(): void {
+    const label = document.getElementById('world-name') as HTMLElement;
+    label.textContent = `${worldOpen() ? '' : '🔒 '}${world.name}：${world.subtitle}`;
+    const idx = WORLDS.indexOf(world);
+    (document.getElementById('world-prev') as HTMLButtonElement).disabled = idx <= 0;
+    (document.getElementById('world-next') as HTMLButtonElement).disabled = idx >= WORLDS.length - 1;
+  }
+  const moveWorld = (d: number): void => {
+    const nw = WORLDS[WORLDS.indexOf(world) + d];
+    if (!nw) return;
+    world = nw;
+    stageId = nextStageId();
+    opts.onWorldChange(world);
+    renderAll();
+  };
+  (document.getElementById('world-prev') as HTMLElement).addEventListener('click', () => moveWorld(-1));
+  (document.getElementById('world-next') as HTMLElement).addEventListener('click', () => moveWorld(1));
 
   function renderMode(): void {
     const endless = mode === 'endless';
@@ -179,6 +211,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
       b.setAttribute('aria-selected', String(on));
     }
     map.classList.toggle('hidden', endless);
+    (document.getElementById('world-bar') as HTMLElement).classList.toggle('hidden', endless);
     (document.getElementById('foe-card') as HTMLElement).classList.toggle('hidden', endless);
     (document.getElementById('endless-card') as HTMLElement).classList.toggle('hidden', !endless);
     const best = getActiveSlot(opts.getSave()).stats.endlessBestStreak;
@@ -198,12 +231,14 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     const slot = getActiveSlot(opts.getSave());
     const cleared = allClearedStageIds(slot, ALL_STAGES);
     const next = nextStageId();
+    const wOpen = worldOpen();
+    startBtn.disabled = busy || (!wOpen && mode === 'stage');
     map.textContent = '';
-    for (const st of ALL_STAGES) {
+    for (const st of world.stages) {
       const b = document.createElement('button');
       b.type = 'button';
       const isCleared = cleared.has(st.id);
-      const unlocked = isStageUnlocked(slot, DEFAULT_WORLD, st.index);
+      const unlocked = wOpen && isStageUnlocked(slot, world, st.index);
       b.className =
         'stage-node' + (st.id === stageId ? ' selected' : '') + (st.id === next && !isCleared ? ' next' : '') + (unlocked ? '' : ' locked');
       b.disabled = !unlocked;
@@ -359,6 +394,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   }
 
   function renderAll(): void {
+    renderWorldBar();
     renderMode();
     renderMap();
     renderFoe();
@@ -488,7 +524,10 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
       const save = opts.getSave();
       const slot = getActiveSlot(save);
       const pref = ALL_STAGES.find((s) => s.id === preferStageId);
-      stageId = pref && isStageUnlocked(slot, DEFAULT_WORLD, pref.index) ? pref.id : nextStageId();
+      const nextW = pref ? worldOfStage(pref.id) : bestWorld();
+      world = nextW;
+      opts.onWorldChange(world); // 本体のテーマ・BGM をタイトルで見ている時代に合わせる
+      stageId = pref && worldOpen() && isStageUnlocked(slot, world, pref.index) ? pref.id : nextStageId();
       renderAll();
       root.classList.remove('hidden');
     },
@@ -497,7 +536,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     start,
     setBusy(b) {
       busy = b;
-      startBtn.disabled = b;
+      startBtn.disabled = b || (!worldOpen() && mode === 'stage');
       startBtn.dataset.label ??= startBtn.textContent ?? '';
       startBtn.textContent = b ? 'じゅんびちゅう…' : (startBtn.dataset.label ?? '');
     },

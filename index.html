@@ -71,7 +71,11 @@
         </header>
 
         <div class="map-card">
-          <div class="map-head">王都への逆襲 <small>てきを えらんでね</small></div>
+          <div id="world-bar" class="map-head world-bar">
+            <button id="world-prev" class="world-arrow" type="button" aria-label="まえの時代">◀</button>
+            <span id="world-name" class="world-name">中世：王都への逆襲</span>
+            <button id="world-next" class="world-arrow" type="button" aria-label="つぎの時代">▶</button>
+          </div>
           <div class="mode-pills" role="tablist">
             <button id="mode-stage" class="mode-pill selected" type="button" role="tab" aria-selected="true">🏰 ステージ</button>
             <button id="mode-endless" class="mode-pill" type="button" role="tab" aria-selected="false">♾️ エンドレス</button>
@@ -233,6 +237,7 @@
               <div><dt>最大コンボ</dt><dd id="stat-combo">0</dd></div>
             </dl>
           </div>
+          <div id="result-world" class="result-rewards hidden"></div>
           <div id="result-items" class="result-rewards hidden"></div>
           <div id="result-rewards" class="result-rewards hidden">🎁 あたらしい ごほうび を ゲット！（きろく で そうびしよう）</div>
           <div id="result-revenge" class="result-revenge hidden"></div>

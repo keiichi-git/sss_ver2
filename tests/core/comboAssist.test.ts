@@ -31,15 +31,18 @@ const seq = (...v: number[]) => {
   return () => v[Math.min(i++, v.length - 1)];
 };
 
+/** 3.3.5 時点の中世内 3 組（古代の相関は 3.4 で追加） */
+const MED3 = BOSS_RELATIONS.slice(0, 3);
+
 describe('相関ペア検索', () => {
   it('relationsOf は双方向', () => {
-    expect(relationsOf('prince').map((r) => r.partnerId).sort()).toEqual(['elite-student', 'king']);
-    expect(relationsOf('king').map((r) => r.partnerId)).toEqual(['prince']);
-    expect(relationsOf('local-lord').map((r) => r.partnerId)).toEqual(['noble']);
-    expect(relationsOf('noble').map((r) => r.partnerId)).toEqual(['local-lord']);
-    expect(relationsOf('elite-student').map((r) => r.partnerId)).toEqual(['prince']);
-    expect(relationsOf('nobody')).toEqual([]);
-    expect(BOSS_RELATIONS.length).toBe(3);
+    expect(relationsOf('prince', MED3).map((r) => r.partnerId).sort()).toEqual(['elite-student', 'king']);
+    expect(relationsOf('king', MED3).map((r) => r.partnerId)).toEqual(['prince']);
+    expect(relationsOf('local-lord', MED3).map((r) => r.partnerId)).toEqual(['noble']);
+    expect(relationsOf('noble', MED3).map((r) => r.partnerId)).toEqual(['local-lord']);
+    expect(relationsOf('elite-student', MED3).map((r) => r.partnerId)).toEqual(['prince']);
+    expect(relationsOf('nobody', MED3)).toEqual([]);
+    expect(BOSS_RELATIONS.length).toBe(11);
   });
   it('pickPartner は相棒のボス情報とタグ・セリフを返す', () => {
     const p = pickPartner('king', WORLDS)!;

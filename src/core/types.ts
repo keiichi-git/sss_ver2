@@ -126,6 +126,8 @@ export interface WorldDef {
   ui: WorldUiTheme;
   /** この時代の大将（最終ステージのボス）を倒すと、次の挑戦に付くステージ跨ぎデバフ */
   bossDebuff?: StageDebuffKind;
+  /** 解放条件（省略＝初期解放）：指定ステージを 1 回以上クリア（学年横断） */
+  unlock?: { requiresStageId: string; hint: string };
 }
 
 /** 知識系問題バンク。 bank[courseId][subjectId] = Question[] */

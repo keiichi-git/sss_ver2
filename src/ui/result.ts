@@ -2,6 +2,7 @@ import type { ComparisonResult, CourseId, GameState, PlayResult, StageDef } from
 import { bossIconDataUrl } from '../render/bossIcon';
 import { genreLabel } from './title';
 import { buildAiAnswerUrl, buildGeminiQuery, formatBossLine } from '../core/lines';
+import { worldOfStage } from '../data/worlds';
 import { isFunGenre } from '../data/fun';
 
 export interface ResultData {
@@ -20,6 +21,8 @@ export interface ResultData {
   /** エンドレス連戦の結果（通常ステージは未設定） */
   /** 今回ゲットしたアイテム表示（例：['🔍 虫眼鏡']） */
   gotItems?: string[];
+  /** 今回あたらしく解放された時代（例：『古代：砂漠帝国への逆襲』）。無ければ省略 */
+  worldUnlocked?: string;
   endless?: { streak: number; newRecord: boolean; triumph: boolean };
 }
 
@@ -118,7 +121,10 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
   }
 
   return {
-    show({ state, result, comparison, stage, outcome, next, playerName, title, newRewards, endless, gotItems }) {
+    show({ state, result, comparison, stage, outcome, next, playerName, title, newRewards, endless, gotItems, worldUnlocked }) {
+      const worldEl = $('result-world');
+      worldEl.textContent = worldUnlocked ? `🌍 新たな時代『${worldUnlocked}』が解放された！！` : '';
+      worldEl.classList.toggle('hidden', !worldUnlocked);
       const itemsEl = $('result-items');
       itemsEl.textContent = gotItems && gotItems.length > 0 ? `🎒 アイテム ゲット！ ${gotItems.join(' ・ ')}` : '';
       itemsEl.classList.toggle('hidden', !gotItems || gotItems.length === 0);
@@ -126,7 +132,7 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
       titleEl.textContent = title ? `🏅 ${title}` : '';
       titleEl.classList.toggle('hidden', !title);
       const win = outcome === 'win' || (!!endless && endless.streak > 0);
-      const finalClear = !endless && win && next === null;
+      const finalClear = !endless && win && (next === null || worldOfStage(next.id).id !== worldOfStage(stage.id).id);
       canNext = !endless && win && next !== null;
 
       sheet.querySelector('.confetti')?.remove();

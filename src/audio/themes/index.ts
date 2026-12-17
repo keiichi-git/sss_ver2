@@ -1,4 +1,5 @@
 // 時代別 BGM テーマのレジストリ。新しい時代は themes/ に曲を足してここへ登録するだけ。
+import { ancient } from './ancient';
 import { medieval } from './medieval';
 import type { BgmTheme } from './types';
 
@@ -8,6 +9,7 @@ export const DEFAULT_THEME_ID = 'medieval';
 
 const THEMES: Record<string, BgmTheme> = {
   medieval,
+  ancient,
 };
 
 /** 未知 ID・未指定は medieval にフォールバック */

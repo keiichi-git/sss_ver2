@@ -66,6 +66,11 @@ export const ATTACK_DRAWERS: Record<string, AttackDrawer> = {
   duchess: (a) => drawWindBlades(a.ctx, a.sx, a.sy, a.y, a.k, a.e, a.time),
   prince: (a) => drawSlashWaves(a.ctx, a.v, a.sx, a.sy, a.y, a.k, a.e, a.time),
   king: (a) => drawThunder(a.ctx, a.v, a.g, a.sx, a.y, a.k, a.e, a.time),
+  scribe: (a) => drawScrollStorm(a),
+  charioteer: (a) => drawDustCharge(a),
+  dancer: (a) => drawGoldRibbons(a),
+  queen: (a) => drawCobraSand(a),
+  pharaoh: (a) => drawPyramidThunder(a),
 };
 
 /** 未登録種別のフォールバック：白金色のエネルギー波が迫る */
@@ -297,5 +302,248 @@ function drawThunder(ctx: CanvasRenderingContext2D, v: View, g: AttackGeom, x: n
   for (let i = 0; i < 4; i++) {
     const a = t * 3 + i * 1.6;
     star5(ctx, x + Math.cos(a) * 110 * u * (0.5 + e), topY + Math.sin(a * 1.3) * 50 * u, (6 + 8 * e) * u);
+  }
+}
+
+/** scribe: 渦を巻いて迫るパピルスの巻物（象形文字風のしるし付き） */
+function drawScrollStorm({ ctx, v, sx, sy, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {
+    const f = clamp(e * 1.2 - i * 0.08, 0, 1);
+    if (f <= 0) continue;
+    const a = t * 3 + i * 1.26 + f * 5;
+    const R = (60 + 110 * (1 - f * 0.5)) * u * (0.5 + e);
+    const px = sx + Math.cos(a) * R;
+    const py = lerp(sy, y, f) + Math.sin(a) * R * 0.35;
+    const w = 70 * k * 0.9;
+    const h = 40 * k * 0.9;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(Math.sin(a) * 0.5 + t * 2);
+    ctx.fillStyle = '#FEF3C7';
+    ctx.strokeStyle = '#92400E';
+    ctx.lineWidth = Math.max(1.5, 2.5 * k);
+    ctx.beginPath();
+    ctx.rect(-w / 2, -h / 2, w, h);
+    ctx.fill();
+    ctx.stroke();
+    // 巻き端（両端の筒）
+    ctx.fillStyle = '#D97706';
+    ctx.fillRect(-w / 2 - h * 0.1, -h / 2 - h * 0.08, h * 0.2, h * 1.16);
+    ctx.fillRect(w / 2 - h * 0.1, -h / 2 - h * 0.08, h * 0.2, h * 1.16);
+    // 象形文字風のしるし
+    ctx.strokeStyle = '#1D4ED8';
+    ctx.lineWidth = Math.max(1, 2 * k);
+    for (let j = 0; j < 3; j++) {
+      const gx = -w * 0.28 + j * w * 0.28;
+      ctx.beginPath();
+      if (j === 0) ctx.arc(gx, 0, h * 0.14, 0, Math.PI * 2);
+      else if (j === 1) {
+        ctx.moveTo(gx, -h * 0.22);
+        ctx.lineTo(gx, h * 0.22);
+        ctx.moveTo(gx - h * 0.12, -h * 0.08);
+        ctx.lineTo(gx + h * 0.12, -h * 0.08);
+      } else {
+        ctx.moveTo(gx - h * 0.14, h * 0.15);
+        ctx.quadraticCurveTo(gx, -h * 0.25, gx + h * 0.14, h * 0.15);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+/** charioteer: 砂塵を巻き上げて突進する戦車（車輪と馬のシルエット） */
+function drawDustCharge({ ctx, v, g, sx, sy, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  // 前へ流れる砂のすじ
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(217,119,6,0.55)';
+  ctx.lineWidth = Math.max(2, 5 * u);
+  for (let i = 0; i < 9; i++) {
+    const f = (t * 2.2 + i / 9) % 1;
+    const dx = (i - 4) * 38 * u * (0.4 + e);
+    const yy = lerp(sy, y + 30 * u, f);
+    const len = (20 + 90 * f) * u;
+    ctx.beginPath();
+    ctx.moveTo(sx + dx * (0.3 + f), yy - len);
+    ctx.lineTo(sx + dx * (0.3 + f), yy);
+    ctx.stroke();
+  }
+  // 土煙
+  for (let i = 0; i < 7; i++) {
+    const f = (t * 1.5 + i / 7) % 1;
+    const side = i % 2 ? 1 : -1;
+    const px = sx + side * (20 + f * 120 + i * 6) * u * (0.5 + e);
+    const py = lerp(sy, y, e) + f * 40 * u + Math.sin(t * 9 + i) * 3 * u;
+    ctx.fillStyle = `rgba(222,190,130,${0.6 * (1 - f)})`;
+    ctx.beginPath();
+    ctx.arc(px, py, (14 + 38 * f) * u * (0.6 + e), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // 戦車の影（馬の頭＋車輪）
+  ctx.save();
+  ctx.translate(sx, y);
+  ctx.scale(k * 0.9, k * 0.9);
+  ctx.fillStyle = 'rgba(120,53,15,0.85)';
+  ctx.strokeStyle = '#451A03';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-60, 10);
+  ctx.lineTo(-60, -18);
+  ctx.lineTo(-20, -18);
+  ctx.lineTo(-20, 10);
+  ctx.closePath();
+  ctx.fill();
+  // 馬の頭
+  ctx.beginPath();
+  ctx.moveTo(20, 10);
+  ctx.lineTo(28, -30);
+  ctx.lineTo(44, -48);
+  ctx.lineTo(58, -40);
+  ctx.lineTo(50, -26);
+  ctx.lineTo(52, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#FDE68A';
+  ctx.beginPath();
+  ctx.arc(48, -38, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  // 回る車輪
+  ctx.strokeStyle = '#FBBF24';
+  ctx.lineWidth = 4;
+  ctx.translate(-40, 12);
+  ctx.rotate(t * 14);
+  ctx.beginPath();
+  ctx.arc(0, 0, 20, 0, Math.PI * 2);
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2;
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(a) * 20, Math.sin(a) * 20);
+  }
+  ctx.stroke();
+  ctx.restore();
+  void g;
+}
+
+/** dancer: 金のリボンが渦を巻いて迫り、きらきら光る */
+function drawGoldRibbons({ ctx, v, sx, sy, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  ctx.lineCap = 'round';
+  const seg = 14;
+  for (let r = 0; r < 4; r++) {
+    const base = t * 4 + r * (Math.PI / 2);
+    ctx.beginPath();
+    for (let i = 0; i <= seg; i++) {
+      const f = i / seg;
+      const a = base + f * 6;
+      const R = (20 + 150 * f) * u * (0.5 + e);
+      const px = sx + Math.cos(a) * R;
+      const py = lerp(sy, y, e) + f * 20 * u + Math.sin(a) * R * 0.3;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = r % 2 ? 'rgba(244,114,182,0.9)' : 'rgba(251,191,36,0.95)';
+    ctx.lineWidth = Math.max(3, 12 * k);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,251,235,0.85)';
+    ctx.lineWidth = Math.max(1, 3.5 * k);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#FFFBEB';
+  for (let i = 0; i < 6; i++) {
+    const a = t * 3 + i * 1.05;
+    const r = (60 + 100 * ((t + i * 0.37) % 1)) * u * (0.5 + e);
+    star5(ctx, sx + Math.cos(a) * r, lerp(sy, y, e) + Math.sin(a) * r * 0.35, (5 + 6 * e) * u);
+  }
+}
+
+/** queen: 金色の砂嵐の渦にコブラの頭が浮かぶ */
+function drawCobraSand({ ctx, v, sx, sy, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const cy = lerp(sy, y, e);
+  // 金の砂粒の渦
+  for (let i = 0; i < 18; i++) {
+    const f = (t * 1.3 + i / 18) % 1;
+    const a = i * 2.4 + t * 5;
+    const r = (30 + 150 * f) * u * (0.5 + e);
+    ctx.fillStyle = `rgba(${i % 3 ? '251,191,36' : '254,243,199'},${0.85 * (1 - f)})`;
+    ctx.beginPath();
+    ctx.arc(sx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.4, Math.max(1.5, (5 - 3 * f) * u), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // コブラのシルエット（広がったフードと頭）
+  ctx.save();
+  ctx.translate(sx, cy);
+  ctx.scale(k * 0.9, k * 0.9);
+  ctx.rotate(Math.sin(t * 5) * 0.08);
+  ctx.fillStyle = 'rgba(180,83,9,0.9)';
+  ctx.strokeStyle = '#FDE68A';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-8, 60);
+  ctx.quadraticCurveTo(-14, 20, -44, -6);
+  ctx.quadraticCurveTo(-34, -46, 0, -52);
+  ctx.quadraticCurveTo(34, -46, 44, -6);
+  ctx.quadraticCurveTo(14, 20, 8, 60);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#FEF08A';
+  ctx.beginPath();
+  ctx.arc(-9, -28, 3.5, 0, Math.PI * 2);
+  ctx.arc(9, -28, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** pharaoh: 黄金のピラミッドが光り、金の稲妻が降りそそぐ */
+function drawPyramidThunder({ ctx, v, g, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const topY = g.groundY - 380 * u * g.scale;
+  const R = (120 + 260 * e) * u;
+  const rg = ctx.createRadialGradient(sx, topY, 10 * u, sx, topY, R);
+  rg.addColorStop(0, 'rgba(253,224,71,0.85)');
+  rg.addColorStop(1, 'rgba(253,224,71,0)');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.arc(sx, topY, R, 0, Math.PI * 2);
+  ctx.fill();
+  // 光るピラミッド
+  const pw = (60 + 70 * e) * u;
+  const ph = pw * 0.9;
+  ctx.fillStyle = `rgba(251,191,36,${0.6 + 0.3 * Math.sin(t * 12)})`;
+  ctx.strokeStyle = '#FFFBEB';
+  ctx.lineWidth = Math.max(2, 3 * u);
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(sx, topY - ph * 0.6);
+  ctx.lineTo(sx + pw, topY + ph * 0.4);
+  ctx.lineTo(sx - pw, topY + ph * 0.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // 金の稲妻
+  const seg = 9;
+  const bolts = e > 0.6 ? 3 : 2;
+  ctx.lineCap = 'round';
+  const startY = topY + ph * 0.4;
+  for (let b = 0; b < bolts; b++) {
+    const bx = sx + (b - (bolts - 1) / 2) * 60 * u * (0.4 + e);
+    const endY = lerp(startY, y + 40 * u, 0.4 + 0.6 * e);
+    ctx.beginPath();
+    ctx.moveTo(bx, startY);
+    for (let i = 1; i <= seg; i++) {
+      const f = i / seg;
+      const jx = Math.sin(t * 40 + i * 2.3 + b * 5) * 26 * u * (0.5 + e);
+      ctx.lineTo(bx + jx * (i < seg ? 1 : 0.4), lerp(startY, endY, f));
+    }
+    ctx.strokeStyle = 'rgba(245,158,11,0.9)';
+    ctx.lineWidth = Math.max(3, 14 * k);
+    ctx.stroke();
+    ctx.strokeStyle = '#FFFBEB';
+    ctx.lineWidth = Math.max(1.5, 5 * k);
+    ctx.stroke();
   }
 }
