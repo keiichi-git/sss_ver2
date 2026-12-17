@@ -29,7 +29,7 @@ Claude Code に次のように伝えるだけで、順番に実装を進めら�
 - [x] **ステップ 2.6.1**：[step02.6.1-high-exam-questions.md](step02.6.1-high-exam-questions.md) — 問題データ大拡充① 高校受験 4 教科 ＆ 品質自動チェック強化
 - [x] **ステップ 2.6.2**：[step02.6.2-jr-grades-questions.md](step02.6.2-jr-grades-questions.md) — 問題データ大拡充② 中学 1〜3 年 全 12 ファイル
 - [x] **ステップ 2.6.3**：[step02.6.3-elem-grades-questions.md](step02.6.3-elem-grades-questions.md) — 問題データ大拡充③ 小学 1〜6 年 ＋ 中学受験 全 21 ファイル
-- [-] **ステップ 2.6.4**：[step02.6.4-fun-questions.md](step02.6.4-fun-questions.md) — 問題データ大拡充④ お遊び（ネットミーム・雑学）健全ネタ拡充
+- [x] **ステップ 2.6.4**：[step02.6.4-fun-questions.md](step02.6.4-fun-questions.md) — 問題データ大拡充④ お遊び（ネットミーム・雑学）健全ネタ拡充
 
 ### Phase 3（やり込み・エンドレス・新時代拡張）
 - [x] **ステップ 3.0**：[step03.0-phase3-foundation.md](step03.0-phase3-foundation.md) — Phase 3 共通土台整備（累計戦績スキーマ v6 ＋ マルチワールド＆スキン動的アセット土台）
