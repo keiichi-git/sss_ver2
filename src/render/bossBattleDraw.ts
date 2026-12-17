@@ -1,11 +1,12 @@
 // ボス戦の描画（ステージ上のボス・本気オーラ・リボン・会心バナー・スピード演出・吹き出し・合体援軍カットイン）。
 // 進行ステートマシン（bossBattle.ts）から分離した「見た目だけ」の関数群。状態は BossDrawState で受け取り、ここでは更新しない。
-import type { BossAnswerResult, GameState } from '../core/types';
+import type { BossAnswerResult, BossVisualKind, GameState, TurnAssistKind } from '../core/types';
 import { isEnemyAssist } from '../core/comboAssist';
 import { formatBossLine } from '../core/lines';
 import { clamp, roundRect, outlinedText, fitSize, FONT } from './view';
 import { sound } from '../audio/sound';
-import { drawBoss, type BossDraw, type BossExpr } from './boss';
+import { drawBoss, drawBossHead, type BossDraw, type BossExpr } from './boss';
+import { getBossSprite } from './assets';
 import { drawBossAttack } from './bosses/attacks';
 import type { BattleHost } from './bossBattle';
 
@@ -25,25 +26,159 @@ export interface BossDrawState {
   speedMult: number;
   /** 固有攻撃の進行度 0..1（0 なら描かない） */
   attackP: number;
+  /** このターンの助っ人（相棒ボス／改心ボス）。null なら出さない */
+  assist: AssistView | null;
+}
+
+/** 隣に並んで参戦する助っ人の描画情報（BossBattle がターン開始時に確定し、そのターンの演出が終わるまで保持） */
+export interface AssistView {
+  kind: TurnAssistKind;
+  name: string;
+  visualKind: BossVisualKind;
+  assetWorld: string;
+  /** 駆けつけセリフ（相棒ボスのみ） */
+  line?: string;
+  /** 登場からの経過秒 */
+  t: number;
+}
+
+const easeOutCubic = (k: number): number => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
+
+/** 助っ人の立ち絵（足元基準）。スライドイン＋合体オーラ。sprite 未読込は Canvas シルエットでフォールバック */
+function drawAssistFigure(ctx: CanvasRenderingContext2D, h: BattleHost, a: AssistView, x: number, groundY: number, H: number, ally: boolean): void {
+  const t = h.time;
+  const img = getBossSprite(a.assetWorld, a.visualKind);
+  ctx.save();
+  ctx.globalAlpha = clamp(a.t / 0.2, 0, 1);
+  // オーラ（ピンク＋金 ／ シアン＋金）
+  const cy = groundY - H * 0.5;
+  const R = H * (0.62 + 0.04 * Math.sin(t * 6));
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, cy, R * 0.1, x, cy, R);
+  g.addColorStop(0, ally ? 'rgba(56,189,248,0.6)' : 'rgba(244,114,182,0.6)');
+  g.addColorStop(0.55, ally ? 'rgba(125,211,252,0.28)' : 'rgba(251,113,133,0.28)');
+  g.addColorStop(1, 'rgba(250,204,21,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, cy, R, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(253,224,71,0.8)';
+  for (let i = 0; i < 6; i++) {
+    const f = (t * 0.9 + i / 6) % 1;
+    const px = x + Math.sin(i * 2.3 + t) * R * 0.55;
+    ctx.beginPath();
+    ctx.arc(px, groundY - f * H * 1.05, Math.max(1.5, H * 0.02 * (1 - f)), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  // 本体
+  const bob = -Math.abs(Math.sin(t * 2.6)) * H * 0.012;
+  ctx.translate(x, groundY + bob);
+  if (img) {
+    const S = H * 1.1;
+    ctx.drawImage(img, -S / 2, -S * 0.97, S, S);
+  } else {
+    ctx.fillStyle = ally ? '#0EA5E9' : '#DB2777';
+    ctx.strokeStyle = '#1E293B';
+    ctx.lineWidth = Math.max(2, H * 0.02);
+    ctx.beginPath();
+    ctx.moveTo(-H * 0.17, -H * 0.5);
+    ctx.lineTo(H * 0.17, -H * 0.5);
+    ctx.lineTo(H * 0.25, -H * 0.03);
+    ctx.lineTo(-H * 0.25, -H * 0.03);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.translate(0, -H * 0.7);
+    ctx.scale(H, H);
+    drawBossHead(ctx, a.visualKind, 'taunt', t, true);
+  }
+  ctx.restore();
+}
+
+/** 助っ人の常時バナー（問題吹き出し直下のレーン。ボス HP バー・ゲージとは重ならない） */
+function drawAssistBanner(ctx: CanvasRenderingContext2D, h: BattleHost, a: AssistView, y: number): void {
+  const v = h.v;
+  const ally = !isEnemyAssist(a.kind);
+  const effect =
+    a.kind === 'comboAttack' ? '💥合体攻撃(ひがい×1.2)'
+    : a.kind === 'substitute' ? '🛡️変わり身(こうげき×0.8)'
+    : a.kind === 'allyCombo' ? '⚔️合体突撃(こうげき×1.2)'
+    : '🛡️身代わりガード(ひがい×0.8)';
+  const text = ally ? `✨ ${a.name}が助っ人に！ ${effect}` : `🤝 ${a.name}参戦！ ${effect}`;
+  const slide = easeOutCubic(a.t / 0.35);
+  const size = fitSize(ctx, text, v.w * 0.9 - 24 * v.u, 22 * v.u);
+  ctx.font = `900 ${size}px ${FONT}`;
+  const bw = Math.min(v.w - 8, ctx.measureText(text).width + size * 1.4);
+  const bh = size * 1.6;
+  ctx.save();
+  ctx.globalAlpha = slide;
+  ctx.translate(v.cx + (1 - slide) * (ally ? -1 : 1) * v.w * 0.4, y);
+  const g = ctx.createLinearGradient(-bw / 2, 0, bw / 2, 0);
+  if (ally) {
+    g.addColorStop(0, '#0369A1');
+    g.addColorStop(0.5, '#0EA5E9');
+    g.addColorStop(1, '#0369A1');
+  } else {
+    g.addColorStop(0, '#9D174D');
+    g.addColorStop(0.5, '#DB2777');
+    g.addColorStop(1, '#9D174D');
+  }
+  ctx.shadowColor = ally ? '#38BDF8' : '#F472B6';
+  ctx.shadowBlur = 10 * v.u;
+  ctx.fillStyle = g;
+  roundRect(ctx, -bw / 2, -bh / 2, bw, bh, bh * 0.3);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#FDE68A';
+  ctx.lineWidth = Math.max(2, size * 0.1);
+  ctx.stroke();
+  outlinedText(ctx, text, 0, 0, size, '#FFFFFF', ally ? '#0C4A6E' : '#831843');
+  // 駆けつけセリフ（相棒ボスのみ・バナー直下に固定表示）
+  if (a.line) {
+    const ls = fitSize(ctx, `「${a.line}」`, v.w * 0.88, 20 * v.u);
+    outlinedText(ctx, `「${a.line}」`, 0, bh * 0.5 + ls * 0.85, ls, '#FBCFE8', '#831843');
+  }
+  ctx.restore();
+}
+
+/** 敵の相棒ボスをメインボスの隣へ（0.82 倍・横からスライドイン） */
+function drawPartnerBeside(ctx: CanvasRenderingContext2D, h: BattleHost, bg: BossGeom, a: AssistView): void {
+  const v = h.v;
+  const H = 330 * v.u * bg.scale * 0.82;
+  const half = H * 0.4;
+  // メインボスの半身ぶん横へ。右端に収まるようクランプ（画面外へはみ出さない）
+  const side = bg.x + 330 * v.u * bg.scale * 0.42 <= v.w - half ? 1 : -1;
+  const off = Math.min(330 * v.u * bg.scale * 0.5, Math.max(half, v.w - half - bg.x));
+  const target = bg.x + side * (side > 0 ? off : 330 * v.u * bg.scale * 0.5);
+  const x = clamp(target, half, v.w - half);
+  const from = side > 0 ? v.w + H * 0.5 : -H * 0.5;
+  const px = from + (x - from) * easeOutCubic(a.t / 0.45);
+  drawAssistFigure(ctx, h, a, px, bg.groundY, H, false);
+}
+
+/** 味方の改心ボスをリーダー＆群衆の空きスペース側へ（手前・横からスライドイン）。群衆より前面に描く */
+export function drawAllyBeside(ctx: CanvasRenderingContext2D, h: BattleHost, a: AssistView | null): void {
+  if (!a || isEnemyAssist(a.kind) || !(h.phase === 'ask' || h.phase === 'act')) return;
+  const v = h.v;
+  const cp = h.crowdPos();
+  const H = 330 * v.u * 0.62;
+  const half = H * 0.4;
+  const side = cp.x < v.cx ? 1 : -1;
+  const x = clamp(v.cx + side * v.w * 0.33, half, v.w - half);
+  const from = side > 0 ? v.w + H * 0.5 : -H * 0.5;
+  const px = from + (x - from) * easeOutCubic(a.t / 0.45);
+  drawAssistFigure(ctx, h, a, px, v.playerY + 8 * v.u, H, true);
 }
 
 /** このターンの合体／援護カットイン（rollTurnAssist 済みの state を受け取って表示） */
 export function showAssistCutIn(h: BattleHost, ns: GameState): void {
   const a = ns.turnAssist;
   if (!a) return;
-  const v = h.v;
-  const y = h.lane(0.2);
   sound.se('bossCharge');
   h.fx.flash(a === 'allyCombo' || a === 'allyGuard' ? '#38BDF8' : '#F472B6', 0.3);
-  if (isEnemyAssist(a)) {
-    const p = ns.partner;
-    h.fx.popup(`🤝 ${p?.name ?? 'なかま'}が かけつけた！`, v.cx, y, 30 * v.u, '#FBCFE8', '#831843', 1.6);
-    h.fx.popup(a === 'comboAttack' ? '💥 合体攻撃！（ダメージ×1.2）' : '🛡️ 変わり身！（こうげき×0.8）', v.cx, y + 40 * v.u, 26 * v.u, '#FDE047', '#7F1D1D', 1.6);
-  } else {
-    const al = ns.allies?.[0];
-    h.fx.popup(`✨ ${al?.name ?? 'かいしん ボス'}が 助っ人に さんじょう！`, v.cx, y, 30 * v.u, '#BAE6FD', '#0C4A6E', 1.6);
-    h.fx.popup(a === 'allyCombo' ? '⚔️ 合体突撃！（こうげき×1.2）' : '🛡️ 身代わりガード！（ひがい×0.8）', v.cx, y + 40 * v.u, 26 * v.u, '#FDE047', '#0C4A6E', 1.6);
-  }
+  // 名前・効果・駆けつけセリフは常時バナー（drawAssistBanner）が担うため、ここでは重ねない
 }
 
 /** 正解時のスピード倍率演出（⚡ポップアップ・リング・紙吹雪・揺れ） */
@@ -66,6 +201,9 @@ export function drawBossScene(ctx: CanvasRenderingContext2D, h: BattleHost, bg: 
   if (!h.stageDef) return;
   const ultOn = st.ult && (h.phase === 'ask' || h.phase === 'act');
   if (ultOn) drawUltAura(ctx, h, bg);
+  const as = st.assist;
+  const showAssist = !!as && (h.phase === 'ask' || h.phase === 'act');
+  if (as && showAssist && isEnemyAssist(as.kind)) drawPartnerBeside(ctx, h, bg, as);
   drawBoss(ctx, h.v, {
     kind: h.stageDef.boss.visualKind,
     x: bg.x,
@@ -82,6 +220,7 @@ export function drawBossScene(ctx: CanvasRenderingContext2D, h: BattleHost, bg: 
   drawSpeedFx(ctx, h, st);
   if (st.bubbleT > 0) drawBubble(ctx, h, bg.x, h.lane(0.115), st.bubbleT);
   if (ultOn) drawUltRibbon(ctx, h, bg.x, st);
+  if (as && showAssist) drawAssistBanner(ctx, h, as, h.lane(0.085));
   if (st.critT >= 0) drawCritical(ctx, h, st.critT);
 }
 

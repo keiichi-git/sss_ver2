@@ -258,3 +258,10 @@ describe('darknessTextVisibility', () => {
     expect(DEBUFF_INFO.darkness.desc).toContain('ゲート');
   });
 });
+
+describe('神の試練 表示名', () => {
+  it('divinePunishment の label は「神の試練」', async () => {
+    const { DEBUFF_INFO } = await import('../../src/data/debuffs');
+    expect(DEBUFF_INFO.divinePunishment.label).toBe('神の試練');
+  });
+});

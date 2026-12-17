@@ -5,7 +5,7 @@ export const MYTH: WorldDef = {
   id: 'myth',
   name: '神話',
   subtitle: '天空と深淵の試練',
-  bossDebuff: 'divinePunishment', // 天空の主神（大将）撃破後、次の挑戦に「神罰」
+  bossDebuff: 'divinePunishment', // 天空の主神（大将）撃破後、次の挑戦に「神の試練」
   unlock: { requiresStageId: 'ancient-5', hint: '古代の「黄金のファラオ」をたおすと解放！' },
   ui: {
     feverLabel: '神話フィーバー！',

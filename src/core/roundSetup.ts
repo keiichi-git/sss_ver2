@@ -22,5 +22,5 @@ export function roundSetupFor(slot: SaveSlot, stage: StageDef, worlds: readonly 
   const kind = slot.activeDebuff?.kind;
   const stored = itemId === 'purify' ? undefined : isDebuffKind(kind) ? kind : undefined;
   const debuff = resolveEffectiveDebuff(stored, rng);
-  return { debuff, chaosExpanded: stored === 'chaosDream', itemId, partner: pickPartner(stage.boss.id, worlds), allies: reformedAllies(worlds, slot.bossDex, stage.boss.id) };
+  return { debuff, chaosExpanded: stored === 'chaosDream', itemId, partner: pickPartner(stage.boss.id, worlds, undefined, rng), allies: reformedAllies(worlds, slot.bossDex, stage.boss.id) };
 }

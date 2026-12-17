@@ -480,6 +480,7 @@ export class RunnerScene implements BattleHost {
         badge: { kind: this.badgeKind, t: this.badgeT, pop: this.pop, countDisp: this.countDisp, time: this.time },
       });
     }
+    this.battle.drawAlly(ctx);
     if (this.phase === 'opening') {
       this.opening.draw(ctx, v, this.time, Math.round(this.countDisp), s.wisdomLevel);
     }

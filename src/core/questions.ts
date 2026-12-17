@@ -34,7 +34,7 @@ export interface BuildOptions {
   examMode?: ExamMode;
   examTier?: ExamTier;
   stretchMode?: boolean;
-  /** 神罰：全問を背伸び扱いにする */
+  /** 神の試練：全問を背伸び扱いにする */
   allStretch?: boolean;
   /** 問題配置（省略時は通常ステージ） */
   layout?: RoundLayout;

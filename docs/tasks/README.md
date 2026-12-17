@@ -44,6 +44,7 @@ Claude Code に次のように伝えるだけで、順番に実装を進めら�
 - [x] **ステップ 4.1.5**：[step04.1.5-phase4-debuffs-foundation.md](step04.1.5-phase4-debuffs-foundation.md) — Phase 4 後半（World 4〜8）共通土台整備（時代大将デバフ残り 5 種＝全 8 種完備・神話クリア称号）
 - [x] **ステップ 4.2**：[step04.2-code-cleanup-refactor.md](step04.2-code-cleanup-refactor.md) — コード大掃除 ＆ 土台ダイエット（`main.ts`・`runnerScene.ts`・`bossBattle.ts`・`title.ts` 動作不変リファクタリング）
 - [x] **ステップ 4.3**：[step04.3-daily-missions.md](step04.3-daily-missions.md) — 「🗓 今日のミッション（デイリー目標）」実装（初回タイトル派手オーバーレイ＋OKで通常タイトル＋きろくタブ再確認＋アイテム報酬）
+- [x] **ステップ 4.3.5**：[step04.3.5-trial-name-and-assist-visuals.md](step04.3.5-trial-name-and-assist-visuals.md) — デバフ名「神の試練」変更 ＆ 合体技・助っ人「隣に並んで参戦」演出＆発生率アップ
 - [ ] **ステップ 4.4**：[step04.4-titles-and-review.md](step04.4-titles-and-review.md) — やり込み称号 8 種追加 ＆ リザルト「おしかった問題」ミニ復習強化（答えをかくす＆個別めくり）
 - [ ] **ステップ 4.5**：[step04.5-fun-genres-and-questions.md](step04.5-fun-genres-and-questions.md) — お遊び新ジャンル 2 種（いきもの／せかいのふしぎ）＆ 問題バンク 2 周目拡充
 

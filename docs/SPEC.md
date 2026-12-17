@@ -294,7 +294,7 @@
 - **UI**：タイトルのモードピル `[🏰 ステージ][♾️ エンドレス]`（エンドレス時は自己ベストカード）、プレイ HUD に `♾️ N戦目`、リザルトは「🏆 N連覇！（NEW RECORD）」、きろくの せんせき に「♾️ エンドレス最高連覇」。
 
 ## ステップ 3.3.5 追加仕様（バトル大進化）
-- **ステージ跨ぎデバフ**（`src/core/debuffs.ts`、`WorldDef.bossDebuff`）：時代の大将（最終ステージのボス）を倒すと `slot.activeDebuff` が付き、次の 1 プレイ（通常・エンドレス各ウェーブ）に効く。重圧＝ボス戦制限時間 −0.7 秒（下限 2.5 秒）／呪い＝×0.9（道中の迫る速さ 1/0.9）／神罰＝全問を背伸び扱い（`buildQuestionSet` の `allStretch`）。最大 1 個（上書き）、1 プレイ完了（勝敗問わず）で消滅、きよめの水で解除、革命フィーバー突入で「打ち砕き」解除＋10 人。バトル中デバフ `stagger`（必殺技を受けると次の突撃ダメージ ×0.8・1 ターン）。中世の大将（国王）＝重圧。※砂煙などのバトル中デバフ演出は未実装（`stagger` のみ）。
+- **ステージ跨ぎデバフ**（`src/core/debuffs.ts`、`WorldDef.bossDebuff`）：時代の大将（最終ステージのボス）を倒すと `slot.activeDebuff` が付き、次の 1 プレイ（通常・エンドレス各ウェーブ）に効く。重圧＝ボス戦制限時間 −0.7 秒（下限 2.5 秒）／呪い＝×0.9（道中の迫る速さ 1/0.9）／神の試練＝全問を背伸び扱い（`buildQuestionSet` の `allStretch`）。最大 1 個（上書き）、1 プレイ完了（勝敗問わず）で消滅、きよめの水で解除、革命フィーバー突入で「打ち砕き」解除＋10 人。バトル中デバフ `stagger`（必殺技を受けると次の突撃ダメージ ×0.8・1 ターン）。中世の大将（国王）＝重圧。※砂煙などのバトル中デバフ演出は未実装（`stagger` のみ）。
   - **Phase 4 土台（step 4.1.5）**：時代大将デバフを全 8 種に拡張（World 4〜8 は未実装のため通常プレイでは未発動・単体テストで保証）。野生の咆哮 `wildRoar`＝道中ギミックの追加パワー +3（`gimmickExtraPower`）／暗闇 `darkness`＝リーダー中心のランタン光以外を暗く覆い、ゲートの選択肢文字は遠いうちは見えず、距離 `DARKNESS_REVEAL_START`(10) 以下で見え始め `DARKNESS_REVEAL_FULL`(5) 以下で 100% 鮮明（`darknessTextVisibility`。問題文・HUD・人数バッジは常に鮮明）／ハッキング `hacking`＝`applyDebuffToLayout` で道中ゲート 1 か所（通常 index 1・エンドレス index 0・既に⚡なら空き）を⚡弱点突き化＋ゲート枠にシアン/マゼンタ走査線／高重力 `highGravity`＝左右追従速度 ×0.62（`gravityMoveMultiplier`）／ゆめうつつ `chaosDream`＝`roundSetupFor` できよめの水判定の後に過去 7 種のいずれかへ展開（`resolveEffectiveDebuff`、出陣トーストで通知）。称号 `title-myth-hero`「天空と深淵の覇者」（神話 5 ボス撃破）を追加。
 - **ストックアイテム 10 種**（`src/data/items.ts`・`src/core/items.ts`）：各最大 5 個、持ち込み 1 枠（`equippedItem`）。自動系（きよめの水・黄金の大盾・時の砂時計）は出陣時に適用して消費、💎不思議な玉は敗北時に 1 回だけ「そのバトルの最初から」復活して消費（※開始時点への巻き戻し）。任意系（角笛 +25 人・たいまつ・虫眼鏡・秘伝書＝分身＋攻撃 2 倍・敵の弱みメモ・オーパーツ＝ランダム発動）はプレイ中、突撃ボタン上の 1 ボタンで使用し消費。入手＝クリア報酬 1 個（S ランクはレア確率アップ）＋道中ギミック `treasure`（🎁 お宝袋）を拾って勝利したぶん。
 - **相関・合体援軍**（`src/data/bossRelations.ts`・`src/core/comboAssist.ts`）：相関ペアは中世 3 組（prince⇄king／local-lord⇄noble／elite-student⇄prince）。ボス戦の各ターン開始に、敵側（30%・1 バトル最大 1 回）で合体攻撃（誤答時の損耗 ×1.2）／変わり身（正解ダメージ ×0.8）、味方側＝撃破済みの改心ボス（25%・最大 1 回）で合体突撃（×1.2）／身代わりガード（損耗 ×0.8）。同ターンは敵側優先。ボス図鑑の詳細に「🤝 つながり」を表示。
@@ -326,7 +326,7 @@
 - エンドレスの途中で時代の大将（各時代の最終ボス）を倒した場合も、通常ステージと同じく次の 1 戦にデバフが付く（エンドレスの緊張感のための意図した仕様。オーナー承認済み）。デバフは 1 戦で消える。
 
 ## ステップ 4.1 追加仕様（World 3 神話「天空と深淵の試練」）
-- `src/data/worlds/myth.ts`：`MYTH`（5 ステージ・ボス 5 体：翼の使者／アヌビス審判官／知恵の女神／深淵の古き神／天空の主神、`bossDebuff: 'divinePunishment'`＝神罰）。`prideHp` は小4 125→240／中3 130→245。バランス検証は `tests/core/myth.test.ts`。
+- `src/data/worlds/myth.ts`：`MYTH`（5 ステージ・ボス 5 体：翼の使者／アヌビス審判官／知恵の女神／深淵の古き神／天空の主神、`bossDebuff: 'divinePunishment'`＝神の試練）。`prideHp` は小4 125→240／中3 130→245。バランス検証は `tests/core/myth.test.ts`。
 - 解放：`ancient-5`（黄金のファラオ）クリア。`WORLDS=[MEDIEVAL, ANCIENT, MYTH]`。`nextStage('ancient-5')` は `myth-1`、`myth-5` が最終。解放時のリザルト祝福バナーは既存の汎用処理（`worldUnlocked`）を再利用。
 - 相関データ `bossRelations` は 18 組（時代またぎ＋神話 7 組を追加）。
 - ごほうび：神話スキン 4 種（翼のメッセンジャー＝Stage1／神話の大賢者＝Stage3／星海の深淵ローブ＝Stage4／ペガサスの天界騎士＝全 5 体撃破）。
@@ -337,3 +337,8 @@
 - `core/dailyMissions.ts`（日付文字列から決定的に 3 枠＝やさしい／ふつう／ちょうせん＋全クリボーナスを生成、`applyPlayToDaily` で進捗・二重付与防止）、データは `data/dailyMissions.ts`。報酬は達成した瞬間に自動でストックへ（上限 5 個は `addItemToSave` が丸める）。実在 ID：`magnifier`／`shield`／`reviveOrb`（旧仕様書の `magnify`／`greatShield`／`revive` はこれらに対応）。
 - `SaveSlot.daily?`（schema v6 のまま任意項目。別の日付・破損は当日の初期状態）。エンドレスはウェーブごとに加算（`state.endless` で判定）。
 - UI：タイトルに被せる `ui/dailyModal.ts`（日付が変わった／未確認のとき 1 日 1 回）、きろくに「🗓 きょう」タブ（タブ名「📖 ボス図鑑」は「📖 ずかん」に短縮）、リザルトに達成バナー。
+
+## ステップ4.3.5 神の試練＆助っ人演出
+- デバフ表示名「神罰」→「神の試練」（内部 ID `divinePunishment` は据え置き。必殺技名の「神罰」は残す）。
+- 敵の合体攻撃／変わり身 45%（旧30%）、味方助っ人 40%（旧25%）。`partner`/`allies` に `visualKind`・`assetWorld`、`activeAlly` を追加。相棒候補が複数なら rng で選出。
+- 描画：`render/assets.ts` に `preloadBossSprite`/`getBossSprite`（他時代の立ち絵先読み）。相棒ボスはメインボスの隣、改心助っ人は群衆の隣へスライドイン＋常時バナー（`bossBattleDraw.ts`）。
