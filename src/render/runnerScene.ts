@@ -9,7 +9,8 @@ import {
 } from '../core/types';
 import { followAxis } from '../core/dragControl';
 import { FOLLOW_RATE, FOLLOW_MAX_SPEED } from '../data/controls';
-import { answerGate, gateRewardLabel, multiplierText, isFeverActive, DASH_SPEED } from '../core/game';
+import { answerGate, gateRewardLabel, multiplierText, isFeverActive, DASH_SPEED, roadGatesOf } from '../core/game';
+import { endlessScaling } from '../core/endless';
 import { buildRoadGimmicks, resolveGimmickHit, gimmickHit } from '../core/gimmicks';
 import type { RoadGimmick } from '../core/types';
 import { genreLabel } from '../data/genres';
@@ -166,7 +167,7 @@ export class RunnerScene implements BattleHost {
     this.finished = false;
     this.hudSig = '';
     this.taunts.clear();
-    this.gimmicks = buildRoadGimmicks(stage.index, Math.random);
+    this.gimmicks = buildRoadGimmicks(stage.index, Math.random, state.layout, state.endless ? endlessScaling(state.endless.wave).gimmickBonus : 0);
     this.zoneGates = this.gimmicks.map((g) => g.afterGateIndex);
     this.crowdAlpha = 1;
     this.zone = null;
@@ -175,6 +176,11 @@ export class RunnerScene implements BattleHost {
     this.hudPhase = 'running';
     this.battle.reset();
     this.emitHud();
+  }
+
+  /** 進行中の GameState（撤退時の集計用） */
+  currentState(): GameState | null {
+    return this.state;
   }
 
   stop(): void {
@@ -210,11 +216,16 @@ export class RunnerScene implements BattleHost {
 
   // ------------------------------------------------------------ 幾何
 
+  /** 今のラウンドの道中ゲート数（通常 7／エンドレス 5） */
+  private get roads(): number {
+    return this.state ? roadGatesOf(this.state) : ROAD_GATE_COUNT;
+  }
+
   private gz(i: number): number {
     return GATE_FIRST + i * GATE_SPACING + gateExtraOffset(i, this.zoneGates);
   }
   private bossZ(): number {
-    return this.gz(ROAD_GATE_COUNT - 1) + BOSS_GAP;
+    return this.gz(this.roads - 1) + BOSS_GAP;
   }
   bossDistance(): number {
     return this.bossZ() - this.travel;
@@ -245,7 +256,7 @@ export class RunnerScene implements BattleHost {
       // 🔥リベンジ問題：専用の煽り
       const list = boss.revengeTaunts?.length ? boss.revengeTaunts : DEFAULT_REVENGE_TAUNTS;
       t = list[Math.floor(Math.random() * list.length)] ?? '';
-    } else if (boss && q && this.state && idx < ROAD_GATE_COUNT && q.difficulty === 'hard') {
+    } else if (boss && q && this.state && idx < this.roads && q.difficulty === 'hard') {
       // ⚡弱点突きゲート：弱点を狙い撃ちするセリフ
       const w = this.state.weakness;
       t = !hasSelection(w) ? boss.allWeaknessLine : boss.weaknessLine.replace('{w}', genreLabel(this.state.course, w));
@@ -267,7 +278,7 @@ export class RunnerScene implements BattleHost {
     if (!showQ) return null;
     const q = s.questions[this.qIndex];
     if (!q) return null;
-    const road = this.qIndex < ROAD_GATE_COUNT;
+    const road = this.qIndex < this.roads;
     return {
       isRevenge: q.isRevenge === true,
       isStretch: q.isStretch === true,
@@ -288,7 +299,7 @@ export class RunnerScene implements BattleHost {
     const inBoss = this.hudPhase === 'bossBattle';
     const boss = inBoss
       ? {
-          round: clamp(this.qIndex - ROAD_GATE_COUNT + 1, 1, BOSS_QUESTION_COUNT),
+          round: clamp(this.qIndex - this.roads + 1, 1, BOSS_QUESTION_COUNT),
           totalRounds: BOSS_QUESTION_COUNT,
           hp: s.bossHp,
           maxHp: s.bossMaxHp,
@@ -296,7 +307,7 @@ export class RunnerScene implements BattleHost {
       : null;
     const info: HudInfo = {
       phase: this.hudPhase,
-      roadProgress: { done: Math.min(ROAD_GATE_COUNT, s.gateIndex), total: ROAD_GATE_COUNT },
+      roadProgress: { done: Math.min(this.roads, s.gateIndex), total: this.roads },
       crowd: this.phase === 'dead' ? 0 : s.crowd,
       combo: s.combo,
       wisdomLevel: s.wisdomLevel,
@@ -305,6 +316,7 @@ export class RunnerScene implements BattleHost {
       bossChoiceEnabled: this.phase === 'ask',
       bossLine: this.hudLine,
       bossTimer: this.hudPhase === 'bossBattle' ? this.battle.bossTimer() : null,
+      ...(s.endless ? { endlessWave: s.endless.wave } : {}),
     };
     const sig = JSON.stringify(info);
     if (sig === this.hudSig) return;
@@ -666,7 +678,7 @@ export class RunnerScene implements BattleHost {
     if (this.phase !== 'run') this.input.consumeDashLatch();
     this.dashMix = clamp(this.dashMix + (dashing ? 1 : -1) * dt * 8, 0, 1);
     this.activeFade = Math.min(1, this.activeFade + dt * 2.5);
-    const gd = this.phase === 'run' && s.gateIndex < ROAD_GATE_COUNT ? this.gz(s.gateIndex) - this.travel : Infinity;
+    const gd = this.phase === 'run' && s.gateIndex < this.roads ? this.gz(s.gateIndex) - this.travel : Infinity;
     this.crowdAlpha = stepCrowdAlpha(this.crowdAlpha, crowdAlphaTarget(gd), dt);
     const feverOn = (this.phase === 'run' || this.phase === 'approach') && isFeverActive(s.combo);
     this.feverMix = clamp(this.feverMix + (feverOn ? 1 : -1) * dt * 3, 0, 1);
@@ -841,7 +853,7 @@ export class RunnerScene implements BattleHost {
     this.battle.draw(ctx);
     // 奥のギミック（ゲートの向こう側）→ ゲート → 手前のギミック → 群衆
     const first = Math.max(0, s.gateIndex - 1);
-    const last = Math.min(ROAD_GATE_COUNT - 1, s.gateIndex + 1); // 主役は今の 1 つ、次は遠くで薄く（3 つ目以降は描かない）
+    const last = Math.min(this.roads - 1, s.gateIndex + 1); // 主役は今の 1 つ、次は遠くで薄く（3 つ目以降は描かない）
     for (let j = last; j >= first; j--) {
       if (j === s.gateIndex) this.renderGimmickPreview(ctx, v, s); // 次のゲートより手前・今のゲートより奥
       const q = s.questions[j];

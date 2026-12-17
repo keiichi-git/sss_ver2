@@ -146,12 +146,38 @@ export interface RoadGimmick {
   rolling?: boolean;
 }
 
+/** 1 ラウンドの問題配置（通常ステージ＝STANDARD_LAYOUT、エンドレス＝ENDLESS_LAYOUT。省略時は通常） */
+export interface RoundLayout {
+  /** 道中ゲート数（これ以降はボス知恵比べ） */
+  roadGates: number;
+  /** hard 難度の問題位置（0 始まり） */
+  hardIndexes: readonly number[];
+  /** ⚡弱点突きゲートの位置（道中の hard） */
+  bonusIndexes: readonly number[];
+  /** 背伸び ON のとき上の学年に置き換える位置 */
+  stretchIndexes: readonly number[];
+  /** 道中ギミックが出るゲート（省略時はステージ番号で決まる） */
+  gimmickZones?: readonly number[];
+}
+
+/** エンドレスの道中ゲート数（ボス 3 問と合わせて 8 問） */
+export const ENDLESS_ROAD_GATES = 5;
+
 /** 1 プレイの総問題数（道中ゲート ROAD_GATE_COUNT ＋ ボス知恵比べ BOSS_QUESTION_COUNT） */
 export const ROAD_GATE_COUNT = 7;
 export const BOSS_QUESTION_COUNT = 3;
 export const GATE_COUNT = ROAD_GATE_COUNT + BOSS_QUESTION_COUNT; // 10
 /** hard 難度の問題位置（0 始まり）。3・6 は道中の⚡ボーナスゲート（4 問目・7 問目）、9 はボス戦 3 問目 */
 export const HARD_GATE_INDEXES: readonly number[] = [3, 6, 9];
+export const STANDARD_LAYOUT: RoundLayout = { roadGates: ROAD_GATE_COUNT, hardIndexes: HARD_GATE_INDEXES, bonusIndexes: [3, 6], stretchIndexes: [3, 6, 8, 9] };
+/** エンドレス 1 ウェーブ＝道中 5 問（⚡は 3・5 問目＝index 2・4）＋ボス 3 問。ギミックは index 1・3 の直後 */
+export const ENDLESS_LAYOUT: RoundLayout = {
+  roadGates: ENDLESS_ROAD_GATES,
+  hardIndexes: [2, 4, 7],
+  bonusIndexes: [2, 4],
+  stretchIndexes: [2, 4, 6, 7],
+  gimmickZones: [1, 3],
+};
 export type WisdomLevel = 1 | 2 | 3 | 4;
 /** リベンジ出題：コースごとの記録上限／1 プレイの最大数（道中 2＋ボス 1）／雪辱ボーナス人数 */
 export const MAX_REVENGE_PER_COURSE = 30;
@@ -198,6 +224,17 @@ export interface GameState {
   shieldActive: boolean;
   /** このプレイ中の累計戦績用カウンター（旧テスト用ステートでは未設定） */
   counters?: PlayCounters;
+  /** 問題配置（省略時は通常ステージ） */
+  layout?: RoundLayout;
+  /** エンドレス中のウェーブ情報（通常ステージは未設定） */
+  endless?: EndlessWaveInfo;
+}
+
+export interface EndlessWaveInfo {
+  /** 1 始まりの連戦数（今戦っているウェーブ） */
+  wave: number;
+  /** 直近で出題した問題 ID（次ウェーブの重複回避用） */
+  recentIds: string[];
 }
 
 /** 1 プレイ中に数える累計戦績用カウンター */

@@ -77,3 +77,9 @@ export function applyPlayToStats(
   }
   return { stats: nextStats, bossDex };
 }
+
+/** エンドレスの連覇数を最高記録へ反映（敗北・撤退・凱旋いずれでも呼ぶ） */
+export function applyEndlessStreak(stats: PlayerStats, streak: number): PlayerStats {
+  const n = Math.max(0, Math.floor(streak));
+  return n > stats.endlessBestStreak ? { ...stats, endlessBestStreak: n } : stats;
+}

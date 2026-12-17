@@ -12,13 +12,15 @@ export interface Hud {
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 /** ボス戦の 2 択ボタンが押されたときのコールバックを渡す */
-export function createHud(onBossChoice: (side: Side) => void): Hud {
+export function createHud(onBossChoice: (side: Side) => void, onRetreat: () => void = () => undefined): Hud {
   const root = $('hud');
   const fill = $('progress-fill');
   const text = $('progress-text');
   const bossMini = $<HTMLImageElement>('hud-boss-mini');
   const wisdom = $('wisdom-badge');
   const combo = $('combo');
+  const endlessBadge = $('endless-badge');
+  const retreat = $<HTMLButtonElement>('hud-retreat');
   const bossPanel = $('boss-panel');
   const bossRound = $('boss-round');
   const bossHpText = $('boss-hp-text');
@@ -68,6 +70,11 @@ export function createHud(onBossChoice: (side: Side) => void): Hud {
       btn.blur();
     });
   };
+  for (const t of ['pointerdown', 'mousedown', 'touchstart']) retreat.addEventListener(t, (e) => e.stopPropagation());
+  retreat.addEventListener('click', (e) => {
+    e.stopPropagation();
+    onRetreat();
+  });
   bind(left, 'left');
   bind(right, 'right');
 
@@ -95,6 +102,11 @@ export function createHud(onBossChoice: (side: Side) => void): Hud {
       const d = Math.min(done, t);
       text.textContent = `${d} / ${t}`;
       fill.style.width = `${(d / t) * 100}%`;
+
+      // エンドレス連戦表示と撤退ボタン（通常ステージでは隠す）
+      endlessBadge.textContent = info.endlessWave ? `♾️ ${info.endlessWave}戦目` : '';
+      endlessBadge.classList.toggle('hidden', !info.endlessWave);
+      retreat.classList.toggle('hidden', !info.endlessWave);
 
       // 知恵レベル
       wisdom.textContent = `知恵 Lv.${info.wisdomLevel}`;

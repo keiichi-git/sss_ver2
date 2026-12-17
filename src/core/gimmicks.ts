@@ -1,6 +1,7 @@
 // 道中アクションギミック（衛兵・木柵・大樽・はぐれ村人・まもりの盾）の出現テーブルと衝突解決。純粋 TS・非破壊。仕様は docs/SPEC.md「道中ギミック」。
 import type { GameState, GimmickKind, GimmickLane, RoadGimmick, Rng } from './types';
 import { ROAD_GATE_COUNT } from './types';
+import type { RoundLayout } from './types';
 import { CROWD_CAP } from './game';
 
 /** レーン中心の横位置（axis＝-1〜1 の群衆位置と同じ座標系） */
@@ -58,11 +59,12 @@ const MAX_SHIELD_ZONES = 2;
  * ステージごとの出現テーブル。各区間 1〜2 個で、必ず逃げ道（空きレーン）か、ご褒美レーンを残す。
  * 盾は 1 プレイ 2 回まで。最初の区間は穏やか（衛兵 vs 村人）にする。
  */
-export function buildRoadGimmicks(stageIndex: number, rng: Rng): RoadGimmick[] {
+export function buildRoadGimmicks(stageIndex: number, rng: Rng, layout?: RoundLayout, extraPower = 0): RoadGimmick[] {
+  const roadGates = layout?.roadGates ?? ROAD_GATE_COUNT;
   const out: RoadGimmick[] = [];
   let shields = 0;
-  gimmickZones(stageIndex).forEach((after, zi) => {
-    if (after >= ROAD_GATE_COUNT - 1) return;
+  (layout?.gimmickZones ?? gimmickZones(stageIndex)).forEach((after, zi) => {
+    if (after >= roadGates - 1) return;
     let pattern: Pattern = zi === 0 ? 'guardVillager' : PATTERNS[Math.floor(rng() * PATTERNS.length) % PATTERNS.length];
     if (pattern === 'barricadeShield' && shields >= MAX_SHIELD_ZONES) pattern = 'guardVillager';
     const side: GimmickLane = rng() < 0.5 ? -1 : 1;
@@ -72,7 +74,7 @@ export function buildRoadGimmicks(stageIndex: number, rng: Rng): RoadGimmick[] {
       afterGateIndex: after,
       kind,
       lane,
-      power: gimmickPower(kind, stageIndex),
+      power: gimmickPower(kind, stageIndex) + (kind === 'guard' || kind === 'barricade' || kind === 'barrel' ? extraPower : 0),
       ...(kind === 'barrel' ? { rolling: true } : {}),
     });
     switch (pattern) {

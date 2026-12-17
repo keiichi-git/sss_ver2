@@ -284,3 +284,11 @@
 - 純粋ロジック `src/core/rewards.ts`：`unlockedSkinIds` / `unlockedTitleIds` / `newlyUnlockedRewardIds`（初期スキンは通知しない）/ `markRewardsSeen` / `equipSkin` / `equipTitle(null で解除)`（未解放 ID は無視）。`equippedSkinDef` は未解放や不明 ID なら標準スキンへ。
 - 反映：`render/assets.ts` の `setActiveLeaderSkin`（`getLeaderImage()` が自動参照。未読込→標準 `leader-hero`→Canvas）。標準以外のスキンは足元にほのかなオーラ（`auraColor`）。タイトルのプレイヤーチップは装備スキンの顔と称号（2 行目）に連動。リザルトに称号と、新規解放時の金バナー「🎁 あたらしい ごほうび を ゲット！」。
 - 「📜 きろく」に `🎁 ごほうび` タブ（スキン 2 列カード＝未解放はシルエット＋🔒＋解放条件、タップで即装備／称号は装備・解除）。解放済みで未確認のごほうびがあると 📜 に NEW。エンドレス連覇将軍は 3.3 まで条件表示付きロック。
+
+## ステップ 3.3 追加仕様（エンドレス連戦）
+- **ウェーブ**（`src/core/endless.ts`）：1 ウェーブ＝道中 5 問（`ENDLESS_LAYOUT.roadGates`）＋ボス 3 問＝8 問。⚡弱点突きは道中 index 2・4（hard は 2・4・7）、ギミックは index 1・3 の直後。`RoundLayout`（types.ts）で問題配置を抽象化し、`buildQuestionSet(opts.layout, opts.avoidIds)`・`buildRoadGimmicks(…, layout, extraPower)`・`GameState.layout/endless`・`roadGatesOf(state)` が通常（STANDARD_LAYOUT）／エンドレスを切替える（通常ステージの挙動は不変）。
+- **ボス順**：全ワールドのステージボスを順にループ（`endlessStageFor`）。
+- **凱旋チェック**：ボス撃破で `#wave-modal`（「N連覇 達成！」＋新記録表示）→「🔥 つぎの敵へ！」か「🏆 ここで凱旋！」。次ウェーブの開始人数は `carryOverCrowd(remaining)＝10＋min(20, ⌊残り/10⌋)`（10〜30）。知恵レベル（正解数）・コンボ・盾は引き継ぐ。
+- **段階的な手応え**（`endlessScaling(wave)`）：6 戦目〜ボス HP ×(1＋min(0.6, (w−5)×0.08))、制限時間 5.0/4.5 秒を 1 戦ごと −0.1（下限 4.0/3.6）、衛兵・木柵・大樽のパワー＋min(6,⌊(w−4)/2⌋)。直近 30 問の ID を `avoidIds` で避ける（※自動生成の算数問題は ID が連番で重複し得るため回避対象外になる場合あり）。
+- **撤退・敗北でも没収なし**：HUD 右上の「🏳️ 撤退」、全滅、凱旋のいずれでも `streakAtEnd` の連覇数を `stats.endlessBestStreak`（最大値のみ更新）に記録。各ウェーブは通常プレイ同様に戦績・ボス図鑑・リベンジ記録へ反映（ステージ王冠の `clearedStages` は更新しない）。撤退時の「その途中ウェーブ」の戦績は集計しない。5 連覇でスキン「不屈の連覇将軍」解放。
+- **UI**：タイトルのモードピル `[🏰 ステージ][♾️ エンドレス]`（エンドレス時は自己ベストカード）、プレイ HUD に `♾️ N戦目`、リザルトは「🏆 N連覇！（NEW RECORD）」、きろくの せんせき に「♾️ エンドレス最高連覇」。

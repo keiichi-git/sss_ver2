@@ -58,6 +58,8 @@ export interface TitleOptions {
   getSave: () => SaveData;
   /** 5枠セーブの変更（枠切替・名前変更・削除）を本体へ通知（保存は本体側） */
   onSaveChange: (save: SaveData) => void;
+  /** エンドレス連戦で出陣 */
+  onStartEndless: (course: CourseId, genre: string, focusMode: boolean, revengeMode: boolean, adv: AdvancedSelection) => void;
   onStart: (course: CourseId, genre: string, stageId: string, focusMode: boolean, revengeMode: boolean, adv: AdvancedSelection) => void;
 }
 
@@ -123,6 +125,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   let stretchMode = false;
   let busy = false;
   let stageId = '';
+  let mode: 'stage' | 'endless' = 'stage';
 
   /** アクティブ枠の前回選択を読み込む */
   function loadSelection(): void {
@@ -159,6 +162,29 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     foeName.textContent = `${st.boss.name}`;
     pickTaunt();
   }
+
+  function renderMode(): void {
+    const endless = mode === 'endless';
+    for (const [id, on] of [['mode-stage', !endless], ['mode-endless', endless]] as const) {
+      const b = document.getElementById(id) as HTMLElement;
+      b.classList.toggle('selected', on);
+      b.setAttribute('aria-selected', String(on));
+    }
+    map.classList.toggle('hidden', endless);
+    (document.getElementById('foe-card') as HTMLElement).classList.toggle('hidden', endless);
+    (document.getElementById('endless-card') as HTMLElement).classList.toggle('hidden', !endless);
+    const best = getActiveSlot(opts.getSave()).stats.endlessBestStreak;
+    (document.getElementById('endless-best') as HTMLElement).textContent = best > 0 ? `じこベスト ${best}連覇` : 'まだ きろくなし';
+    (document.getElementById('endless-goal') as HTMLElement).textContent = `「つぎの もくひょう：${best + 1}連覇！」`;
+  }
+  (document.getElementById('mode-stage') as HTMLElement).addEventListener('click', () => {
+    mode = 'stage';
+    renderMode();
+  });
+  (document.getElementById('mode-endless') as HTMLElement).addEventListener('click', () => {
+    mode = 'endless';
+    renderMode();
+  });
 
   function renderMap(): void {
     const slot = getActiveSlot(opts.getSave());
@@ -319,6 +345,7 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
   }
 
   function renderAll(): void {
+    renderMode();
     renderMap();
     renderFoe();
     renderCourses();
@@ -432,6 +459,10 @@ export function createTitleScreen(opts: TitleOptions): TitleScreen {
     if (busy) return;
     closeModal();
     const examMode: ExamMode = examOn ? availableExamMode(course) : 'none';
+    if (mode === 'endless') {
+      opts.onStartEndless(course, currentGenre(), focusMode, revengeMode, { examMode, examTier, stretchMode });
+      return;
+    }
     opts.onStart(course, currentGenre(), stageId, focusMode, revengeMode, { examMode, examTier, stretchMode });
   };
   startBtn.addEventListener('click', start);
