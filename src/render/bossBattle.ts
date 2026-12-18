@@ -142,7 +142,7 @@ export class BossBattle {
     const who = isEnemyAssist(kind) ? s.partner : s.activeAlly;
     if (!who || !who.visualKind) return null;
     void preloadBossSprite(who.assetWorld, who.visualKind);
-    return { kind, name: who.name, visualKind: who.visualKind, assetWorld: who.assetWorld, line: isEnemyAssist(kind) ? s.partner?.line : undefined, t: 0 };
+    return { kind, name: who.name, visualKind: who.visualKind, assetWorld: who.assetWorld, line: isEnemyAssist(kind) ? s.partner?.line : undefined, t: 0, side: this.h.crowdPos().x < this.h.v.cx ? 1 : -1 };
   }
 
   private startAsk(): void {
