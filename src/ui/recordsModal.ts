@@ -3,6 +3,7 @@ import { getActiveSlot, markBossDexSeen, markBossLoreSeen } from '../core/save';
 import { bestSubjects, isBossLoreUnlocked } from '../core/progression';
 import { WORLDS } from '../data/worlds';
 import { bossIconDataUrl } from '../render/bossIcon';
+import { preloadBossSprite } from '../render/assets';
 import { relationsOf } from '../core/comboAssist';
 import { formatBossLine } from '../core/lines';
 import { getPlayerName } from '../core/save';
@@ -105,7 +106,7 @@ function dexTab(body: HTMLElement, ctx: TabCtx, openBossId: { v: string | null }
       img.alt = '';
       img.width = 56;
       img.height = 56;
-      img.src = bossIconDataUrl(boss.visualKind, 64);
+      img.src = bossIconDataUrl(boss.visualKind, 64, w.ui.assetDir);
       card.appendChild(img);
       const info = el('div', 'dex-info');
       if (known && entry) {
@@ -139,7 +140,7 @@ function detailView(body: HTMLElement, ctx: TabCtx, boss: BossDef, close: () => 
   img.alt = '';
   img.width = 88;
   img.height = 88;
-  img.src = bossIconDataUrl(boss.visualKind, 96);
+  img.src = bossIconDataUrl(boss.visualKind, 96, worldOfBoss(boss.id)?.ui.assetDir);
   const t = el('div', 'dex-info');
   t.append(el('div', 'dex-name', boss.name), el('div', 'dex-title', boss.title), el('div', 'dex-meta', `たおした回数 ${entry?.defeats ?? 0}　さいこう ${entry?.bestRank ?? '−'}`));
   head.append(img, t);
@@ -177,6 +178,8 @@ function markRewardsSeenSave(save: SaveData): SaveData {
   slots[save.activeSlot] = next;
   return { ...save, slots };
 }
+
+const worldOfBoss = (bossId: string): WorldDef | undefined => WORLDS.find((w) => w.stages.some((s) => s.boss.id === bossId));
 
 export function createRecordsModal(opts: RecordsModalOptions): { open(): void; close(): void } {
   const modal = document.getElementById('records-modal') as HTMLElement;
@@ -308,6 +311,10 @@ export function createRecordsModal(opts: RecordsModalOptions): { open(): void; c
       openBoss.v = null;
       render();
       modal.classList.remove('hidden');
+      // 現在のワールド以外のボス絵はまだ読み込まれていないので、先読みしてからアイコンを描き直す
+      void Promise.all(WORLDS.flatMap((w) => w.stages.map((st) => preloadBossSprite(w.ui.assetDir, st.boss.visualKind)))).then(() => {
+        if (!modal.classList.contains('hidden') && tab === 'dex') render();
+      });
     },
     close,
   };
