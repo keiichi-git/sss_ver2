@@ -25,7 +25,7 @@ const JR = [130, 155, 185, 215, 245];
 
 describe('myth world data', () => {
   it('WORLDS の 3 番目に登録され、ステージから引ける', () => {
-    expect(WORLDS.map((w) => w.id)).toEqual(['medieval', 'ancient', 'myth', 'prehistoric', 'underground', 'future', 'space']);
+    expect(WORLDS.map((w) => w.id)).toEqual(['medieval', 'ancient', 'myth', 'prehistoric', 'underground', 'future', 'space', 'chaos']);
     for (let i = 1; i <= 5; i++) expect(worldOfStage(`myth-${i}`).id).toBe('myth');
   });
   it('基本情報・UI テーマ', () => {
@@ -101,7 +101,7 @@ describe('神罰・相関', () => {
     expect(has('myth-athena', 'myth-zeus', 'オリンポスの知恵と雷タッグ')).toBe(true);
   });
   it('relationsOf と合体援軍', () => {
-    expect(relationsOf('myth-zeus').map((r) => r.partnerId).sort()).toEqual(['ancient-pharaoh', 'king', 'myth-athena', 'myth-hermes']);
+    expect(relationsOf('myth-zeus').map((r) => r.partnerId).sort()).toEqual(['ancient-pharaoh', 'chaos-dreamking', 'king', 'myth-athena', 'myth-hermes']);
     const dex = Object.fromEntries(BOSS_IDS.map((id) => [id, { defeats: 1 }]));
     const ids = reformedAllies(WORLDS, dex, 'ancient-pharaoh').map((a) => a.id);
     expect(ids).toContain('myth-zeus');

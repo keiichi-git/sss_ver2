@@ -203,20 +203,26 @@ const PREHISTORIC = ['prehistoric-hunter', 'prehistoric-tamer', 'prehistoric-sha
 const UNDERGROUND = ['underground-mole', 'underground-mushroom', 'underground-crystal', 'underground-magma', 'underground-emperor'];
 const FUTURE = ['future-elite', 'future-secbot', 'future-hacker', 'future-ceo', 'future-ai'];
 const SPACE = ['space-pirate', 'space-alien', 'space-admiral', 'space-princess', 'space-emperor'];
-const ALL15 = [...BOSSES, ...ANCIENT, ...MYTH, ...PREHISTORIC, ...UNDERGROUND, ...FUTURE, ...SPACE];
+const CHAOS = ['chaos-catfish', 'chaos-blocks', 'chaos-rabbit', 'chaos-monster', 'chaos-dreamking'];
+const MAIN7 = [...BOSSES, ...ANCIENT, ...MYTH, ...PREHISTORIC, ...UNDERGROUND, ...FUTURE, ...SPACE];
+const ALL15 = [...MAIN7, ...CHAOS];
 
 describe('new titles registry', () => {
-  it('all 21 titles exist with unique ids', async () => {
+  it('all 23 titles exist with unique ids', async () => {
     const { TITLES } = await import('../../src/data/rewards');
-    expect(TITLES.length).toBe(21);
-    expect(new Set(TITLES.map((t) => t.id)).size).toBe(21);
+    expect(TITLES.length).toBe(23);
+    expect(new Set(TITLES.map((t) => t.id)).size).toBe(23);
   });
 });
 
 describe('title-all-worlds', () => {
-  it('locked with 34 of 35, unlocked with all 35', () => {
-    expect(titles(withDex(dex(ALL15.slice(0, 34))))).not.toContain('title-all-worlds');
-    expect(titles(withDex(dex(ALL15)))).toContain('title-all-worlds');
+  it('メイン7時代で解放（EXは不要）、全8時代制覇で master も解放', () => {
+    expect(titles(withDex(dex(MAIN7.slice(0, 34))))).not.toContain('title-all-worlds');
+    expect(titles(withDex(dex(MAIN7)))).toContain('title-all-worlds');
+    expect(titles(withDex(dex(MAIN7)))).not.toContain('title-all-worlds-master');
+    expect(titles(withDex(dex(ALL15.slice(0, 39))))).not.toContain('title-all-worlds-master');
+    expect(titles(withDex(dex(ALL15)))).toContain('title-all-worlds-master');
+    expect(titles(withDex(dex(ALL15)))).toContain('title-chaos-hero');
   });
   it('locked when one world is missing entirely', () => {
     expect(titles(withDex(dex([...BOSSES, ...ANCIENT])))).not.toContain('title-all-worlds');

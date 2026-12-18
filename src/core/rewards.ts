@@ -31,7 +31,7 @@ export function isConditionMet(slot: SaveSlot, c: UnlockCondition): boolean {
     case 'bossDefeated':
       return (dex[c.bossId]?.defeats ?? 0) >= 1;
     case 'allWorldsCleared':
-      return WORLDS.length > 0 && WORLDS.every((w) => w.stages.length > 0 && w.stages.every((st) => (dex[st.boss.id]?.defeats ?? 0) >= 1));
+      return WORLDS.length > 0 && WORLDS.filter((w) => !(c.mainOnly && w.extra)).every((w) => w.stages.length > 0 && w.stages.every((st) => (dex[st.boss.id]?.defeats ?? 0) >= 1));
     case 'sRankBossCount':
       return Object.values(dex).filter((e) => e.bestRank === 'S').length >= c.n;
     case 'maxCombo':

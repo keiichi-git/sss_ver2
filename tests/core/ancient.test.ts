@@ -22,7 +22,7 @@ const JR = [125, 150, 180, 210, 240];
 
 describe('WORLDS / worldOfStage', () => {
   it('WORLDS = [medieval, ancient, myth]', () => {
-    expect(WORLDS.map((w) => w.id)).toEqual(['medieval', 'ancient', 'myth', 'prehistoric', 'underground', 'future', 'space']);
+    expect(WORLDS.map((w) => w.id)).toEqual(['medieval', 'ancient', 'myth', 'prehistoric', 'underground', 'future', 'space', 'chaos']);
     expect(WORLDS[0]).toBe(MEDIEVAL);
     expect(WORLDS[1]).toBe(ANCIENT);
   });

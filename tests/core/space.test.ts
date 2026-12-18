@@ -25,7 +25,7 @@ const JR = [150, 175, 205, 240, 280];
 
 describe('space world data', () => {
   it('WORLDS の 7 番目に登録され、ステージから引ける', () => {
-    expect(WORLDS.map((w) => w.id)).toEqual(['medieval', 'ancient', 'myth', 'prehistoric', 'underground', 'future', 'space']);
+    expect(WORLDS.map((w) => w.id)).toEqual(['medieval', 'ancient', 'myth', 'prehistoric', 'underground', 'future', 'space', 'chaos']);
     for (let i = 1; i <= 5; i++) expect(worldOfStage(`space-${i}`).id).toBe('space');
   });
   it('基本情報・UI テーマ', () => {

@@ -385,7 +385,7 @@ img { -webkit-user-drag: none; user-drag: none; }
 /* ===== ステップ 3.4：ワールド切替バー ===== */
 .world-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .world-bar.hidden { display: none; }
-.world-name { flex: 1; text-align: center; font-weight: 900; font-size: 15px; color: var(--brown); }
+.world-name { flex: 1; text-align: center; font-weight: 900; font-size: 15px; text-wrap: balance; color: var(--brown); }
 .world-arrow { flex: none; width: 36px; height: 30px; border-radius: 999px; font-weight: 900; font-size: 14px; color: var(--brown); background: #fff7ed; border: 2px solid #D6A560; }
 .world-arrow:disabled { opacity: .35; }
 

@@ -43,6 +43,11 @@ const CROP: Record<string, [number, number, number]> = {
   alien: [256, 110, 260],
   admiral: [256, 110, 265],
   princess: [256, 105, 265],
+  catfish: [256, 110, 265],
+  blocks: [256, 105, 265],
+  rabbit: [256, 105, 265],
+  monster: [256, 110, 265],
+  dreamking: [256, 105, 265],
 };
 
 const BG: Record<string, [string, string]> = {
@@ -80,6 +85,11 @@ const BG: Record<string, [string, string]> = {
   alien: ['#A5F3FC', '#0F766E'],
   admiral: ['#E0E7FF', '#1E3A8A'],
   princess: ['#FBCFE8', '#6D28D9'],
+  catfish: ['#FEF3C7', '#EC4899'],
+  blocks: ['#FDE68A', '#2563EB'],
+  rabbit: ['#FBCFE8', '#DB2777'],
+  monster: ['#BBF7D0', '#7C3AED'],
+  dreamking: ['#FEF08A', '#EC4899'],
   'space/emperor': ['#C4B5FD', '#0F172A'],
 };
 

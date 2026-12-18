@@ -386,3 +386,14 @@
 
 ## 宝箱のワールド別アセット
 - `gimmick-treasure.webp` を他ギミックと同様に `preloadAssets` で読み込み、`drawGimmick` の `treasure` は `getGimmickImage('treasure')` があればそれを描画、無いワールド（中世〜地底）は従来の🎁お宝袋を描画する。未来＝サイバー宝箱、宇宙＝星雲の宝玉。
+
+## ステップ 4.10 追加仕様（World 8 (EX) カオス「ゆめの落書きワンダーランド」）
+- `src/data/worlds/chaos.ts`：`CHAOS`（`extra: true`＝エクストラ時代。5 ステージ・ボス 5 体：空飛ぶネコ魚／つみき巨人／さかさま時計ウサギ／クレヨン怪獣／夢の王様、`bossDebuff: 'chaosDream'`＝ゆめうつつ）。`prideHp` は小4 150→285／中3 155→285（バランス検証は `tests/core/chaos.test.ts`）。
+  - 最終ボスの中3 `prideHp` は、指示書の目安 290 では「全部弱点・道中 5/7 正解」の一部パターンで撃破が間に合わないため 285 にした（宇宙 280 より高い）。
+- 解放：`space-5`（銀河皇帝）クリア。`WORLDS` の末尾に `CHAOS`（全 8 時代・全 40 ステージ）。`nextStage('space-5')` は `chaos-1`、`chaos-5` が最終。
+- `WorldDef.extra`：EX 時代の印。称号 `title-all-worlds`（七時代）は `allWorldsCleared` に `mainOnly: true` を付けて EX を除外（文言どおり「七時代」のまま）。EX を含む全 8 時代制覇は新称号 `title-all-worlds-master`「全8時代を制した知恵の大英雄」。
+- 相関データ `bossRelations` は 48 組（時代またぎ 6＋カオス内 2）。
+- ごほうび：カオススキン 4 種（お絵かき勇者＝Stage1／パジャマ勇者＝Stage2／レインボー怪獣きぐるみ＝Stage4／虹の紙ヒコーキの夢騎士＝全 5 体撃破）、称号 `title-chaos-hero`「お絵かき世界の伝説」。
+- 解放祝福：EX 時代が解放された時、リザルトに「🌈 エクストラ時代『…』が解放された！！」を表示（通常時代は 🌍 の従来文言）。
+- BGM：`audio/themes/chaos.ts`（C 長調のおもちゃ箱ファンタジー）。ボス攻撃演出 5 種（catfish/blocks/rabbit/monster/dreamking）。
+- 未検証：BGM の聴感、実機 60fps、`gimmick-treasure.webp` のワールド別読み込み（宝箱ギミックが道中に出る場面は未確認）。

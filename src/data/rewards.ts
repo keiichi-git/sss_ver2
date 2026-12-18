@@ -11,7 +11,7 @@ export type UnlockCondition =
   | { type: 'anyRankS' }
   | { type: 'bossDefeated'; bossId: string }
   | { type: 'worldCleared'; worldId: string }
-  | { type: 'allWorldsCleared' }
+  | { type: 'allWorldsCleared'; mainOnly?: boolean }
   | { type: 'sRankBossCount'; n: number }
   | { type: 'maxCombo'; n: number }
   | { type: 'weaknessWins'; n: number }
@@ -71,6 +71,10 @@ export const SKINS: SkinDef[] = [
   { id: 'space-nebula', name: '星雲の旅人', assetWorld: 'space', file: 'leader-skin-nebula', auraColor: '#C084FC', condition: { type: 'bossDefeated', bossId: 'space-alien' }, hint: '宇宙 ステージ2の 星間官僚エイリアンを たおす' },
   { id: 'space-admiral', name: '銀河提督', assetWorld: 'space', file: 'leader-skin-admiral', auraColor: '#60A5FA', condition: { type: 'bossDefeated', bossId: 'space-admiral' }, hint: '宇宙 ステージ3の ロボット艦長を たおす' },
   { id: 'space-ufo-knight', name: 'ミニUFOの銀河騎士', assetWorld: 'space', file: 'leader-skin-ufo-knight', auraColor: '#FDE047', condition: { type: 'worldCleared', worldId: 'space' }, hint: '宇宙の ボス5人を ぜんいん たおす' },
+  { id: 'chaos-doodle', name: 'お絵かき勇者', assetWorld: 'chaos', file: 'leader-skin-doodle', auraColor: '#F472B6', condition: { type: 'bossDefeated', bossId: 'chaos-catfish' }, hint: 'EXカオス ステージ1の 空飛ぶネコ魚を たおす' },
+  { id: 'chaos-pajama', name: 'パジャマ勇者', assetWorld: 'chaos', file: 'leader-skin-pajama', auraColor: '#93C5FD', condition: { type: 'bossDefeated', bossId: 'chaos-blocks' }, hint: 'EXカオス ステージ2の つみき巨人を たおす' },
+  { id: 'chaos-onesie', name: 'レインボー怪獣きぐるみ', assetWorld: 'chaos', file: 'leader-skin-onesie', auraColor: '#A78BFA', condition: { type: 'bossDefeated', bossId: 'chaos-monster' }, hint: 'EXカオス ステージ4の クレヨン怪獣を たおす' },
+  { id: 'chaos-plane-knight', name: '虹の紙ヒコーキの夢騎士', assetWorld: 'chaos', file: 'leader-skin-plane-knight', auraColor: '#FACC15', condition: { type: 'worldCleared', worldId: 'chaos' }, hint: 'EXカオスの ボス5人を ぜんいん たおす' },
 ];
 
 export const TITLES: TitleDef[] = [
@@ -86,8 +90,10 @@ export const TITLES: TitleDef[] = [
   { id: 'title-underground-hero', label: '地底帝国の光', condition: { type: 'worldCleared', worldId: 'underground' }, hint: '地底の ボス5人を ぜんいん たおす' },
   { id: 'title-future-hero', label: '未来都市の解放者', condition: { type: 'worldCleared', worldId: 'future' }, hint: '未来の ボス5人を ぜんいん たおす' },
   { id: 'title-space-hero', label: '銀河を駆ける英雄', condition: { type: 'worldCleared', worldId: 'space' }, hint: '宇宙の ボス5人を ぜんいん たおす' },
+  { id: 'title-chaos-hero', label: 'お絵かき世界の伝説', condition: { type: 'worldCleared', worldId: 'chaos' }, hint: 'EXカオスの ボス5人を ぜんいん たおす' },
+  { id: 'title-all-worlds-master', label: '全8時代を制した知恵の大英雄', condition: { type: 'allWorldsCleared' }, hint: '8つの時代の ボス40人を ぜんいん たおす' },
   { id: 'title-s-rank', label: '伝説のSランカー', condition: { type: 'anyRankS' }, hint: 'どれかの ボスに ランクSで かつ' },
-  { id: 'title-all-worlds', label: '七時代を制す大英雄', condition: { type: 'allWorldsCleared' }, hint: '中世・古代・神話・原始・地底・未来・宇宙の ボスを ぜんいん たおす' },
+  { id: 'title-all-worlds', label: '七時代を制す大英雄', condition: { type: 'allWorldsCleared', mainOnly: true }, hint: '中世・古代・神話・原始・地底・未来・宇宙の ボスを ぜんいん たおす' },
   { id: 'title-s-master', label: '完全論破の極み', condition: { type: 'sRankBossCount', n: 5 }, hint: '5人の ボスに ランクSで かつ' },
   { id: 'title-endless-10', label: '不滅の十連覇王', condition: { type: 'endlessBestStreak', n: 10 }, hint: 'エンドレスで 10れんぱ する' },
   { id: 'title-combo-10', label: '一閃のパーフェクト脳', condition: { type: 'maxCombo', n: 10 }, hint: '10れんぞく せいかいする' },
