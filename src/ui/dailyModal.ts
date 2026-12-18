@@ -86,13 +86,16 @@ export function createDailyModal(): DailyModal {
       onClose = cb;
       root.textContent = '';
       const card = el('div', 'dm-card-main');
+      // 降る装飾は専用の切り抜きレイヤーに入れる（スクロール領域を伸縮させてカードの大きさがゆれるのを防ぐ）
+      const sparks = el('div', 'dm-sparks');
       for (let i = 0; i < 14; i++) {
         const s = el('i', 'dm-spark', i % 3 === 0 ? '✨' : i % 3 === 1 ? '⭐' : '🎊');
         s.style.left = `${(i * 7.3 + 4) % 96}%`;
         s.style.animationDelay = `${((i * 0.37) % 2.6).toFixed(2)}s`;
         s.style.animationDuration = `${(2.4 + (i % 4) * 0.5).toFixed(1)}s`;
-        card.appendChild(s);
+        sparks.appendChild(s);
       }
+      card.appendChild(sparks);
       const head = el('div', 'dm-head');
       head.append(el('div', 'dm-title', '🗓 きょうの ミッション！'), el('div', 'dm-date', shortDate(date)));
       card.append(head, buildMissionList(date, state));
