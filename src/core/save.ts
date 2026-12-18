@@ -13,7 +13,10 @@ export const DEFAULT_STAGE_ID = 'medieval-1';
 
 export const SAVE_SLOT_COUNT = 5;
 export const DEFAULT_PLAYER_NAME = 'リーダー';
-export const MAX_NAME_LENGTH = 10;
+/** 新しく付ける名前の最大文字数（スマホのタイトル画面で称号つきでも「…」にならない上限・実測 6 字） */
+export const MAX_NAME_LENGTH = 6;
+/** 旧仕様（10 字）で登録済みの名前は読み込み時に切らない */
+const LEGACY_MAX_NAME_LENGTH = 10;
 
 const emptyByCourse = (): Record<CourseId, never[]> =>
   Object.fromEntries(COURSE_IDS.map((c) => [c, []])) as unknown as Record<CourseId, never[]>;
@@ -21,10 +24,13 @@ const emptyRevenge = (): SaveSlot['revengePool'] => emptyByCourse();
 const emptyCleared = (): SaveSlot['clearedStages'] => emptyByCourse();
 
 /** 名前を整える（前後空白除去・最大文字数・空ならデフォルト名） */
-export function normalizeName(name: unknown): string {
-  const t = typeof name === 'string' ? [...name.trim()].slice(0, MAX_NAME_LENGTH).join('') : '';
+export function normalizeName(name: unknown, maxLength: number = MAX_NAME_LENGTH): string {
+  const t = typeof name === 'string' ? [...name.trim()].slice(0, maxLength).join('') : '';
   return t === '' ? DEFAULT_PLAYER_NAME : t;
 }
+
+/** 保存済みの名前を復元する（旧仕様の長い名前はそのまま残す） */
+const restoreName = (name: unknown): string => normalizeName(name, LEGACY_MAX_NAME_LENGTH);
 
 export function emptySlot(name: string = DEFAULT_PLAYER_NAME): SaveSlot {
   return {
@@ -132,7 +138,7 @@ function parseSlot(data: Record<string, unknown>, name: string, hasCleared: bool
     }
   }
   return {
-    name: normalizeName(name),
+    name: restoreName(name),
     lastSelection,
     clearedStages,
     history,

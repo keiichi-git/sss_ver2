@@ -39,7 +39,7 @@ describe('定数・emptySave', () => {
   it('定数', () => {
     expect(SAVE_SLOT_COUNT).toBe(5);
     expect(DEFAULT_PLAYER_NAME).toBe('リーダー');
-    expect(MAX_NAME_LENGTH).toBe(10);
+    expect(MAX_NAME_LENGTH).toBe(6);
   });
   it('v4 の初期構造：枠0のみ', () => {
     const s = emptySave();
@@ -60,14 +60,14 @@ describe('定数・emptySave', () => {
 
 describe('normalizeName', () => {
   it('前後空白除去', () => expect(normalizeName('  たろう  ')).toBe('たろう'));
-  it('10文字で切る', () => {
-    expect(normalizeName('あいうえおかきくけこさし')).toBe('あいうえおかきくけこ');
-    expect(normalizeName('1234567890')).toBe('1234567890');
+  it('6文字で切る', () => {
+    expect(normalizeName('あいうえおかきくけこさし')).toBe('あいうえおか');
+    expect(normalizeName('1234567890')).toBe('123456');
   });
   it('コードポイント単位（サロゲートペアを壊さない）', () => {
     const n = normalizeName('😀'.repeat(12));
-    expect(Array.from(n)).toHaveLength(10);
-    expect(n).toBe('😀'.repeat(10));
+    expect(Array.from(n)).toHaveLength(6);
+    expect(n).toBe('😀'.repeat(6));
   });
   it('空・空白のみ・非文字列はデフォルト', () => {
     expect(normalizeName('')).toBe('リーダー');
@@ -306,7 +306,7 @@ describe('スロット操作', () => {
     expect(setActiveSlot(base, 9)).toEqual(base);
     expect(setActiveSlot(base, -1)).toEqual(base);
   });
-  it('renameSlot：名前変更・空はデフォルト・10文字で切る・他枠は不変', () => {
+  it('renameSlot：名前変更・空はデフォルト・6文字で切る・他枠は不変', () => {
     let s = createSlot(emptySave(), 1, 'B');
     const before0 = structuredClone(slotOf(s, 0));
     s = renameSlot(s, 1, 'あたらしい');
@@ -314,7 +314,7 @@ describe('スロット操作', () => {
     s = renameSlot(s, 1, '');
     expect(slotOf(s, 1).name).toBe('リーダー');
     s = renameSlot(s, 1, 'あいうえおかきくけこさし');
-    expect(slotOf(s, 1).name).toBe('あいうえおかきくけこ');
+    expect(slotOf(s, 1).name).toBe('あいうえおか');
     expect(slotOf(s, 0)).toEqual(before0);
   });
   it('renameSlot：null枠・範囲外は変更なし', () => {
@@ -520,5 +520,15 @@ describe('nextUnclearedStage', () => {
     for (const st of ALL_STAGES) s = markStageCleared(s, 'j3', st.id);
     expect(idOf(nextUnclearedStage(s, 'j3'))).toBe(lastId);
     expect(lastId).toBe('space-5');
+  });
+});
+
+describe('既存の長い名前（旧10字）', () => {
+  it('読み込み時は切らずそのまま残る', () => {
+    const s = emptySave();
+    const raw = JSON.parse(JSON.stringify(s)) as { slots: Array<{ name: string } | null> };
+    raw.slots[0]!.name = 'あいうえおかきくけこ';
+    const loaded = parseSave(JSON.stringify(raw));
+    expect(getPlayerName(loaded)).toBe('あいうえおかきくけこ');
   });
 });
