@@ -48,7 +48,7 @@ Claude Code に次のように伝えるだけで、順番に実装を進めら�
 - [x] **ステップ 4.4**：[step04.4-titles-and-review.md](step04.4-titles-and-review.md) — やり込み称号 8 種追加 ＆ リザルト「おしかった問題」ミニ復習強化（答えをかくす＆個別めくり）
 - [x] **ステップ 4.5**：[step04.5-fun-genres-and-questions.md](step04.5-fun-genres-and-questions.md) — お遊び新ジャンル 2 種（いきもの／せかいのふしぎ）＆ 問題バンク 2 周目拡充
 - [x] **ステップ 4.6**：[step04.6-world4-prehistoric.md](step04.6-world4-prehistoric.md) — World 4「原始（恐竜と火の時代）」追加（アセット全 28 枚完備・野生の咆哮デバフ・トライバル BGM・ちびティラノ騎乗含む着せ替え 4 種）
-- [ ] **ステップ 4.7**：[step04.7-world5-underground.md](step04.7-world5-underground.md) — World 5「地底（クリスタル地下帝国）」追加（アセット全 28 枚完備・暗闇デバフ・地底ファンタジー BGM・装甲モグラ騎乗含む着せ替え 4 種）
+- [-] **ステップ 4.7**：[step04.7-world5-underground.md](step04.7-world5-underground.md) — World 5「地底（クリスタル地下帝国）」追加（アセット全 28 枚完備・暗闇デバフ・地底ファンタジー BGM・装甲モグラ騎乗含む着せ替え 4 種）
 - [ ] **ステップ 4.8**：[step04.8-world6-future.md](step04.8-world6-future.md) — World 6「未来（ネオン・メガシティ）」追加（アセット全 29 枚完備・ハッキングデバフ・シンセウェーブ BGM・ホバーバイク騎乗含む着せ替え 4 種）
 - [ ] **ステップ 4.9**：[step04.9-world7-space.md](step04.9-world7-space.md) — World 7「宇宙（銀河帝国からの解放）」追加（アセット全 29 枚完備・高重力デバフ・スペースオペラ BGM・ミニ UFO 騎乗含む着せ替え 4 種）
 
