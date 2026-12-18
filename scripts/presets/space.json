@@ -1,0 +1,136 @@
+{
+  "world": "space",
+  "output_dir": "public/assets/space",
+  "batches": {
+    "batch0_bg": {
+      "mode": "single",
+      "image_size": "2K",
+      "aspect_ratio": "9:16",
+      "transparent": false,
+      "refs": [
+        "public/assets/medieval/bg-road.webp"
+      ],
+      "prompt": "Match the exact 2D-HD fantasy illustration style, radiant light beams from the upper left, clean dark-brown outlines, and EXACT same one-point road perspective and horizon height (vanishing point at 23.5% from top) of the reference image. Replace the medieval village and castle with a dazzling Galactic Empire Space Highway: a wide luminous rainbow-and-stardust crystalline interstellar hyper-road leading straight toward a grand gleaming golden Galactic Star Fortress gate at the vanishing point on the horizon. Flanking the hyper-road on both sides are floating colorful planets with rings, luminous crystal asteroids, glowing sci-fi star beacons with royal banners, and vibrant turquoise-violet-gold cosmic nebulae filling a bright starry space sky. Cheerful colorful kid-friendly space opera palette, no characters on the road, no text, game runner background.",
+      "outputs": [
+        { "file": "bg-road.webp", "size": [720, 1280] }
+      ]
+    },
+    "batch1_bosses_1_4": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/boss-king.webp"
+      ],
+      "prompt": "Match the exact chibi fantasy game boss art style, 2.5-head proportions, thick dark outlines, warm cel-shaded coloring, and front-facing smug standing poses of Reference 1, adapted to 4 Galactic Empire Space bosses with completely distinct head silhouettes:\n- TOP-LEFT quadrant (Stage 1 Space Pirate Captain): A cocky space pirate captain wearing a clear round bubble space helmet with a glowing orange eye-patch visor over spiky hair, crimson-and-gold space pirate coat, holding a gleaming plasma cutlass saber with a cheeky grin.\n- TOP-RIGHT quadrant (Stage 2 Interstellar Alien Bureaucrat): A pompous cute sky-blue alien bureaucrat with two bouncy glowing antennae on top of his smooth round alien head, round golden spectacles, crisp teal galactic official uniform, holding a glowing star-clipboard and stylus with a snooty smirk.\n- BOTTOM-LEFT quadrant (Stage 3 Robot Fleet Admiral): A proud retro-futuristic chibi robot spaceship captain with a boxy gleaming white-and-gold commander head topped with twin radar antennae, glowing yellow visor eyes, grand white-and-blue space admiral cape with gold epaulets, holding a star-chart baton.\n- BOTTOM-RIGHT quadrant (Stage 4 Cosmic Princess, female): A regal proud female high-dimensional space princess (kid-friendly modest royal costume) with flowing starry indigo-and-pink long hair crowned with a floating golden Saturn-ring halo diadem, shimmering lavender-and-gold nebula gown and cloak, holding a glowing stardust scepter.",
+      "outputs": [
+        { "file": "boss-pirate.webp", "size": [512, 512] },
+        { "file": "boss-alien.webp", "size": [512, 512] },
+        { "file": "boss-admiral.webp", "size": [512, 512] },
+        { "file": "boss-princess.webp", "size": [512, 512] }
+      ]
+    },
+    "batch2_boss5_and_atks": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/boss-king.webp",
+        "public/assets/space/boss-pirate.webp",
+        "public/assets/space/boss-alien.webp",
+        "public/assets/space/boss-admiral.webp"
+      ],
+      "prompt": "Match the exact chibi 2.5-head game boss art style, bold dark outlines, and vibrant cel-shaded coloring of the references:\n- TOP-LEFT quadrant (Stage 5 Final Boss Galactic Emperor, matching Reference 1 imposing standing pose): The supreme Galactic Emperor wearing an iconic majestic obsidian-black and gleaming gold horned space-emperor helmet crown with glowing golden visor eyes, grand cosmic armor and billowing starry galaxy-patterned royal cape, holding a radiant planet-orb royal scepter with an overwhelming imperious presence.\n- TOP-RIGHT quadrant: Dynamic attack pose of Reference 2 (Space Pirate Captain with bubble helmet and plasma saber). He leaps forward slashing his plasma cutlass unleashing a blazing crimson-gold crescent plasma wave! Keep his exact helmet, visor, and coat.\n- BOTTOM-LEFT quadrant: Dynamic attack pose of Reference 3 (sky-blue Alien Bureaucrat with twin antennae and glasses). He furiously waves his star-clipboard unleashing a swirling storm of glowing holographic galactic tax-stamps and beams! Keep his exact antennae, glasses, and uniform.\n- BOTTOM-RIGHT quadrant: Dynamic attack pose of Reference 4 (Robot Fleet Admiral with boxy radar head and white cape). He points forward fiercely firing twin bright cyan-gold star-cannon energy bursts! Keep his exact boxy head, antennae, and admiral cape.",
+      "outputs": [
+        { "file": "boss-emperor.webp", "size": [512, 512] },
+        { "file": "boss-pirate-atk.webp", "size": [512, 512] },
+        { "file": "boss-alien-atk.webp", "size": [512, 512] },
+        { "file": "boss-admiral-atk.webp", "size": [512, 512] }
+      ]
+    },
+    "batch3_atks_and_guard": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/space/boss-princess.webp",
+        "public/assets/space/boss-emperor.webp",
+        "public/assets/medieval/gimmick-guard.webp",
+        "public/assets/medieval/leader-hero.webp"
+      ],
+      "prompt": "Match the exact chibi game art style, bold dark outlines, and vibrant cel-shaded coloring of the references:\n- TOP-LEFT quadrant: Dynamic attack pose of Reference 1 (female Cosmic Princess with Saturn-ring halo crown). She sweeps her stardust scepter unleashing a dazzling spiral of glowing pink-gold shooting stars and nebula rings! Keep her exact hair, halo crown, and gown.\n- TOP-RIGHT quadrant: Dynamic final-boss attack pose of Reference 2 (Galactic Emperor with obsidian-gold horned helm). He slams his planet-orb scepter forward unleashing a colossal golden-violet supernova shockwave! Keep his exact horned helmet and galaxy cloak.\n- BOTTOM-LEFT quadrant (matching Reference 3 front-facing guard pose): A cute chibi Imperial Space Trooper Guard obstacle — sleek white-and-navy astronaut trooper armor with glossy black visor helmet, holding a glowing plasma lance and round energy shield blocking the road.\n- BOTTOM-RIGHT quadrant (matching Reference 4 rear-view running leader pose, gender-neutral): Space Hero Leader seen from behind running forward away from viewer, wearing a sleek open-back white-and-red astronaut helmet with glowing visor rim, billowing red-and-gold starry cape, holding a gleaming rocket-tipped star banner flag raised in the right hand.",
+      "outputs": [
+        { "file": "boss-princess-atk.webp", "size": [512, 512] },
+        { "file": "boss-emperor-atk.webp", "size": [512, 512] },
+        { "file": "gimmick-guard.webp", "size": [320, 320] },
+        { "file": "leader-hero.webp", "size": [320, 320] }
+      ]
+    },
+    "batch4_mobs": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/mob-lv1.webp",
+        "public/assets/medieval/mob-lv4.webp"
+      ],
+      "prompt": "Match the EXACT rear-view chibi running crowd piece style of References 1 and 2 (smooth glossy round peach-colored bald head seen from behind, cute stubby boots running forward away from viewer, thick dark brown outlines), adapted to a GALACTIC SPACE EMPIRE theme across 4 levels:\n- TOP-LEFT quadrant (Lv1): Simple space cadet seen from behind — smooth round bald head, crisp white-and-gray astronaut poncho cape, space boots.\n- TOP-RIGHT quadrant (Lv2): Awakened star explorer seen from behind — smooth round bald head with a glowing sky-blue space comms headband, vibrant blue cosmic cape with star trim.\n- BOTTOM-LEFT quadrant (Lv3): Galactic rebel seen from behind — smooth round bald head with a gleaming golden Saturn-ring halo band, deep indigo starry cape with glowing cyan trim.\n- BOTTOM-RIGHT quadrant (Lv4): Cosmic Grand Sage mob seen from behind — smooth round bald head wearing a radiant golden star-and-ring galaxy crown, magnificent starry purple-and-gold royal cosmic cape with golden shoulder guards.",
+      "outputs": [
+        { "file": "mob-lv1.webp", "size": [256, 256] },
+        { "file": "mob-lv2.webp", "size": [256, 256] },
+        { "file": "mob-lv3.webp", "size": [256, 256] },
+        { "file": "mob-lv4.webp", "size": [256, 256] }
+      ]
+    },
+    "batch5_skins": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/leader-hero.webp",
+        "public/assets/medieval/leader-skin-horse-knight.webp",
+        "public/assets/myth/leader-skin-pegasus-knight.webp"
+      ],
+      "prompt": "Match the EXACT rear-view chibi running leader style (seen STRICTLY FROM BEHIND running straight forward away from viewer, NEVER side profile) of the references, all gender-neutral:\n- TOP-LEFT quadrant (matching Reference 1): Space Ranger Leader Skin (gender-neutral, rear view) — wearing a sleek white-and-cyan space ranger helmet with jetpack wings on back, flowing sky-blue cape, holding a radiant cyan shooting-star banner pole in the right hand.\n- TOP-RIGHT quadrant (matching Reference 1): Nebula Traveler Leader Skin (gender-neutral, rear view) — wearing a shimmering starry-violet hood with glowing Saturn-ring halo above it, flowing magenta-and-indigo nebula cloak, holding a glowing comet-star staff banner in the right hand.\n- BOTTOM-LEFT quadrant (matching Reference 1): Galactic Admiral Leader Skin (gender-neutral, rear view) — wearing a crisp white-and-gold space admiral peaked cap over short hair, majestic white-and-navy gold-epaulet admiral cape, holding a gleaming golden galaxy-crest banner pole in the right hand.\n- BOTTOM-RIGHT quadrant (STRICT REAR-VIEW matching References 2 and 3 exact back-facing riding angle, NEVER side profile): Mini-UFO Galactic Knight (gender-neutral, seen STRICTLY FROM BEHIND flying straight forward away from viewer!) — riding inside/atop a cute shiny silver-and-cyan mini flying saucer UFO seen from directly behind (glowing blue thruster ring beneath), wearing a gleaming gold-trimmed space helmet and billowing starry-blue cape, raising a radiant golden star-lance banner high in the right hand.",
+      "outputs": [
+        { "file": "leader-skin-ranger.webp", "size": [320, 320] },
+        { "file": "leader-skin-nebula.webp", "size": [320, 320] },
+        { "file": "leader-skin-admiral.webp", "size": [320, 320] },
+        { "file": "leader-skin-ufo-knight.webp", "size": [320, 320] }
+      ]
+    },
+    "batch6_gates_and_icon": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/gate-blue.webp",
+        "public/assets/medieval/icon-bugle.webp"
+      ],
+      "prompt": "- TOP-LEFT quadrant (matching Reference 1 exact front-view gate structure): Galactic Space Warp Gate (BLUE variant) — sleek silver-and-indigo starship alloy ring-arch pillars, glowing cyan star beacons, hanging BLUE cosmic banners, and a bright glowing SKY-BLUE swirling warp portal in the center arch.\n- TOP-RIGHT quadrant: Same Galactic Space Warp Gate, ORANGE variant — glowing amber-orange solar beacons, hanging ORANGE cosmic banners, and a bright glowing CORAL-ORANGE swirling warp portal in the center arch.\n- BOTTOM-LEFT quadrant: Same Galactic Space Warp Gate, GOLD bonus variant — gilded golden space-palace warp arch with glowing star-ring crest at top, hanging GOLD banners, and a dazzling GOLDEN swirling warp portal in the center arch.\n- BOTTOM-RIGHT quadrant (matching Reference 2 game UI icon style): Golden Space Rocket Warp Dash Icon — a bold vibrant game UI icon of a cute gleaming red-and-gold retro space rocket blasting off with bright cyan-gold flame burst.",
+      "outputs": [
+        { "file": "gate-blue.webp", "size": [512, 512] },
+        { "file": "gate-orange.webp", "size": [512, 512] },
+        { "file": "gate-gold.webp", "size": [512, 512] },
+        { "file": "icon-rocket.webp", "size": [160, 160] }
+      ]
+    },
+    "batch7_gimmicks": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/gimmick-barricade.webp",
+        "public/assets/medieval/gimmick-barrel.webp",
+        "public/assets/medieval/gimmick-shield.webp"
+      ],
+      "prompt": "Match the exact object framing, angles, and polished mobile game asset art style of References 1–3, adapted to a GALACTIC SPACE EMPIRE theme:\n- TOP-LEFT quadrant (matching Reference 1 angle): Spiked Meteor Barricade — jagged glowing purple-and-charcoal space asteroid shards lashed with glowing plasma force-bars as a roadblock.\n- TOP-RIGHT quadrant (matching Reference 2): Rolling Fiery Mini-Meteorite — a round cratered cosmic asteroid glowing with bright orange-gold re-entry fire trails rolling forward dynamically.\n- BOTTOM-LEFT quadrant (matching Reference 3): Plasma Star Shield — a radiant gleaming cyan-and-gold cosmic star-emblem plasma forcefield shield.\n- BOTTOM-RIGHT quadrant: A cute glowing golden-and-violet Cosmic Star Treasure Capsule (optional bonus prop).",
+      "outputs": [
+        { "file": "gimmick-barricade.webp", "size": [384, 384] },
+        { "file": "gimmick-barrel.webp", "size": [320, 320] },
+        { "file": "gimmick-shield.webp", "size": [256, 256] },
+        { "file": "gimmick-treasure.webp", "size": [256, 256] }
+      ]
+    }
+  }
+}

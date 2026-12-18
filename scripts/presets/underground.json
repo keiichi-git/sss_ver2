@@ -1,0 +1,137 @@
+{
+  "world": "underground",
+  "output_dir": "public/assets/underground",
+  "batches": {
+    "batch0_bg": {
+      "mode": "single",
+      "image_size": "2K",
+      "aspect_ratio": "9:16",
+      "transparent": false,
+      "refs": [
+        "public/assets/medieval/bg-road.webp"
+      ],
+      "prompt": "Match the exact 2D-HD fantasy illustration style, warm glowing light beams from the upper left, clean dark-brown outlines, and EXACT same one-point road perspective and horizon height (vanishing point at 23.5% from top) of the reference image. Replace the medieval village and castle with a dazzling Subterranean Crystal Empire underground cavern: a wide illuminated carved stone bridge road leading straight toward a grand glowing amethyst-and-emerald Crystal Underground Palace gate at the vanishing point on the horizon. Flanking the road on both sides are towering luminous cyan and violet crystal formations, glowing giant fantasy mushrooms, golden mining lanterns on stone pillars, a sparkling underground lake below, and warm glowing crystal light beams descending from the cavern ceiling. Bright readable fantasy palette (NOT too dark), no characters on the road, no text, game runner background.",
+      "outputs": [
+        { "file": "bg-road.webp", "size": [720, 1280] }
+      ]
+    },
+    "batch1_bosses_1_4": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/boss-king.webp"
+      ],
+      "prompt": "Match the exact chibi fantasy game boss art style, 2.5-head proportions, thick dark outlines, warm cel-shaded coloring, and front-facing smug standing poses of Reference 1, adapted to 4 Subterranean Crystal Empire bosses with completely distinct head silhouettes:\n- TOP-LEFT quadrant (Stage 1 Mole Mine Chief): A smug cute chibi subterranean mole boss wearing a bright yellow miner's hard hat with a glowing round headlamp on top, cute round brown mole face with pink nose and tiny mustache, brown overalls with gold gem belt, holding a gleaming golden pickaxe over one shoulder.\n- TOP-RIGHT quadrant (Stage 2 Mushroom Sage, female): A haughty female subterranean mushroom sage boss wearing a huge glowing pink-and-purple spotted mushroom cap hat, round golden spectacles perched on her nose, flowing violet-and-cream scholar cloak, holding a glowing spore-crystal staff with a knowing smirk.\n- BOTTOM-LEFT quadrant (Stage 3 Crystal Knight): A proud subterranean crystal knight boss wearing a sleek pointed translucent cyan crystal helmet with glowing visor crest, gleaming sapphire-and-silver crystal plate armor with royal-blue cape, holding a glowing crystal broadsword and crystal kite shield.\n- BOTTOM-RIGHT quadrant (Stage 4 Magma Forge King): A boisterous subterranean dwarf forge king boss with blazing orange-red braided beard and brass smithing goggles perched on his forehead (no helmet), muscular bronze-and-obsidian blacksmith apron armor, holding a massive glowing molten-magma war hammer with a confident grin.",
+      "outputs": [
+        { "file": "boss-mole.webp", "size": [512, 512] },
+        { "file": "boss-mushroom.webp", "size": [512, 512] },
+        { "file": "boss-crystal.webp", "size": [512, 512] },
+        { "file": "boss-magma.webp", "size": [512, 512] }
+      ]
+    },
+    "batch2_boss5_and_atks": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/boss-king.webp",
+        "public/assets/underground/boss-mole.webp",
+        "public/assets/underground/boss-mushroom.webp",
+        "public/assets/underground/boss-crystal.webp"
+      ],
+      "prompt": "Match the exact chibi 2.5-head game boss art style, bold dark outlines, and vibrant cel-shaded coloring of the references:\n- TOP-LEFT quadrant (Stage 5 Final Boss Underground Emperor, matching Reference 1 imposing standing pose): The grand Subterranean Crystal Emperor wearing a towering amethyst-and-gold crystal spire crown, majestic starry deep-indigo and gold jewel-studded royal cloak, glowing purple-and-gold crystal armor, holding a radiant crystal-orb royal scepter with an imperious commanding expression.\n- TOP-RIGHT quadrant: Dynamic attack pose of Reference 2 (Mole Mine Chief with yellow headlamp helmet). He leaps forward shouting, swinging his golden pickaxe downward with sparkling golden rock-shatter shockwaves! Keep his exact face, helmet, and outfit.\n- BOTTOM-LEFT quadrant: Dynamic attack pose of Reference 3 (female Mushroom Sage with big pink-purple spotted mushroom hat and round glasses). She leans forward thrusting her spore staff to unleash swirling glowing violet-pink magical spore rings! Keep her exact hat, glasses, and outfit.\n- BOTTOM-RIGHT quadrant: Dynamic attack pose of Reference 4 (Crystal Knight with pointed cyan crystal helmet). He lunges forward slashing his crystal broadsword to unleash a dazzling cyan crystal-shard energy wave! Keep his exact helmet, armor, and shield.",
+      "outputs": [
+        { "file": "boss-emperor.webp", "size": [512, 512] },
+        { "file": "boss-mole-atk.webp", "size": [512, 512] },
+        { "file": "boss-mushroom-atk.webp", "size": [512, 512] },
+        { "file": "boss-crystal-atk.webp", "size": [512, 512] }
+      ]
+    },
+    "batch3_atks_and_guard": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/underground/boss-magma.webp",
+        "public/assets/underground/boss-emperor.webp",
+        "public/assets/medieval/gimmick-guard.webp",
+        "public/assets/medieval/leader-hero.webp"
+      ],
+      "prompt": "Match the exact chibi game art style, bold dark outlines, and vibrant cel-shaded coloring of the references:\n- TOP-LEFT quadrant: Dynamic attack pose of Reference 1 (Magma Forge King with orange braided beard and goggles). He roars and slams his glowing molten war hammer forward unleashing a fiery orange-gold magma wave! Keep his exact beard, goggles, and outfit.\n- TOP-RIGHT quadrant: Dynamic final-boss attack pose of Reference 2 (Underground Crystal Emperor with towering amethyst-gold crown). With glowing violet eyes he thrusts his crystal scepter forward unleashing radiant purple-and-gold crystal laser beams! Keep his exact crown and royal cloak.\n- BOTTOM-LEFT quadrant (matching Reference 3 front-facing guard pose): A cute chibi Crystal Golem Guard obstacle — a sturdy rock-and-cyan-crystal armored golem soldier with glowing cyan crystal eyes, holding a crystal halberd and crystal shield forward to block the road.\n- BOTTOM-RIGHT quadrant (matching Reference 4 rear-view running leader pose, gender-neutral): Underground Hero Leader seen from behind running forward away from viewer, spiky brown hair with small brass miner goggles pushed back on head, glowing cyan-trimmed red explorer cloak, holding a lantern-topped banner pole with a glowing crystal-star flag in the right hand.",
+      "outputs": [
+        { "file": "boss-magma-atk.webp", "size": [512, 512] },
+        { "file": "boss-emperor-atk.webp", "size": [512, 512] },
+        { "file": "gimmick-guard.webp", "size": [320, 320] },
+        { "file": "leader-hero.webp", "size": [320, 320] }
+      ]
+    },
+    "batch4_mobs": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/mob-lv1.webp",
+        "public/assets/medieval/mob-lv4.webp"
+      ],
+      "prompt": "Match the EXACT rear-view chibi running crowd piece style of References 1 and 2 (smooth glossy round peach-colored bald head seen from behind, cute stubby boots running forward away from viewer, thick dark brown outlines), adapted to a SUBTERRANEAN CRYSTAL EMPIRE theme across 4 levels:\n- TOP-LEFT quadrant (Lv1): Simple underground miner villager seen from behind — smooth round bald head, simple slate-brown cavern poncho cape with dusty-tan trim, boots.\n- TOP-RIGHT quadrant (Lv2): Awakened crystal seeker seen from behind — smooth round bald head with a glowing turquoise crystal headband, vibrant teal cavern cape with silver geometric trim.\n- BOTTOM-LEFT quadrant (Lv3): Crystal revolutionary seen from behind — smooth round bald head with a gleaming silver-and-cyan crystal circlet, deep royal-blue and violet cloak with glowing crystal embroidery.\n- BOTTOM-RIGHT quadrant (Lv4): Grand Crystal Sage mob seen from behind — smooth round bald head wearing a radiant golden-and-amethyst crystal crown, majestic deep-indigo and gold crystal-embroidered cape with crystal shoulder pauldrons.",
+      "outputs": [
+        { "file": "mob-lv1.webp", "size": [256, 256] },
+        { "file": "mob-lv2.webp", "size": [256, 256] },
+        { "file": "mob-lv3.webp", "size": [256, 256] },
+        { "file": "mob-lv4.webp", "size": [256, 256] }
+      ]
+    },
+    "batch5_skins_and_tyranno_retake": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/leader-skin-horse-knight.webp",
+        "public/assets/myth/leader-skin-pegasus-knight.webp",
+        "public/assets/medieval/leader-hero.webp"
+      ],
+      "prompt": "Match the EXACT rear-view chibi running leader style (seen STRICTLY FROM BEHIND running straight forward away from the viewer, NEVER side profile) of the references, all gender-neutral:\n- TOP-LEFT quadrant (STRICT REAR-VIEW matching References 1 and 2 exact back-facing galloping angle): Prehistoric Chibi T-Rex Rider Knight seen STRICTLY FROM BEHIND running straight forward away from viewer! A cute chubby green-and-orange baby Tyrannosaurus Rex seen from behind (back of its scaly head, back, tail pointing toward viewer, legs striding forward) carrying a gender-neutral chibi prehistoric knight in a bone-trimmed helmet and billowing fiery-red tribal cape seen from behind, raising a wooden spear with a fiery dinosaur-skull banner flag high in the right hand. MUST face away from camera just like References 1 and 2!\n- TOP-RIGHT quadrant (matching Reference 3 rear-view running pose): Underground Explorer Leader Skin (gender-neutral, rear view) — wearing a golden-yellow miner helmet with glowing headlamp, warm teal-and-brown explorer cape with compass trim, holding a golden lantern banner pole in the right hand.\n- BOTTOM-LEFT quadrant (matching Reference 3 rear-view running pose): Glowing Mushroom Mage Leader Skin (gender-neutral, rear view) — wearing a cute glowing pink-and-violet spotted mushroom cap hat, starry lavender-purple cape with glowing spore dots, holding a glowing mushroom-crystal staff banner in the right hand.\n- BOTTOM-RIGHT quadrant (matching Reference 3 rear-view running pose): Crystal Paladin Leader Skin (gender-neutral, rear view) — wearing a sleek translucent cyan crystal knight helm with white plume, shining sapphire-and-silver crystal armor with flowing prism-blue cape, holding a radiant crystal prism banner lance in the right hand.",
+      "outputs": [
+        { "file": "../prehistoric/leader-skin-tyranno-knight.webp", "size": [320, 320] },
+        { "file": "leader-skin-explorer.webp", "size": [320, 320] },
+        { "file": "leader-skin-mushroom.webp", "size": [320, 320] },
+        { "file": "leader-skin-crystal.webp", "size": [320, 320] }
+      ]
+    },
+    "batch6_riding_and_gates": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/leader-skin-horse-knight.webp",
+        "public/assets/medieval/gate-blue.webp"
+      ],
+      "prompt": "- TOP-LEFT quadrant (STRICT REAR-VIEW matching Reference 1 back-facing riding angle): Underground Armored Mole Rider Knight (gender-neutral, seen STRICTLY FROM BEHIND running straight forward away from viewer). A cute chubby brown giant subterranean mole wearing brass-and-cyan crystal armor saddle seen from behind, carrying a gender-neutral crystal-explorer knight in a glowing visor helm and billowing royal-purple-and-gold cape, raising a gleaming golden drill-tipped crystal banner in the right hand.\n- TOP-RIGHT quadrant (matching Reference 2 exact front-view gate structure): Subterranean Crystal Cave Arch Gate (BLUE variant) — dark cavern stone pillars encrusted with glowing cyan crystals, golden lantern sconces, hanging BLUE crystal banners, and a bright glowing SKY-BLUE magical swirling portal in the center arch.\n- BOTTOM-LEFT quadrant: Same Subterranean Crystal Cave Arch Gate, ORANGE variant — encrusted with glowing amber-orange magma crystals, hanging ORANGE banners, and a bright glowing CORAL-ORANGE magical swirling portal in the center arch.\n- BOTTOM-RIGHT quadrant: Same Subterranean Crystal Cave Arch Gate, GOLD bonus variant — encrusted with radiant golden crystals and amethyst gems, hanging GOLD banners, and a dazzling GOLDEN magical swirling portal in the center arch.",
+      "outputs": [
+        { "file": "leader-skin-mole-knight.webp", "size": [320, 320] },
+        { "file": "gate-blue.webp", "size": [512, 512] },
+        { "file": "gate-orange.webp", "size": [512, 512] },
+        { "file": "gate-gold.webp", "size": [512, 512] }
+      ]
+    },
+    "batch7_gimmicks_and_icon": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/gimmick-barricade.webp",
+        "public/assets/medieval/gimmick-barrel.webp",
+        "public/assets/medieval/gimmick-shield.webp",
+        "public/assets/medieval/icon-bugle.webp"
+      ],
+      "prompt": "Match the exact object framing, angles, and polished mobile game asset art style of References 1–4, adapted to a SUBTERRANEAN CRYSTAL EMPIRE theme:\n- TOP-LEFT quadrant (matching Reference 1 angle): Spiked Crystal Barricade — rugged cavern stone timbers bound with iron bands and jagged glowing cyan-and-violet crystal spikes jutting out as a roadblock.\n- TOP-RIGHT quadrant (matching Reference 2): Rolling Giant Geode — a massive round dark rock boulder cracked open to reveal dazzling sparkling purple amethyst crystals inside, rolling forward dynamically.\n- BOTTOM-LEFT quadrant (matching Reference 3): Glowing Lantern Shield — a radiant golden-and-cyan subterranean protective shield shaped with a luminous crystal lantern core in the center.\n- BOTTOM-RIGHT quadrant (matching Reference 4): Golden Crystal Pickaxe Dash Icon — a bold vibrant game UI icon of a gleaming golden crystal-tipped miner's pickaxe surrounded by sparkling cyan speed burst lines.",
+      "outputs": [
+        { "file": "gimmick-barricade.webp", "size": [384, 384] },
+        { "file": "gimmick-barrel.webp", "size": [320, 320] },
+        { "file": "gimmick-shield.webp", "size": [256, 256] },
+        { "file": "icon-pickaxe.webp", "size": [160, 160] }
+      ]
+    }
+  }
+}
