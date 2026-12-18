@@ -169,7 +169,7 @@ img { -webkit-user-drag: none; user-drag: none; }
 .settings-btn span { font-weight: 800; color: #B45309; margin-left: 4px; }
 
 .modal { position: absolute; inset: 0; z-index: 10; background: rgba(66,32,6,.55); display: flex; align-items: center; justify-content: center; padding: 18px; pointer-events: auto; }
-.modal-card { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; border-radius: 22px; padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+.modal-card { width: 100%; max-width: 420px; max-height: 100%; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; border-radius: 22px; padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
 .modal-title { font-weight: 900; font-size: 20px; color: var(--brown); text-align: center; }
 .modal-label { font-weight: 900; font-size: 14px; color: var(--brown); border-left: 5px solid var(--gold); padding-left: 8px; }
 .course-buttons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
@@ -414,6 +414,8 @@ img { -webkit-user-drag: none; user-drag: none; }
 .dm-all-main { font-size: clamp(14px, 4vw, 16px); }
 .dm-all small { font-size: 12px; font-weight: 800; }
 .dm-ok { width: 100%; flex: none; font-size: clamp(20px, 6vw, 26px); min-height: 60px; animation: pulse 1.6s ease-in-out infinite; }
+.dm-sparks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.dm-card-main > .dm-sparks { position: absolute; }
 .dm-spark { position: absolute; top: -20px; font-style: normal; font-size: 18px; opacity: 0; z-index: 0; pointer-events: none; animation: dm-fall 3s linear infinite; }
 @keyframes dm-fall { 0% { transform: translateY(0) rotate(0); opacity: 0; } 12% { opacity: .9; } 100% { transform: translateY(560px) rotate(300deg); opacity: 0; } }
 @keyframes dm-pop { 0% { transform: scale(.7); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
