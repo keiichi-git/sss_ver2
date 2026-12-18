@@ -40,6 +40,8 @@ export interface AssistView {
   line?: string;
   /** 登場からの経過秒 */
   t: number;
+  /** 味方助っ人の並ぶ側（1=右 / -1=左）。登場時に確定し、そのターンの間は固定する */
+  side: 1 | -1;
 }
 
 const easeOutCubic = (k: number): number => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
@@ -162,10 +164,9 @@ function drawPartnerBeside(ctx: CanvasRenderingContext2D, h: BattleHost, bg: Bos
 export function drawAllyBeside(ctx: CanvasRenderingContext2D, h: BattleHost, a: AssistView | null): void {
   if (!a || isEnemyAssist(a.kind) || !(h.phase === 'ask' || h.phase === 'act')) return;
   const v = h.v;
-  const cp = h.crowdPos();
   const H = 330 * v.u * 0.62;
   const half = H * 0.4;
-  const side = cp.x < v.cx ? 1 : -1;
+  const side = a.side;
   const x = clamp(v.cx + side * v.w * 0.33, half, v.w - half);
   const from = side > 0 ? v.w + H * 0.5 : -H * 0.5;
   const px = from + (x - from) * easeOutCubic(a.t / 0.45);
