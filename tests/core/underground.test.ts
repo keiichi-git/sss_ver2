@@ -25,7 +25,7 @@ const JR = [140, 165, 195, 225, 260];
 
 describe('underground world data', () => {
   it('WORLDS の 5 番目に登録され、ステージから引ける', () => {
-    expect(WORLDS.map((w) => w.id)).toEqual(['medieval', 'ancient', 'myth', 'prehistoric', 'underground', 'future']);
+    expect(WORLDS.map((w) => w.id)).toEqual(['medieval', 'ancient', 'myth', 'prehistoric', 'underground', 'future', 'space']);
     for (let i = 1; i <= 5; i++) expect(worldOfStage(`underground-${i}`).id).toBe('underground');
   });
   it('基本情報・UI テーマ', () => {

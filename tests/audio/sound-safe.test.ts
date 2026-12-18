@@ -176,4 +176,24 @@ describe('BGM テーマ', () => {
       expect(() => sound.playBgm(tr, 'future')).not.toThrow();
     }
   });
+
+  it('space テーマの楽譜・ジングル・再生が安全', () => {
+    const th = getBgmTheme('space');
+    expect(th.id).toBe('space');
+    for (const sc of [th.title, th.road, th.boss]) {
+      expect(sc.lead).toHaveLength(64);
+      expect(sc.bass).toHaveLength(64);
+      expect(sc.chords).toHaveLength(8);
+      expect(sc.timp).toHaveLength(8);
+      expect(sc.bpm).toBeGreaterThan(0);
+    }
+    expect(th.road.feverBpm).toBeGreaterThan(th.road.bpm);
+    expect(th.road.feverShift).toBeDefined();
+    expect(th.boss.ultimateBpm).toBeGreaterThan(th.boss.bpm);
+    for (const r of ['S', 'A', 'B', 'C'] as const) expect(() => th.winJingle(0, r)).not.toThrow();
+    expect(() => th.loseJingle(0)).not.toThrow();
+    for (const tr of ['title', 'road', 'boss'] as const) {
+      expect(() => sound.playBgm(tr, 'space')).not.toThrow();
+    }
+  });
 });

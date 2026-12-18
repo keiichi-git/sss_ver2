@@ -25,7 +25,7 @@ const JR = [145, 170, 200, 230, 270];
 
 describe('future world data', () => {
   it('WORLDS の 6 番目に登録され、ステージから引ける', () => {
-    expect(WORLDS.map((w) => w.id)).toEqual(['medieval', 'ancient', 'myth', 'prehistoric', 'underground', 'future']);
+    expect(WORLDS.map((w) => w.id)).toEqual(['medieval', 'ancient', 'myth', 'prehistoric', 'underground', 'future', 'space']);
     for (let i = 1; i <= 5; i++) expect(worldOfStage(`future-${i}`).id).toBe('future');
   });
   it('基本情報・UI テーマ', () => {
@@ -99,7 +99,7 @@ describe('ハッキング・相関', () => {
     expect(has('future-secbot', 'future-ai', 'メガシティ防衛ネットワーク')).toBe(true);
   });
   it('relationsOf と合体援軍', () => {
-    expect(relationsOf('future-ai').map((r) => r.partnerId)).toEqual(['future-secbot']);
+    expect(relationsOf('future-ai').map((r) => r.partnerId)).toEqual(['future-secbot', 'space-emperor']);
     const dex = Object.fromEntries(BOSS_IDS.map((id) => [id, { defeats: 1 }]));
     const ids = reformedAllies(WORLDS, dex, 'future-elite').map((a) => a.id);
     expect(ids).toContain('future-ceo');

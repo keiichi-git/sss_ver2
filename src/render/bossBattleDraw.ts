@@ -8,6 +8,7 @@ import { sound } from '../audio/sound';
 import { drawBoss, drawBossHead, type BossDraw, type BossExpr } from './boss';
 import { getBossSprite } from './assets';
 import { drawBossAttack } from './bosses/attacks';
+import { worldOfStage } from '../data/worlds';
 import type { BattleHost } from './bossBattle';
 
 export type BossPose = Omit<BossDraw, 'kind' | 'x' | 'groundY' | 'scale' | 'time'>;
@@ -216,7 +217,7 @@ export function drawBossScene(ctx: CanvasRenderingContext2D, h: BattleHost, bg: 
   });
   // ask 中は残り時間で迫り、誤答／時間切れの反撃では最後まで到達する固有攻撃
   if (st.attackP > 0) {
-    drawBossAttack(ctx, h.v, h.stageDef.boss.visualKind, st.attackP, { x: bg.x, groundY: bg.groundY, scale: bg.scale, targetY: h.crowdPos().y }, h.time, st.ult);
+    drawBossAttack(ctx, h.v, h.stageDef.boss.visualKind, st.attackP, { x: bg.x, groundY: bg.groundY, scale: bg.scale, targetY: h.crowdPos().y }, h.time, st.ult, worldOfStage(h.stageDef.id).ui.assetDir);
   }
   drawSpeedFx(ctx, h, st);
   if (st.bubbleT > 0) drawBubble(ctx, h, bg.x, h.lane(0.115), st.bubbleT);
