@@ -1,0 +1,136 @@
+{
+  "world": "future",
+  "output_dir": "public/assets/future",
+  "batches": {
+    "batch0_bg": {
+      "mode": "single",
+      "image_size": "2K",
+      "aspect_ratio": "9:16",
+      "transparent": false,
+      "refs": [
+        "public/assets/medieval/bg-road.webp"
+      ],
+      "prompt": "Match the exact 2D-HD fantasy illustration style, warm glowing light beams from the upper left, clean dark-brown outlines, and EXACT same one-point road perspective and horizon height (vanishing point at 23.5% from top) of the reference image. Replace the medieval village and castle with a bright colorful Future Neon Megacity Sky Highway: a wide sunlit sleek luminous cyan-and-white elevated futuristic skyway road leading straight toward a towering gleaming glass-and-gold Cyber Mother-AI Tower gate at the vanishing point on the horizon. Flanking the skyway on both sides are colorful futuristic skyscrapers, cheerful neon hologram banners, futuristic street lamps, elevated monorails, and cute distant flying cars. Vibrant bright sky-blue and warm sunset-pink sky (bright, cheerful, kid-friendly sci-fi, NOT dark cyberpunk), no characters on the road, no text, game runner background.",
+      "outputs": [
+        { "file": "bg-road.webp", "size": [720, 1280] }
+      ]
+    },
+    "batch1_bosses_1_4": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/boss-king.webp"
+      ],
+      "prompt": "Match the exact chibi fantasy game boss art style, 2.5-head proportions, thick dark outlines, warm cel-shaded coloring, and front-facing smug standing poses of Reference 1, adapted to 4 Future Neon Megacity bosses with completely distinct head silhouettes:\n- TOP-LEFT quadrant (Stage 1 Trendy Tech Elite): A smug futuristic tech-bro elite boss with sleek side-parted dark-blue hair and glowing cyan smart-glasses, wearing a crisp white-and-teal smart turtleneck blazer, holding a glowing floating hologram tablet in one hand and a takeaway coffee cup in the other.\n- TOP-RIGHT quadrant (Stage 2 Security Robot Captain): A proud futuristic chibi security robot captain with a sleek round red-and-white cyber police helmet and glowing cyan LED visor face displaying smug cartoon eyes, white-and-red mecha armor, holding a glowing energy baton and holographic riot shield.\n- BOTTOM-LEFT quadrant (Stage 3 Genius Hacker, female): A cheeky female futuristic cyber hacker boss wearing glowing neon-pink and cyan cat-ear headphones over stylish lavender bob hair, oversized neon-trimmed purple-and-black cyber hoodie (kid-friendly modest), floating holographic keyboard in front of her hands with a playful confident grin.\n- BOTTOM-RIGHT quadrant (Stage 4 Mega-Corp CEO): A pompous futuristic billionaire mega-corp CEO boss with slicked-back silver hair and gold-rimmed aviator sunglasses, wearing a luxurious navy-and-gold hologram-trimmed executive suit with a flowing digital-gold cape, holding a gleaming glowing golden cyber briefcase.",
+      "outputs": [
+        { "file": "boss-elite.webp", "size": [512, 512] },
+        { "file": "boss-secbot.webp", "size": [512, 512] },
+        { "file": "boss-hacker.webp", "size": [512, 512] },
+        { "file": "boss-ceo.webp", "size": [512, 512] }
+      ]
+    },
+    "batch2_boss5_and_atks": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/boss-king.webp",
+        "public/assets/future/boss-elite.webp",
+        "public/assets/future/boss-secbot.webp",
+        "public/assets/future/boss-hacker.webp"
+      ],
+      "prompt": "Match the exact chibi 2.5-head game boss art style, bold dark outlines, and vibrant cel-shaded coloring of the references:\n- TOP-LEFT quadrant (Stage 5 Final Boss Runaway Mother AI, matching Reference 1 imposing standing pose): A grand luminous futuristic super-intelligence Mother AI Avatar with a floating golden-and-cyan holographic crown and glowing geometric halo rings behind its head, sleek porcelain-white and gold cyber-regal robes with glowing cyan circuit lines, commanding serene-imperious expression, floating glowing cyber-core orbs around its hands.\n- TOP-RIGHT quadrant: Dynamic attack pose of Reference 2 (Trendy Tech Elite with smart-glasses and hologram tablet). He lunges forward swiping his tablet to launch a barrage of glowing cyan holographic charts and data beams! Keep his exact hair, glasses, and outfit.\n- BOTTOM-LEFT quadrant: Dynamic attack pose of Reference 3 (Security Robot Captain with red-white helmet and LED visor). He charges forward thrusting his glowing energy baton and shield with bright red-and-cyan cyber shockwaves! Keep his exact helmet and mecha armor.\n- BOTTOM-RIGHT quadrant: Dynamic attack pose of Reference 4 (female Genius Hacker with neon cat-ear headphones). She leaps forward typing rapidly on her floating neon keyboard unleashing swirling neon-pink and cyan pixel-code waves! Keep her exact headphones, hair, and hoodie.",
+      "outputs": [
+        { "file": "boss-ai.webp", "size": [512, 512] },
+        { "file": "boss-elite-atk.webp", "size": [512, 512] },
+        { "file": "boss-secbot-atk.webp", "size": [512, 512] },
+        { "file": "boss-hacker-atk.webp", "size": [512, 512] }
+      ]
+    },
+    "batch3_atks_and_guard": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/future/boss-ceo.webp",
+        "public/assets/future/boss-ai.webp",
+        "public/assets/medieval/gimmick-guard.webp",
+        "public/assets/medieval/leader-hero.webp"
+      ],
+      "prompt": "Match the exact chibi game art style, bold dark outlines, and vibrant cel-shaded coloring of the references:\n- TOP-LEFT quadrant: Dynamic attack pose of Reference 1 (Mega-Corp CEO with silver hair and gold sunglasses). He snaps open his golden cyber briefcase unleashing a blazing storm of glowing golden digital coins and laser beams! Keep his exact face, sunglasses, and suit.\n- TOP-RIGHT quadrant: Dynamic final-boss attack pose of Reference 2 (Runaway Mother AI with holographic crown and halo rings). Its eyes and halo rings blaze bright cyan-gold as it unleashes a massive geometric cyber-laser burst toward the viewer! Keep its exact design.\n- BOTTOM-LEFT quadrant (matching Reference 3 front-facing guard pose): A cute hovering chibi Cyber Security Drone Guard obstacle — round white-and-crimson armored flying security drone with glowing cyan scanner eye and small twin stun-shields blocking the road.\n- BOTTOM-RIGHT quadrant (matching Reference 4 rear-view running leader pose, gender-neutral): Future Hero Leader seen from behind running forward away from viewer, spiky brown hair with sleek cyan cyber visor band, glowing neon-trimmed red futuristic jacket-cape, holding a holographic neon spear-banner flag raised in the right hand.",
+      "outputs": [
+        { "file": "boss-ceo-atk.webp", "size": [512, 512] },
+        { "file": "boss-ai-atk.webp", "size": [512, 512] },
+        { "file": "gimmick-guard.webp", "size": [320, 320] },
+        { "file": "leader-hero.webp", "size": [320, 320] }
+      ]
+    },
+    "batch4_mobs": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/mob-lv1.webp",
+        "public/assets/medieval/mob-lv4.webp"
+      ],
+      "prompt": "Match the EXACT rear-view chibi running crowd piece style of References 1 and 2 (smooth glossy round peach-colored bald head seen from behind, cute stubby boots running forward away from viewer, thick dark brown outlines), adapted to a FUTURE NEON MEGACITY theme across 4 levels:\n- TOP-LEFT quadrant (Lv1): Simple future citizen seen from behind — smooth round bald head, casual light-gray and white futuristic poncho jacket, sneakers.\n- TOP-RIGHT quadrant (Lv2): Awakened cyber citizen seen from behind — smooth round bald head with a glowing cyan cyber headband visor, vibrant sky-blue futuristic tech cape with neon trim.\n- BOTTOM-LEFT quadrant (Lv3): Neon revolutionary seen from behind — smooth round bald head with a sleek neon-blue-and-gold digital halo band, deep cobalt cyber cloak with glowing circuit stripes.\n- BOTTOM-RIGHT quadrant (Lv4): Cyber Grand Sage mob seen from behind — smooth round bald head wearing a radiant golden holographic digital crown, gleaming white-and-indigo futuristic cape with golden cyber-wing circuits.",
+      "outputs": [
+        { "file": "mob-lv1.webp", "size": [256, 256] },
+        { "file": "mob-lv2.webp", "size": [256, 256] },
+        { "file": "mob-lv3.webp", "size": [256, 256] },
+        { "file": "mob-lv4.webp", "size": [256, 256] }
+      ]
+    },
+    "batch5_skins": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/leader-hero.webp",
+        "public/assets/medieval/leader-skin-horse-knight.webp",
+        "public/assets/myth/leader-skin-pegasus-knight.webp"
+      ],
+      "prompt": "Match the EXACT rear-view chibi running leader style (seen STRICTLY FROM BEHIND running straight forward away from viewer, NEVER side profile) of the references, all gender-neutral:\n- TOP-LEFT quadrant (matching Reference 1): Cyber Hacker Leader Skin (gender-neutral, rear view) — wearing glowing neon-cyan and pink cat-ear headphones over short hair, sleek dark-violet neon cyber hoodie-cape, holding a glowing holographic pixel-bolt banner pole in the right hand.\n- TOP-RIGHT quadrant (matching Reference 1): Neon Patrol Leader Skin (gender-neutral, rear view) — wearing a sleek white-and-cyan futuristic patrol helmet with visor, crisp white-and-blue glowing tech cape, holding a radiant cyan cyber-star banner in the right hand.\n- BOTTOM-LEFT quadrant (matching Reference 1): Cyber Engineer Leader Skin (gender-neutral, rear view) — wearing futuristic golden-orange tech goggles over short hair, warm amber-and-navy tech cloak with glowing gear hologram badge, holding a glowing golden wrench-banner staff in the right hand.\n- BOTTOM-RIGHT quadrant (STRICT REAR-VIEW matching References 2 and 3 exact back-facing riding angle, NEVER side profile): Future Hoverbike Knight (gender-neutral, seen STRICTLY FROM BEHIND riding straight forward away from viewer!) — riding a sleek white-and-cyan glowing hoverbike seen from directly behind (rear thrusters glowing cyan pointing toward viewer), wearing a gleaming cyber helmet and billowing neon-blue-and-gold cape, raising a radiant holographic lightning banner lance high in the right hand.",
+      "outputs": [
+        { "file": "leader-skin-hacker.webp", "size": [320, 320] },
+        { "file": "leader-skin-patrol.webp", "size": [320, 320] },
+        { "file": "leader-skin-engineer.webp", "size": [320, 320] },
+        { "file": "leader-skin-hoverbike-knight.webp", "size": [320, 320] }
+      ]
+    },
+    "batch6_gates_and_icon": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/gate-blue.webp",
+        "public/assets/medieval/icon-bugle.webp"
+      ],
+      "prompt": "- TOP-LEFT quadrant (matching Reference 1 exact front-view gate structure): Future Neon Megacity Cyber Gate (BLUE variant) — sleek white-and-navy metallic sci-fi arch pillars, glowing cyan holographic chevron displays, neon cyan banners, and a bright glowing SKY-BLUE digital energy portal in the center arch.\n- TOP-RIGHT quadrant: Same Future Neon Megacity Cyber Gate, ORANGE variant — glowing coral-orange holographic displays, neon orange banners, and a bright glowing CORAL-ORANGE digital energy portal in the center arch.\n- BOTTOM-LEFT quadrant: Same Future Neon Megacity Cyber Gate, GOLD bonus variant — gleaming white-and-gold futuristic arch with holographic golden star crest, gold banners, and a dazzling GOLDEN digital energy portal in the center arch.\n- BOTTOM-RIGHT quadrant (matching Reference 2 game UI icon style): Neon Cyber Lightning Boost Dash Icon — a bold vibrant game UI icon of a glowing golden-and-cyan neon cyber lightning bolt with crisp digital speed streaks.",
+      "outputs": [
+        { "file": "gate-blue.webp", "size": [512, 512] },
+        { "file": "gate-orange.webp", "size": [512, 512] },
+        { "file": "gate-gold.webp", "size": [512, 512] },
+        { "file": "icon-bolt.webp", "size": [160, 160] }
+      ]
+    },
+    "batch7_gimmicks": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/gimmick-barricade.webp",
+        "public/assets/medieval/gimmick-barrel.webp",
+        "public/assets/medieval/gimmick-shield.webp"
+      ],
+      "prompt": "Match the exact object framing, angles, and polished mobile game asset art style of References 1–3, adapted to a FUTURE NEON MEGACITY theme:\n- TOP-LEFT quadrant (matching Reference 1 angle): Cyber Laser Barrier Barricade — sleek yellow-and-dark-gray futuristic roadblock posts projecting crackling bright crimson-orange laser beams across.\n- TOP-RIGHT quadrant (matching Reference 2): Rolling Plasma Energy Sphere — a glowing futuristic metallic-and-cyan plasma energy orb surrounded by crackling electric rings rolling forward dynamically.\n- BOTTOM-LEFT quadrant (matching Reference 3): Hologram Barrier Shield — a radiant gleaming cyan-and-gold hexagonal holographic energy shield emblem.\n- BOTTOM-RIGHT quadrant: A cute glowing golden-and-cyan futuristic Cyber Loot Crate / Tech Treasure Cube (optional bonus prop).",
+      "outputs": [
+        { "file": "gimmick-barricade.webp", "size": [384, 384] },
+        { "file": "gimmick-barrel.webp", "size": [320, 320] },
+        { "file": "gimmick-shield.webp", "size": [256, 256] },
+        { "file": "gimmick-treasure.webp", "size": [256, 256] }
+      ]
+    }
+  }
+}
