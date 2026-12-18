@@ -1,6 +1,6 @@
 // DOM（HUD・タイトル・ステージ選択）から使うボスの顔アイコン。オフスクリーン canvas で描き dataURL をキャッシュする。
 import type { BossVisualKind } from '../core/types';
-import { getBossImage, getBossSprite, preloadBossSprite } from './assets';
+import { getBossImage, getBossSprite } from './assets';
 
 const cache = new Map<string, string>();
 
