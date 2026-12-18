@@ -86,7 +86,7 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
 
   let canNext = false;
   let review: MiniReviewState = createMiniReview(0);
-  let missRows: { row: HTMLElement; prompt: string; correct: string }[] = [];
+  let missRows: { row: HTMLElement; btn: HTMLButtonElement; prompt: string; correct: string }[] = [];
 
   function renderReview(): void {
     memoToggle.textContent = review.hidden ? '👀 答えをぜんぶ見る' : '🙈 答えをかくす';
@@ -96,6 +96,7 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
       m.row.textContent = '';
       m.row.appendChild(el('span', 'memo-q', `${m.prompt} → `));
       m.row.appendChild(shown ? el('span', 'memo-a', m.correct) : el('span', 'memo-chip', 'タップで答えを見る'));
+      m.row.appendChild(m.btn);
       m.row.classList.toggle('flippable', review.hidden);
       m.row.classList.toggle('hiding', review.hidden && !shown);
       if (review.hidden) m.row.setAttribute('aria-label', shown ? 'タップで答えをかくす' : 'タップで答えを見る');
@@ -225,13 +226,19 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
       }
       review = createMiniReview(misses.length);
       missRows = misses.map((m, i) => {
-        const row = el('p', 'memo-row');
+        const row = el('p', 'memo-row miss-row');
         row.addEventListener('click', () => {
           review = toggleFlip(review, i);
           renderReview();
         });
+        const btn = el('button', 'gemini-btn', '✨ AIで詳しく') as HTMLButtonElement;
+        btn.type = 'button';
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openGemini(m);
+        });
         memo.appendChild(row);
-        return { row, prompt: m.prompt, correct: m.correct };
+        return { row, btn, prompt: m.prompt, correct: m.correct };
       });
       memoToggle.classList.toggle('hidden', !showToggle(review));
       renderReview();
