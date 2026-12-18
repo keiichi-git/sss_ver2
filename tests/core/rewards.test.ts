@@ -200,19 +200,20 @@ describe('equipTitle', () => {
 const ANCIENT = ['ancient-scribe', 'ancient-charioteer', 'ancient-dancer', 'ancient-queen', 'ancient-pharaoh'];
 const MYTH = ['myth-hermes', 'myth-anubis', 'myth-athena', 'myth-cthulhu', 'myth-zeus'];
 const PREHISTORIC = ['prehistoric-hunter', 'prehistoric-tamer', 'prehistoric-shaman', 'prehistoric-mammoth', 'prehistoric-tyranno'];
-const ALL15 = [...BOSSES, ...ANCIENT, ...MYTH, ...PREHISTORIC];
+const UNDERGROUND = ['underground-mole', 'underground-mushroom', 'underground-crystal', 'underground-magma', 'underground-emperor'];
+const ALL15 = [...BOSSES, ...ANCIENT, ...MYTH, ...PREHISTORIC, ...UNDERGROUND];
 
 describe('new titles registry', () => {
-  it('all 18 titles exist with unique ids', async () => {
+  it('all 19 titles exist with unique ids', async () => {
     const { TITLES } = await import('../../src/data/rewards');
-    expect(TITLES.length).toBe(18);
-    expect(new Set(TITLES.map((t) => t.id)).size).toBe(18);
+    expect(TITLES.length).toBe(19);
+    expect(new Set(TITLES.map((t) => t.id)).size).toBe(19);
   });
 });
 
 describe('title-all-worlds', () => {
-  it('locked with 19 of 20, unlocked with all 20', () => {
-    expect(titles(withDex(dex(ALL15.slice(0, 19))))).not.toContain('title-all-worlds');
+  it('locked with 24 of 25, unlocked with all 25', () => {
+    expect(titles(withDex(dex(ALL15.slice(0, 24))))).not.toContain('title-all-worlds');
     expect(titles(withDex(dex(ALL15)))).toContain('title-all-worlds');
   });
   it('locked when one world is missing entirely', () => {

@@ -59,6 +59,10 @@ export const SKINS: SkinDef[] = [
   { id: 'prehistoric-shaman', name: '羽根飾りシャーマン', assetWorld: 'prehistoric', file: 'leader-skin-shaman', auraColor: '#EF4444', condition: { type: 'bossDefeated', bossId: 'prehistoric-shaman' }, hint: '原始 ステージ3の 火のシャーマン長老を たおす' },
   { id: 'prehistoric-mammoth', name: 'マンモス毛皮の勇者', assetWorld: 'prehistoric', file: 'leader-skin-mammoth', auraColor: '#38BDF8', condition: { type: 'bossDefeated', bossId: 'prehistoric-mammoth' }, hint: '原始 ステージ4の マンモス族長を たおす' },
   { id: 'prehistoric-tyranno-knight', name: 'ちびティラノの原始騎士', assetWorld: 'prehistoric', file: 'leader-skin-tyranno-knight', auraColor: '#22C55E', condition: { type: 'worldCleared', worldId: 'prehistoric' }, hint: '原始の ボス5人を ぜんいん たおす' },
+  { id: 'underground-explorer', name: '地底探検家', assetWorld: 'underground', file: 'leader-skin-explorer', auraColor: '#38BDF8', condition: { type: 'bossDefeated', bossId: 'underground-mole' }, hint: '地底 ステージ1の モグラ鉱山長を たおす' },
+  { id: 'underground-mushroom', name: '光るキノコ魔導士', assetWorld: 'underground', file: 'leader-skin-mushroom', auraColor: '#F472B6', condition: { type: 'bossDefeated', bossId: 'underground-mushroom' }, hint: '地底 ステージ2の キノコ賢者を たおす' },
+  { id: 'underground-crystal', name: 'クリスタル聖騎士', assetWorld: 'underground', file: 'leader-skin-crystal', auraColor: '#67E8F9', condition: { type: 'bossDefeated', bossId: 'underground-crystal' }, hint: '地底 ステージ3の クリスタル騎士を たおす' },
+  { id: 'underground-mole-knight', name: '装甲モグラの地底騎士', assetWorld: 'underground', file: 'leader-skin-mole-knight', auraColor: '#A78BFA', condition: { type: 'worldCleared', worldId: 'underground' }, hint: '地底の ボス5人を ぜんいん たおす' },
 ];
 
 export const TITLES: TitleDef[] = [
@@ -71,8 +75,9 @@ export const TITLES: TitleDef[] = [
   { id: 'title-ancient-hero', label: '砂漠帝国の解放者', condition: { type: 'worldCleared', worldId: 'ancient' }, hint: '古代の ボス5人を ぜんいん たおす' },
   { id: 'title-myth-hero', label: '天空と深淵の覇者', condition: { type: 'worldCleared', worldId: 'myth' }, hint: '神話の ボス5人を ぜんいん たおす' },
   { id: 'title-prehistoric-hero', label: '原始の覇者', condition: { type: 'worldCleared', worldId: 'prehistoric' }, hint: '原始の ボス5人を ぜんいん たおす' },
+  { id: 'title-underground-hero', label: '地底帝国の光', condition: { type: 'worldCleared', worldId: 'underground' }, hint: '地底の ボス5人を ぜんいん たおす' },
   { id: 'title-s-rank', label: '伝説のSランカー', condition: { type: 'anyRankS' }, hint: 'どれかの ボスに ランクSで かつ' },
-  { id: 'title-all-worlds', label: '四時代を制す大英雄', condition: { type: 'allWorldsCleared' }, hint: '中世・古代・神話・原始の ボスを ぜんいん たおす' },
+  { id: 'title-all-worlds', label: '五時代を制す大英雄', condition: { type: 'allWorldsCleared' }, hint: '中世・古代・神話・原始・地底の ボスを ぜんいん たおす' },
   { id: 'title-s-master', label: '完全論破の極み', condition: { type: 'sRankBossCount', n: 5 }, hint: '5人の ボスに ランクSで かつ' },
   { id: 'title-endless-10', label: '不滅の十連覇王', condition: { type: 'endlessBestStreak', n: 10 }, hint: 'エンドレスで 10れんぱ する' },
   { id: 'title-combo-10', label: '一閃のパーフェクト脳', condition: { type: 'maxCombo', n: 10 }, hint: '10れんぞく せいかいする' },

@@ -25,7 +25,7 @@ const JR = [135, 160, 190, 220, 250];
 
 describe('prehistoric world data', () => {
   it('WORLDS の 4 番目に登録され、ステージから引ける', () => {
-    expect(WORLDS.map((w) => w.id)).toEqual(['medieval', 'ancient', 'myth', 'prehistoric']);
+    expect(WORLDS.map((w) => w.id)).toEqual(['medieval', 'ancient', 'myth', 'prehistoric', 'underground']);
     for (let i = 1; i <= 5; i++) expect(worldOfStage(`prehistoric-${i}`).id).toBe('prehistoric');
   });
   it('基本情報・UI テーマ', () => {
@@ -99,7 +99,7 @@ describe('野生の咆哮・相関', () => {
     expect(has('prehistoric-mammoth', 'prehistoric-tyranno', '氷河と火山の二大豪傑')).toBe(true);
   });
   it('relationsOf と合体援軍', () => {
-    expect(relationsOf('prehistoric-tyranno').map((r) => r.partnerId).sort()).toEqual(['prehistoric-mammoth', 'prehistoric-shaman']);
+    expect(relationsOf('prehistoric-tyranno').map((r) => r.partnerId).sort()).toEqual(['prehistoric-mammoth', 'prehistoric-shaman', 'underground-emperor']);
     const dex = Object.fromEntries(BOSS_IDS.map((id) => [id, { defeats: 1 }]));
     const ids = reformedAllies(WORLDS, dex, 'prehistoric-hunter').map((a) => a.id);
     expect(ids).not.toContain('prehistoric-tamer'); // 逃亡型は味方にならない
