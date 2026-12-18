@@ -1,0 +1,132 @@
+{
+  "world": "chaos",
+  "output_dir": "public/assets/chaos",
+  "batches": {
+    "batch0_bg": {
+      "mode": "single",
+      "image_size": "2K",
+      "aspect_ratio": "9:16",
+      "transparent": false,
+      "refs": [
+        "public/assets/medieval/bg-road.webp"
+      ],
+      "prompt": "Match the EXACT same one-point road perspective and horizon height (vanishing point at 23.5% from top) of the reference image, but transform the art style into a whimsical, heartwarming, joyful CHILD'S CRAYON & COLORED-PENCIL SKETCHBOOK WONDERLAND (textured cream drawing-paper feel, vibrant colorful wax-crayon & colored-pencil strokes, charming playful hand-drawn outlines)! A rainbow-colored crayon path leading straight toward a whimsical upside-down storybook castle and giant rainbow paper-crown gate at the vanishing point on the horizon. Flanking the path are floating wooden toy blocks, crayon trees with candy clouds, a happy smiling crayon sun, tiny flying blue whales in the sky, and doodle stars. Bright joyful pastel-and-rainbow palette, no characters on the road, no text, game runner background.",
+      "outputs": [
+        { "file": "bg-road.webp", "size": [720, 1280] }
+      ]
+    },
+    "batch1_bosses_1_4": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [],
+      "prompt": "Create 4 adorable, funny, surreal bosses drawn in a charming CHILD'S CRAYON & COLORED-PENCIL PICTURE-BOOK style (vibrant wax-crayon textures, bold playful hand-drawn outlines, bright joyful colors, super charming and readable for a mobile game) with completely distinct silhouettes, on pure solid flat white background (#FFFFFF):\n- TOP-LEFT quadrant (Stage 1 Flying Cat-Fish): A hilarious cute surreal creature with a smug orange tabby cat head, bright turquoise fish tail body, and tiny flapping rainbow crayon wings, wearing a tiny bow tie.\n- TOP-RIGHT quadrant (Stage 2 Building-Block Giant): A cheerful proud giant made of stacked colorful red, yellow, and blue wooden toy triangles and square blocks with a goofy crayon-drawn smug smiley face on the top block and stick-like crayon arms.\n- BOTTOM-LEFT quadrant (Stage 3 Upside-Down Clock Rabbit): A quirky proud white storybook rabbit with tall floppy ears, a big colorful ringing alarm clock balanced right on top of its head, polka-dot bowtie, holding a tiny pocket watch.\n- BOTTOM-RIGHT quadrant (Stage 4 Crayon Monster): A super cute chubby round rainbow-striped doodle monster with zig-zag colorful crayon back spikes, big goofy happy grin, tiny arms, holding a giant munchable crayon cookie (kid-friendly, hilarious, zero scariness).",
+      "outputs": [
+        { "file": "boss-catfish.webp", "size": [512, 512] },
+        { "file": "boss-blocks.webp", "size": [512, 512] },
+        { "file": "boss-rabbit.webp", "size": [512, 512] },
+        { "file": "boss-monster.webp", "size": [512, 512] }
+      ]
+    },
+    "batch2_boss5_and_atks": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/chaos/boss-catfish.webp",
+        "public/assets/chaos/boss-blocks.webp",
+        "public/assets/chaos/boss-rabbit.webp"
+      ],
+      "prompt": "Match the exact joyful CHILD'S CRAYON & COLORED-PENCIL PICTURE-BOOK illustration style of References 1–3:\n- TOP-LEFT quadrant (Stage 5 Final Boss Dream Doodle King): The grand hilarious King of the Sketchbook — a cute plump doodle royal character wearing a giant zig-zag golden construction-paper crown, a patchwork rainbow crayon cloak covered in hand-drawn stars and hearts, proudly holding a huge rainbow wax crayon like a royal scepter with a huge joyful cheeky grin.\n- TOP-RIGHT quadrant: Dynamic funny attack pose of Reference 1 (Flying Cat-Fish). It zooms forward puffing its cheeks and splashing a rainbow wave of crayon bubbles and doodle fish! Keep its exact cat-fish design.\n- BOTTOM-LEFT quadrant: Dynamic funny attack pose of Reference 2 (Building-Block Giant). It jumps playfully tossing colorful flying toy blocks and crayon stars forward! Keep its exact stacked toy-block design.\n- BOTTOM-RIGHT quadrant: Dynamic funny attack pose of Reference 3 (Upside-Down Clock Rabbit). The alarm clock on its head rings wildly with colorful crayon zig-zag soundwaves and flying doodle numbers! Keep its exact rabbit and clock design.",
+      "outputs": [
+        { "file": "boss-dreamking.webp", "size": [512, 512] },
+        { "file": "boss-catfish-atk.webp", "size": [512, 512] },
+        { "file": "boss-blocks-atk.webp", "size": [512, 512] },
+        { "file": "boss-rabbit-atk.webp", "size": [512, 512] }
+      ]
+    },
+    "batch3_atks_and_guard": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/chaos/boss-monster.webp",
+        "public/assets/chaos/boss-dreamking.webp",
+        "public/assets/medieval/leader-hero.webp"
+      ],
+      "prompt": "Match the exact joyful CHILD'S CRAYON & COLORED-PENCIL PICTURE-BOOK illustration style of References 1 and 2:\n- TOP-LEFT quadrant: Dynamic funny attack pose of Reference 1 (Rainbow Crayon Monster). It leaps forward with a goofy roar unleashing a colorful rainbow crayon scribble tornado and doodle stars! Keep its exact cute monster design.\n- TOP-RIGHT quadrant: Dynamic final-boss attack pose of Reference 2 (Dream Doodle King with paper crown and giant rainbow crayon). He swings his giant rainbow crayon wide painting a dazzling rainbow swirl and bursting confetti stars toward the viewer! Keep his exact design.\n- BOTTOM-LEFT quadrant: A cute front-facing Crayon Doodle Toy Soldier Guard obstacle — a funny hand-drawn colorful cardboard-and-crayon toy soldier wearing a paper-boat hat and holding a giant colored pencil like a spear.\n- BOTTOM-RIGHT quadrant (matching Reference 3 rear-view running leader pose, gender-neutral, drawn in vibrant CHILD'S CRAYON & COLORED-PENCIL style): Doodle Hero Leader seen from behind running forward away from viewer, spiky brown crayon hair, bright red crayon cape, holding a giant rainbow-scribble paper flag on a pencil pole raised in the right hand.",
+      "outputs": [
+        { "file": "boss-monster-atk.webp", "size": [512, 512] },
+        { "file": "boss-dreamking-atk.webp", "size": [512, 512] },
+        { "file": "gimmick-guard.webp", "size": [320, 320] },
+        { "file": "leader-hero.webp", "size": [320, 320] }
+      ]
+    },
+    "batch4_mobs": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/mob-lv1.webp",
+        "public/assets/medieval/mob-lv4.webp"
+      ],
+      "prompt": "Match the EXACT rear-view chibi running crowd piece silhouette of References 1 and 2 (smooth round peach head seen from behind, cute stubby boots running forward away from viewer), redrawn in a charming CHILD'S CRAYON & COLORED-PENCIL PICTURE-BOOK texture across 4 levels:\n- TOP-LEFT quadrant (Lv1): Simple crayon-drawn paper-cape villager seen from behind — warm beige crayon-shaded cloak with cute dashed-line stitch marks.\n- TOP-RIGHT quadrant (Lv2): Crayon-drawn blue star-cape buddy seen from behind — bright sky-blue crayon cloak and blue ribbon headband.\n- BOTTOM-LEFT quadrant (Lv3): Crayon-drawn rainbow-trim hero buddy seen from behind — vibrant royal-blue crayon cape with colorful doodle stars and a paper-star headband.\n- BOTTOM-RIGHT quadrant (Lv4): Crayon-drawn Rainbow Crown Sage buddy seen from behind — wearing a bright golden zig-zag construction-paper crown atop its round head, joyful rainbow-and-blue crayon cape covered in sparkling doodle stars.",
+      "outputs": [
+        { "file": "mob-lv1.webp", "size": [256, 256] },
+        { "file": "mob-lv2.webp", "size": [256, 256] },
+        { "file": "mob-lv3.webp", "size": [256, 256] },
+        { "file": "mob-lv4.webp", "size": [256, 256] }
+      ]
+    },
+    "batch5_skins": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/leader-hero.webp",
+        "public/assets/medieval/leader-skin-horse-knight.webp",
+        "public/assets/myth/leader-skin-pegasus-knight.webp"
+      ],
+      "prompt": "Match the EXACT rear-view chibi running leader poses (seen STRICTLY FROM BEHIND running straight forward away from viewer, NEVER side profile) of the references, all gender-neutral, drawn in a charming CHILD'S CRAYON & COLORED-PENCIL PICTURE-BOOK style:\n- TOP-LEFT quadrant (matching Reference 1): Sketchbook Crayon Hero Skin (gender-neutral, rear view) — wearing a folded newspaper-boat hat over short hair, bright primary-color crayon cape, holding a giant rainbow paintbrush banner pole in the right hand.\n- TOP-RIGHT quadrant (matching Reference 1): Sleepy Pajama Dreamer Skin (gender-neutral, rear view) — wearing a cute starry-blue nightcap with fluffy pom-pom and cozy pastel-blue star-patterned pajama cape, holding a glowing crescent-moon pillow banner in the right hand.\n- BOTTOM-LEFT quadrant (matching Reference 1): Rainbow Monster Onesie Skin (gender-neutral, rear view) — wearing an adorable colorful rainbow crayon-monster hoodie onesie with cute soft zig-zag dorsal spikes down the back and tail, holding a doodle-star flag in the right hand.\n- BOTTOM-RIGHT quadrant (STRICT REAR-VIEW matching References 2 and 3 exact back-facing riding angle, NEVER side profile): Rainbow Paper-Airplane Dream Knight (gender-neutral, seen STRICTLY FROM BEHIND flying straight forward away from viewer!) — riding atop a giant folded rainbow-striped notebook paper airplane seen from directly behind (pointing straight away from viewer), wearing a golden paper crown and billowing rainbow crayon cape, raising a giant sparkling crayon star-flag high in the right hand.",
+      "outputs": [
+        { "file": "leader-skin-doodle.webp", "size": [320, 320] },
+        { "file": "leader-skin-pajama.webp", "size": [320, 320] },
+        { "file": "leader-skin-onesie.webp", "size": [320, 320] },
+        { "file": "leader-skin-plane-knight.webp", "size": [320, 320] }
+      ]
+    },
+    "batch6_gates_and_icon": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/gate-blue.webp",
+        "public/assets/medieval/icon-bugle.webp"
+      ],
+      "prompt": "Drawn in a charming CHILD'S CRAYON & COLORED-PENCIL PICTURE-BOOK style:\n- TOP-LEFT quadrant (matching Reference 1 exact front-view gate structure): Whimsical Toy-Block & Crayon Arch Gate (BLUE variant) — built from colorful stacked wooden toy blocks and crayon scribbles, hanging BLUE paper pennant flags, and a bright glowing SKY-BLUE pastel crayon swirl portal in the center arch.\n- TOP-RIGHT quadrant: Same Toy-Block & Crayon Arch Gate, ORANGE variant — hanging ORANGE paper pennant flags and a bright glowing CORAL-ORANGE pastel crayon swirl portal in the center arch.\n- BOTTOM-LEFT quadrant: Same Toy-Block & Crayon Arch Gate, GOLD bonus variant — decorated with shiny golden foil star stickers and a paper crown at top, hanging GOLD pennants, and a dazzling GOLDEN rainbow-sparkle portal in the center arch.\n- BOTTOM-RIGHT quadrant (matching Reference 2 game UI icon style): Rainbow Shooting-Star Crayon Dash Icon — a bold joyful crayon-style game UI icon of a smiling shooting star zooming with a vibrant rainbow crayon trail.",
+      "outputs": [
+        { "file": "gate-blue.webp", "size": [512, 512] },
+        { "file": "gate-orange.webp", "size": [512, 512] },
+        { "file": "gate-gold.webp", "size": [512, 512] },
+        { "file": "icon-crayon.webp", "size": [160, 160] }
+      ]
+    },
+    "batch7_gimmicks": {
+      "mode": "grid2x2",
+      "image_size": "2K",
+      "aspect_ratio": "1:1",
+      "refs": [
+        "public/assets/medieval/gimmick-barricade.webp",
+        "public/assets/medieval/gimmick-barrel.webp",
+        "public/assets/medieval/gimmick-shield.webp"
+      ],
+      "prompt": "Match the exact object framing and angles of References 1–3, drawn in a charming CHILD'S CRAYON & COLORED-PENCIL PICTURE-BOOK style:\n- TOP-LEFT quadrant (matching Reference 1 angle): Zig-Zag Crayon Fence Barricade — colorful sharpened wooden colored pencils and wax crayons crisscrossed into a playful spiky toy roadblock.\n- TOP-RIGHT quadrant (matching Reference 2): Giant Rolling Yarn Ball — a big bouncy colorful rainbow-striped ball of yarn (or toy beach ball) with playful crayon motion lines rolling forward.\n- BOTTOM-LEFT quadrant (matching Reference 3): Shiny Star Sticker Shield — a cheerful gleaming golden-and-sky-blue holographic star-sticker protective shield with smiling doodle sparkles.\n- BOTTOM-RIGHT quadrant: A cute crayon-drawn colorful Gift Present Box with a big red ribbon bow (optional bonus prop).",
+      "outputs": [
+        { "file": "gimmick-barricade.webp", "size": [384, 384] },
+        { "file": "gimmick-barrel.webp", "size": [320, 320] },
+        { "file": "gimmick-shield.webp", "size": [256, 256] },
+        { "file": "gimmick-treasure.webp", "size": [256, 256] }
+      ]
+    }
+  }
+}
