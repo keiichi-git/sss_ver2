@@ -25,7 +25,7 @@ const JR = [130, 155, 185, 215, 245];
 
 describe('myth world data', () => {
   it('WORLDS の 3 番目に登録され、ステージから引ける', () => {
-    expect(WORLDS.map((w) => w.id)).toEqual(['medieval', 'ancient', 'myth', 'prehistoric', 'underground']);
+    expect(WORLDS.map((w) => w.id)).toEqual(['medieval', 'ancient', 'myth', 'prehistoric', 'underground', 'future']);
     for (let i = 1; i <= 5; i++) expect(worldOfStage(`myth-${i}`).id).toBe('myth');
   });
   it('基本情報・UI テーマ', () => {

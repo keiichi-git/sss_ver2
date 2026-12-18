@@ -63,6 +63,10 @@ export const SKINS: SkinDef[] = [
   { id: 'underground-mushroom', name: '光るキノコ魔導士', assetWorld: 'underground', file: 'leader-skin-mushroom', auraColor: '#F472B6', condition: { type: 'bossDefeated', bossId: 'underground-mushroom' }, hint: '地底 ステージ2の キノコ賢者を たおす' },
   { id: 'underground-crystal', name: 'クリスタル聖騎士', assetWorld: 'underground', file: 'leader-skin-crystal', auraColor: '#67E8F9', condition: { type: 'bossDefeated', bossId: 'underground-crystal' }, hint: '地底 ステージ3の クリスタル騎士を たおす' },
   { id: 'underground-mole-knight', name: '装甲モグラの地底騎士', assetWorld: 'underground', file: 'leader-skin-mole-knight', auraColor: '#A78BFA', condition: { type: 'worldCleared', worldId: 'underground' }, hint: '地底の ボス5人を ぜんいん たおす' },
+  { id: 'future-hacker', name: 'サイバーハッカー', assetWorld: 'future', file: 'leader-skin-hacker', auraColor: '#EC4899', condition: { type: 'bossDefeated', bossId: 'future-elite' }, hint: '未来 ステージ1の 意識高い系エリートを たおす' },
+  { id: 'future-patrol', name: 'ネオンパトロール', assetWorld: 'future', file: 'leader-skin-patrol', auraColor: '#3B82F6', condition: { type: 'bossDefeated', bossId: 'future-secbot' }, hint: '未来 ステージ2の 警備ロボット隊長を たおす' },
+  { id: 'future-engineer', name: '電脳エンジニア', assetWorld: 'future', file: 'leader-skin-engineer', auraColor: '#22D3EE', condition: { type: 'bossDefeated', bossId: 'future-ceo' }, hint: '未来 ステージ4の メガ企業CEOを たおす' },
+  { id: 'future-hoverbike-knight', name: 'ホバーバイクの未来騎士', assetWorld: 'future', file: 'leader-skin-hoverbike-knight', auraColor: '#FACC15', condition: { type: 'worldCleared', worldId: 'future' }, hint: '未来の ボス5人を ぜんいん たおす' },
 ];
 
 export const TITLES: TitleDef[] = [
@@ -76,8 +80,9 @@ export const TITLES: TitleDef[] = [
   { id: 'title-myth-hero', label: '天空と深淵の覇者', condition: { type: 'worldCleared', worldId: 'myth' }, hint: '神話の ボス5人を ぜんいん たおす' },
   { id: 'title-prehistoric-hero', label: '原始の覇者', condition: { type: 'worldCleared', worldId: 'prehistoric' }, hint: '原始の ボス5人を ぜんいん たおす' },
   { id: 'title-underground-hero', label: '地底帝国の光', condition: { type: 'worldCleared', worldId: 'underground' }, hint: '地底の ボス5人を ぜんいん たおす' },
+  { id: 'title-future-hero', label: '未来都市の解放者', condition: { type: 'worldCleared', worldId: 'future' }, hint: '未来の ボス5人を ぜんいん たおす' },
   { id: 'title-s-rank', label: '伝説のSランカー', condition: { type: 'anyRankS' }, hint: 'どれかの ボスに ランクSで かつ' },
-  { id: 'title-all-worlds', label: '五時代を制す大英雄', condition: { type: 'allWorldsCleared' }, hint: '中世・古代・神話・原始・地底の ボスを ぜんいん たおす' },
+  { id: 'title-all-worlds', label: '六時代を制す大英雄', condition: { type: 'allWorldsCleared' }, hint: '中世・古代・神話・原始・地底・未来の ボスを ぜんいん たおす' },
   { id: 'title-s-master', label: '完全論破の極み', condition: { type: 'sRankBossCount', n: 5 }, hint: '5人の ボスに ランクSで かつ' },
   { id: 'title-endless-10', label: '不滅の十連覇王', condition: { type: 'endlessBestStreak', n: 10 }, hint: 'エンドレスで 10れんぱ する' },
   { id: 'title-combo-10', label: '一閃のパーフェクト脳', condition: { type: 'maxCombo', n: 10 }, hint: '10れんぞく せいかいする' },

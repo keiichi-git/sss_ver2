@@ -44,4 +44,11 @@ export const BOSS_RELATIONS: BossRelation[] = [
   // 地底内
   { a: 'underground-mole', b: 'underground-magma', tag: '鉱山と鍛冶場の職人タッグ', enemyLine: '職人タッグの 腕前を 見せるぜ！' },
   { a: 'underground-crystal', b: 'underground-emperor', tag: 'クリスタル帝国ロイヤルガード', enemyLine: '帝国の 名にかけて 参る！' },
+  // 未来（時代を超えた相関）
+  { a: 'elite-student', b: 'future-hacker', tag: '勉強×デジタル攻略コンビ', enemyLine: '勉強も ハックも おまかせだよ！' },
+  { a: 'local-lord', b: 'future-ceo', tag: 'お金とビジネス大好き悪友コンビ', enemyLine: 'ハハハ！ 悪友の ピンチなら 投資しよう！' },
+  { a: 'underground-crystal', b: 'future-secbot', tag: 'カッチカチ装甲ガード隊', enemyLine: '装甲ガード隊、出動デス！' },
+  // 未来内
+  { a: 'future-elite', b: 'future-ceo', tag: 'メガ企業の上司＆エリートタッグ', enemyLine: '上司の ピンチだ、アジャイルに 加勢する！' },
+  { a: 'future-secbot', b: 'future-ai', tag: 'メガシティ防衛ネットワーク', enemyLine: '防衛ネットワーク、起動シマス！' },
 ];

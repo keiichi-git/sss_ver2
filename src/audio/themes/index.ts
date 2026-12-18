@@ -3,6 +3,7 @@ import { ancient } from './ancient';
 import { myth } from './myth';
 import { prehistoric } from './prehistoric';
 import { underground } from './underground';
+import { future } from './future';
 import { medieval } from './medieval';
 import type { BgmTheme } from './types';
 
@@ -16,6 +17,7 @@ const THEMES: Record<string, BgmTheme> = {
   myth,
   prehistoric,
   underground,
+  future,
 };
 
 /** 未知 ID・未指定は medieval にフォールバック */
