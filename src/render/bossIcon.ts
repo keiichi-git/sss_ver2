@@ -1,6 +1,6 @@
 // DOM（HUD・タイトル・ステージ選択）から使うボスの顔アイコン。オフスクリーン canvas で描き dataURL をキャッシュする。
 import type { BossVisualKind } from '../core/types';
-import { getBossImage } from './assets';
+import { getBossImage, getBossSprite, preloadBossSprite } from './assets';
 
 const cache = new Map<string, string>();
 
@@ -55,9 +55,9 @@ const BG: Record<string, [string, string]> = {
 };
 
 /** ボスの顔アップの dataURL（同じ kind/size はキャッシュ）。DOM 非対応環境では空文字 */
-export function bossIconDataUrl(kind: BossVisualKind, size: number): string {
+export function bossIconDataUrl(kind: BossVisualKind, size: number, assetWorld?: string): string {
   const px = Math.max(16, Math.round(size));
-  const key = `${kind}:${px}`;
+  const key = `${assetWorld ?? ''}:${kind}:${px}`;
   const hit = cache.get(key);
   if (hit !== undefined) return hit;
   if (typeof document === 'undefined') return '';
@@ -71,7 +71,7 @@ export function bossIconDataUrl(kind: BossVisualKind, size: number): string {
   g.addColorStop(1, (BG[kind] ?? DEFAULT_BG)[1]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, px, px);
-  const img = getBossImage(kind);
+  const img = assetWorld ? getBossSprite(assetWorld, kind) : getBossImage(kind);
   if (img) {
     const [cx, cy, sz] = (CROP[kind] ?? DEFAULT_CROP);
     ctx.drawImage(img, cx - sz / 2, cy - sz / 2, sz, sz, 0, 0, px, px);
