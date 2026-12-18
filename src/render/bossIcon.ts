@@ -39,6 +39,10 @@ const CROP: Record<string, [number, number, number]> = {
   hacker: [256, 110, 260],
   ceo: [256, 105, 265],
   ai: [256, 110, 270],
+  pirate: [256, 110, 265],
+  alien: [256, 110, 260],
+  admiral: [256, 110, 265],
+  princess: [256, 105, 265],
 };
 
 const BG: Record<string, [string, string]> = {
@@ -72,6 +76,11 @@ const BG: Record<string, [string, string]> = {
   hacker: ['#FBCFE8', '#7E22CE'],
   ceo: ['#FEF08A', '#B45309'],
   ai: ['#A5F3FC', '#0E7490'],
+  pirate: ['#FECACA', '#991B1B'],
+  alien: ['#A5F3FC', '#0F766E'],
+  admiral: ['#E0E7FF', '#1E3A8A'],
+  princess: ['#FBCFE8', '#6D28D9'],
+  'space/emperor': ['#C4B5FD', '#0F172A'],
 };
 
 /** ボスの顔アップの dataURL（同じ kind/size はキャッシュ）。DOM 非対応環境では空文字 */
@@ -87,8 +96,9 @@ export function bossIconDataUrl(kind: BossVisualKind, size: number, assetWorld?:
   const ctx = c.getContext('2d');
   if (!ctx) return '';
   const g = ctx.createRadialGradient(px / 2, px * 0.4, px * 0.1, px / 2, px / 2, px * 0.75);
-  g.addColorStop(0, (BG[kind] ?? DEFAULT_BG)[0]);
-  g.addColorStop(1, (BG[kind] ?? DEFAULT_BG)[1]);
+  const bg = BG[`${assetWorld}/${kind}`] ?? BG[kind] ?? DEFAULT_BG; // 同じ visualKind でもワールド別に色を変えられる
+  g.addColorStop(0, bg[0]);
+  g.addColorStop(1, bg[1]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, px, px);
   const img = assetWorld ? getBossSprite(assetWorld, kind) : getBossImage(kind);

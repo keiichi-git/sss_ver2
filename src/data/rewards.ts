@@ -67,6 +67,10 @@ export const SKINS: SkinDef[] = [
   { id: 'future-patrol', name: 'ネオンパトロール', assetWorld: 'future', file: 'leader-skin-patrol', auraColor: '#3B82F6', condition: { type: 'bossDefeated', bossId: 'future-secbot' }, hint: '未来 ステージ2の 警備ロボット隊長を たおす' },
   { id: 'future-engineer', name: '電脳エンジニア', assetWorld: 'future', file: 'leader-skin-engineer', auraColor: '#22D3EE', condition: { type: 'bossDefeated', bossId: 'future-ceo' }, hint: '未来 ステージ4の メガ企業CEOを たおす' },
   { id: 'future-hoverbike-knight', name: 'ホバーバイクの未来騎士', assetWorld: 'future', file: 'leader-skin-hoverbike-knight', auraColor: '#FACC15', condition: { type: 'worldCleared', worldId: 'future' }, hint: '未来の ボス5人を ぜんいん たおす' },
+  { id: 'space-ranger', name: 'スペースレンジャー', assetWorld: 'space', file: 'leader-skin-ranger', auraColor: '#EF4444', condition: { type: 'bossDefeated', bossId: 'space-pirate' }, hint: '宇宙 ステージ1の 宇宙海賊キャプテンを たおす' },
+  { id: 'space-nebula', name: '星雲の旅人', assetWorld: 'space', file: 'leader-skin-nebula', auraColor: '#C084FC', condition: { type: 'bossDefeated', bossId: 'space-alien' }, hint: '宇宙 ステージ2の 星間官僚エイリアンを たおす' },
+  { id: 'space-admiral', name: '銀河提督', assetWorld: 'space', file: 'leader-skin-admiral', auraColor: '#60A5FA', condition: { type: 'bossDefeated', bossId: 'space-admiral' }, hint: '宇宙 ステージ3の ロボット艦長を たおす' },
+  { id: 'space-ufo-knight', name: 'ミニUFOの銀河騎士', assetWorld: 'space', file: 'leader-skin-ufo-knight', auraColor: '#FDE047', condition: { type: 'worldCleared', worldId: 'space' }, hint: '宇宙の ボス5人を ぜんいん たおす' },
 ];
 
 export const TITLES: TitleDef[] = [
@@ -81,8 +85,9 @@ export const TITLES: TitleDef[] = [
   { id: 'title-prehistoric-hero', label: '原始の覇者', condition: { type: 'worldCleared', worldId: 'prehistoric' }, hint: '原始の ボス5人を ぜんいん たおす' },
   { id: 'title-underground-hero', label: '地底帝国の光', condition: { type: 'worldCleared', worldId: 'underground' }, hint: '地底の ボス5人を ぜんいん たおす' },
   { id: 'title-future-hero', label: '未来都市の解放者', condition: { type: 'worldCleared', worldId: 'future' }, hint: '未来の ボス5人を ぜんいん たおす' },
+  { id: 'title-space-hero', label: '銀河を駆ける英雄', condition: { type: 'worldCleared', worldId: 'space' }, hint: '宇宙の ボス5人を ぜんいん たおす' },
   { id: 'title-s-rank', label: '伝説のSランカー', condition: { type: 'anyRankS' }, hint: 'どれかの ボスに ランクSで かつ' },
-  { id: 'title-all-worlds', label: '六時代を制す大英雄', condition: { type: 'allWorldsCleared' }, hint: '中世・古代・神話・原始・地底・未来の ボスを ぜんいん たおす' },
+  { id: 'title-all-worlds', label: '七時代を制す大英雄', condition: { type: 'allWorldsCleared' }, hint: '中世・古代・神話・原始・地底・未来・宇宙の ボスを ぜんいん たおす' },
   { id: 'title-s-master', label: '完全論破の極み', condition: { type: 'sRankBossCount', n: 5 }, hint: '5人の ボスに ランクSで かつ' },
   { id: 'title-endless-10', label: '不滅の十連覇王', condition: { type: 'endlessBestStreak', n: 10 }, hint: 'エンドレスで 10れんぱ する' },
   { id: 'title-combo-10', label: '一閃のパーフェクト脳', condition: { type: 'maxCombo', n: 10 }, hint: '10れんぞく せいかいする' },

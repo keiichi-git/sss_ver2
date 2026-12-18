@@ -51,4 +51,13 @@ export const BOSS_RELATIONS: BossRelation[] = [
   // 未来内
   { a: 'future-elite', b: 'future-ceo', tag: 'メガ企業の上司＆エリートタッグ', enemyLine: '上司の ピンチだ、アジャイルに 加勢する！' },
   { a: 'future-secbot', b: 'future-ai', tag: 'メガシティ防衛ネットワーク', enemyLine: '防衛ネットワーク、起動シマス！' },
+  // 宇宙（時代を超えた相関）
+  { a: 'future-ai', b: 'space-emperor', tag: '超知能・銀河同盟', enemyLine: '超知能と 銀河の 力、見せよう！' },
+  { a: 'future-elite', b: 'space-alien', tag: 'カタカナ語＆書類チェック同盟', enemyLine: '書類チェックなら おまかせです！' },
+  { a: 'ancient-dancer', b: 'space-princess', tag: '時空を超えたステージ衣装仲間', enemyLine: '衣装仲間の ピンチですわ！' },
+  { a: 'myth-hermes', b: 'space-pirate', tag: '空と宇宙のスピード自慢コンビ', enemyLine: 'スピードなら 負けねえぜ！' },
+  { a: 'future-secbot', b: 'space-admiral', tag: 'カッチカチ装甲ガード隊', enemyLine: '装甲ガード隊、集結だ！' },
+  // 宇宙内
+  { a: 'space-admiral', b: 'space-emperor', tag: '銀河帝国フラッグシップ艦隊', enemyLine: '旗艦隊、全艦 出撃せよ！' },
+  { a: 'space-princess', b: 'space-emperor', tag: '星雲と玉座のロイヤル銀河タッグ', enemyLine: '星雲と 玉座の 名にかけて！' },
 ];

@@ -374,3 +374,12 @@
 - ごほうび：未来スキン 4 種（サイバーハッカー＝Stage1／ネオンパトロール＝Stage2／電脳エンジニア＝Stage4／ホバーバイクの未来騎士＝全 5 体撃破）、称号 `title-future-hero`「未来都市の解放者」。`title-all-worlds` は「六時代を制す大英雄」へ文言更新。
 - BGM：`audio/themes/future.ts`（E マイナー系シンセウェーブ）。ボス攻撃演出 5 種（elite/secbot/hacker/ceo/ai）を `ATTACK_DRAWERS` に登録、顔アイコンは `bossIcon.ts`。
 - 未検証：未来ボス戦の実画面（攻撃演出は単体描画のみ確認）、BGM の聴感、実機 60fps、`gimmick-treasure.webp` のワールド別読み込み（既存コードに宝箱のワールド別読み込み経路が無いため未対応）。
+
+## ステップ 4.9 追加仕様（World 7 宇宙「銀河帝国からの解放」）
+- `src/data/worlds/space.ts`：`SPACE`（5 ステージ・ボス 5 体：宇宙海賊キャプテン／星間官僚エイリアン／ロボット艦長／高次元プリンセス／銀河皇帝、`bossDebuff: 'highGravity'`＝高重力）。`prideHp` は小4 145→275／中3 150→280。バランス検証は `tests/core/space.test.ts`。
+- 解放：`future-5`（暴走マザーAI）クリア。`WORLDS` の末尾に `SPACE`。`nextStage('future-5')` は `space-1`、`space-5` が最終。
+- 相関データ `bossRelations` は 40 組（時代またぎ 5＋宇宙内 2 を追加）。
+- ごほうび：宇宙スキン 4 種（スペースレンジャー＝Stage1／星雲の旅人＝Stage2／銀河提督＝Stage3／ミニUFOの銀河騎士＝全 5 体撃破）、称号 `title-space-hero`「銀河を駆ける英雄」。`title-all-worlds` は「七時代を制す大英雄」へ文言更新。
+- **visualKind 衝突の対処**：宇宙の銀河皇帝は素材名の規約上 `visualKind: 'emperor'`（地底大帝と同じ）。攻撃演出と顔アイコンの背景色は `'<assetDir>/<visualKind>'`（例：`space/emperor`）を先に引き、無ければ `<visualKind>` を使う。`drawBossAttack` に末尾引数 `world` を追加。
+- BGM：`audio/themes/space.ts`（G マイナー系スペースオペラ）。ボス攻撃演出 5 種（pirate/alien/admiral/princess/space-emperor）。
+- 未検証：宇宙ボス戦の実画面（攻撃演出は単体描画のみ確認）、BGM の聴感、実機 60fps、`gimmick-treasure.webp` のワールド別読み込み（既存コードに経路が無く未対応）。
