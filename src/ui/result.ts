@@ -231,7 +231,7 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
           review = toggleFlip(review, i);
           renderReview();
         });
-        const btn = el('button', 'gemini-btn', '✨ AIで詳しく') as HTMLButtonElement;
+        const btn = el('button', 'gemini-btn', '✨ 詳しく') as HTMLButtonElement;
         btn.type = 'button';
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -247,7 +247,7 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
         for (const f of fun) {
           const row = el('div', 'memo-row fun-row');
           row.appendChild(el('span', 'memo-text', `${f.isCorrect ? '⭕' : '❌'} ${f.prompt} → ${f.correct}`));
-          const btn = el('button', 'gemini-btn', '✨ AIで詳しく') as HTMLButtonElement;
+          const btn = el('button', 'gemini-btn', '✨ 詳しく') as HTMLButtonElement;
           btn.type = 'button';
           btn.addEventListener('click', () => openGemini(f));
           row.appendChild(btn);
