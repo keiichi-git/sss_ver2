@@ -358,3 +358,11 @@
 - ごほうび：原始スキン 4 種（原始ハンター＝Stage1／羽根飾りシャーマン＝Stage3／マンモス毛皮の勇者＝Stage4／ちびティラノの原始騎士＝全 5 体撃破）、称号 `title-prehistoric-hero`「原始の覇者」。`title-all-worlds` は「四時代を制す大英雄」へ文言更新（全時代クリア条件は従来どおり）。
 - BGM：`audio/themes/prehistoric.ts`（A マイナー・ペンタトニック、ティンパニ連打）。ボス攻撃演出 5 種（hunter/tamer/shaman/mammoth/tyranno）を `ATTACK_DRAWERS` に登録、顔アイコンは `bossIcon.ts` に登録。
 - 未検証：原始ボス戦・攻撃演出の実画面確認、BGM の聴感、実機 60fps。
+
+## ステップ 4.7 追加仕様（World 5 地底「クリスタル地下帝国」）
+- `src/data/worlds/underground.ts`：`UNDERGROUND`（5 ステージ・ボス 5 体：モグラ鉱山長／キノコ賢者／クリスタル騎士／マグマ鍛冶王／地底大帝、`bossDebuff: 'darkness'`＝暗闇）。`prideHp` は小4 135→255／中3 140→260。バランス検証は `tests/core/underground.test.ts`。
+- 解放：`prehistoric-5`（ティラノ大酋長）クリア。`WORLDS=[MEDIEVAL, ANCIENT, MYTH, PREHISTORIC, UNDERGROUND]`。`nextStage('prehistoric-5')` は `underground-1`、`underground-5` が最終。解放バナーは既存の汎用処理。
+- 相関データ `bossRelations` は 28 組（時代またぎ 3＋地底内 2 を追加）。
+- ごほうび：地底スキン 4 種（地底探検家＝Stage1／光るキノコ魔導士＝Stage2／クリスタル聖騎士＝Stage3／装甲モグラの地底騎士＝全 5 体撃破）、称号 `title-underground-hero`「地底帝国の光」。`title-all-worlds` は「五時代を制す大英雄」へ文言更新。
+- BGM：`audio/themes/underground.ts`（D マイナー系、クリスタルベル風アルペジオ）。ボス攻撃演出 5 種（mole/mushroom/crystal/magma/emperor）を `ATTACK_DRAWERS` に登録、顔アイコンは `bossIcon.ts` に登録。
+- 未検証：地底ボス戦の実画面（攻撃演出は単体描画のみ確認）、BGM の聴感、実機 60fps。

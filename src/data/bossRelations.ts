@@ -37,4 +37,11 @@ export const BOSS_RELATIONS: BossRelation[] = [
   { a: 'prehistoric-hunter', b: 'prehistoric-tamer', tag: 'ジャングル狩猟＆恐竜タッグ', enemyLine: '狩りの 相棒の ピンチだ、突撃ーっ！' },
   { a: 'prehistoric-shaman', b: 'prehistoric-tyranno', tag: '聖なる炎の部族タッグ', enemyLine: '聖なる 炎の 名にかけて 加勢するぞ！' },
   { a: 'prehistoric-mammoth', b: 'prehistoric-tyranno', tag: '氷河と火山の二大豪傑', enemyLine: '氷河と 火山、二大豪傑の 出番だ！' },
+  // 地底（時代を超えた相関）
+  { a: 'prehistoric-tyranno', b: 'underground-emperor', tag: '大地の覇者コンビ', enemyLine: '大地の 覇者、ここに 参上だ！' },
+  { a: 'myth-cthulhu', b: 'underground-mushroom', tag: '丸メガネの不思議研究仲間', enemyLine: '不思議な 研究なら おまかせよ！' },
+  { a: 'prehistoric-mammoth', b: 'underground-magma', tag: '氷と炎のもふもふヒゲ親方コンビ', enemyLine: '氷と 炎の ヒゲ親方、加勢するぜ！' },
+  // 地底内
+  { a: 'underground-mole', b: 'underground-magma', tag: '鉱山と鍛冶場の職人タッグ', enemyLine: '職人タッグの 腕前を 見せるぜ！' },
+  { a: 'underground-crystal', b: 'underground-emperor', tag: 'クリスタル帝国ロイヤルガード', enemyLine: '帝国の 名にかけて 参る！' },
 ];

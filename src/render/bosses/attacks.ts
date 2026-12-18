@@ -81,6 +81,11 @@ export const ATTACK_DRAWERS: Record<string, AttackDrawer> = {
   shaman: (a) => drawTotemRing(a),
   mammoth: (a) => drawGlacierCrush(a),
   tyranno: (a) => drawLavaEruption(a),
+  mole: (a) => drawRockSpark(a),
+  mushroom: (a) => drawSporeSwirl(a),
+  crystal: (a) => drawPrismCross(a),
+  magma: (a) => drawMagmaShock(a),
+  emperor: (a) => drawCrystalNova(a),
 };
 
 /** 未登録種別のフォールバック：白金色のエネルギー波が迫る */
@@ -949,4 +954,258 @@ function drawLavaEruption({ ctx, v, g, sx, y, k, e, time: t }: AttackArgs): void
     ctx.stroke();
   }
   ctx.restore();
+}
+
+// ───────── World 5：地底 ─────────
+
+/** mole: 黄金つるはしが岩を砕き、金色のスパーク波と岩かけらが広がる */
+function drawRockSpark({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const f = (e * 1.1 + i * 0.25) % 1;
+    const r = (30 + 160 * f) * u * (0.6 + k * 0.5);
+    ctx.strokeStyle = `rgba(253,224,71,${0.9 * (1 - f)})`;
+    ctx.lineWidth = Math.max(3, 9 * k * (1 - f * 0.5));
+    ctx.beginPath();
+    ctx.ellipse(sx, y, r, r * 0.4, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // 黄金つるはし（振り下ろしながら迫る）
+  ctx.save();
+  ctx.translate(sx, y);
+  ctx.rotate(Math.sin(t * 9) * 0.5);
+  ctx.scale(k, k);
+  ctx.fillStyle = '#92400E';
+  ctx.fillRect(-4, -40, 8, 84);
+  ctx.fillStyle = '#FACC15';
+  ctx.strokeStyle = '#B45309';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-46, -26);
+  ctx.quadraticCurveTo(0, -56, 46, -26);
+  ctx.lineTo(40, -18);
+  ctx.quadraticCurveTo(0, -42, -40, -18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  // 岩かけら＋スパーク
+  for (let i = 0; i < 10; i++) {
+    const f = (t * 1.6 + i / 10) % 1;
+    const a = i * 2.3;
+    const px = sx + Math.cos(a) * 130 * u * f * (0.5 + e);
+    const py = y - 40 * u * Math.sin(f * Math.PI) + f * 50 * u + Math.sin(a) * 20 * u;
+    ctx.globalAlpha = 1 - f * 0.6;
+    ctx.fillStyle = i % 3 === 0 ? '#FEF08A' : '#A8A29E';
+    ctx.beginPath();
+    ctx.arc(px, py, Math.max(2.5, 8 * k * (1 - f * 0.4)), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** mushroom: ピンク＆シアンのキラキラ胞子が渦を巻いて迫る */
+function drawSporeSwirl({ ctx, v, sx, sy, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 18; i++) {
+    const f = (t * 0.9 + i / 18) % 1;
+    const a = i * 0.9 + t * 3.5 + f * 5;
+    const rad = (14 + 120 * f) * u * (0.5 + e);
+    const px = sx + Math.cos(a) * rad;
+    const py = lerp(sy, y, f) + Math.sin(a) * rad * 0.3;
+    const r = Math.max(3, 9 * k * (1 - f * 0.3));
+    ctx.globalAlpha = Math.sin(f * Math.PI) * 0.9;
+    ctx.fillStyle = i % 2 ? '#F9A8D4' : '#67E8F9';
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+    // キラッと十字
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = Math.max(1, 1.8 * k);
+    ctx.beginPath();
+    ctx.moveTo(px - r * 1.4, py);
+    ctx.lineTo(px + r * 1.4, py);
+    ctx.moveTo(px, py - r * 1.4);
+    ctx.lineTo(px, py + r * 1.4);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 2; i++) {
+    const f = (e * 1.1 + i * 0.4) % 1;
+    const r = (30 + 140 * f) * u * (0.6 + k * 0.4);
+    ctx.strokeStyle = `rgba(${i ? '103,232,249' : '249,168,212'},${0.7 * (1 - f)})`;
+    ctx.lineWidth = Math.max(3, 8 * k);
+    ctx.beginPath();
+    ctx.ellipse(sx, y, r, r * 0.35, t * 2, 0, Math.PI * 1.5);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** crystal: 水色プリズム水晶の十字斬撃が迫る */
+function drawPrismCross({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const L = (50 + 170 * e) * u * (0.6 + k * 0.4);
+  const w = Math.max(4, 14 * k);
+  ctx.save();
+  ctx.translate(sx, y);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.rotate(Math.sin(t * 2) * 0.1);
+  for (let b = 0; b < 2; b++) {
+    ctx.save();
+    ctx.rotate(Math.PI / 4 + b * (Math.PI / 2));
+    const gr = ctx.createLinearGradient(-L, 0, L, 0);
+    gr.addColorStop(0, 'rgba(125,211,252,0)');
+    gr.addColorStop(0.5, 'rgba(224,242,254,0.95)');
+    gr.addColorStop(1, 'rgba(125,211,252,0)');
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.moveTo(-L, 0);
+    ctx.lineTo(0, -w);
+    ctx.lineTo(L, 0);
+    ctx.lineTo(0, w);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  // 中心の水晶
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#BAE6FD';
+  ctx.strokeStyle = '#0284C7';
+  ctx.lineWidth = Math.max(2, 3 * k * 0.6);
+  const c = 22 * k;
+  ctx.beginPath();
+  ctx.moveTo(0, -c * 1.4);
+  ctx.lineTo(c * 0.8, 0);
+  ctx.lineTo(0, c * 1.4);
+  ctx.lineTo(-c * 0.8, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  // きらめく破片
+  ctx.fillStyle = '#FFFFFF';
+  for (let i = 0; i < 10; i++) {
+    const f = (t * 1.3 + i / 10) % 1;
+    const a = i * 2.1;
+    ctx.globalAlpha = 1 - f;
+    ctx.fillRect(sx + Math.cos(a) * L * f, y + Math.sin(a) * L * 0.5 * f, Math.max(2, 5 * k), Math.max(2, 5 * k));
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** magma: 溶岩ハンマーの灼熱ショックウェーブが地面を走る */
+function drawMagmaShock({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 4; i++) {
+    const f = (e * 1.1 + i * 0.22) % 1;
+    const r = (30 + 190 * f) * u * (0.6 + k * 0.4);
+    ctx.strokeStyle = `rgba(${i % 2 ? '239,68,68' : '251,146,60'},${0.9 * (1 - f)})`;
+    ctx.lineWidth = Math.max(3, 12 * k * (1 - f * 0.4));
+    ctx.beginPath();
+    ctx.ellipse(sx, y + 10 * u, r, r * 0.3, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // 溶岩ハンマー（振り下ろす）
+  ctx.save();
+  ctx.translate(sx, y - 20 * u);
+  ctx.rotate(-0.5 + Math.abs(Math.sin(t * 5)) * 0.9);
+  ctx.scale(k, k);
+  ctx.fillStyle = '#78350F';
+  ctx.fillRect(-4, -8, 8, 70);
+  ctx.fillStyle = '#F97316';
+  ctx.strokeStyle = '#7F1D1D';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.rect(-28, -40, 56, 34);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#FDE047';
+  ctx.fillRect(-20, -32, 40, 6);
+  ctx.restore();
+  // 火の粉
+  for (let i = 0; i < 12; i++) {
+    const f = (t * 1.4 + i / 12) % 1;
+    const a = i * 1.7;
+    const px = sx + Math.cos(a) * 120 * u * (0.4 + e) * f;
+    const py = y - f * 80 * u * (0.5 + Math.abs(Math.sin(a))) + 10 * u;
+    ctx.globalAlpha = 1 - f;
+    ctx.fillStyle = f < 0.5 ? '#FDE047' : '#F97316';
+    ctx.beginPath();
+    ctx.arc(px, py, Math.max(2, 6 * k * (1 - f * 0.5)), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** emperor: 紫＆黄金のクリスタルノヴァが放射状に広がる */
+function drawCrystalNova({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const R = (60 + 200 * e) * u * (0.6 + k * 0.4);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const rg = ctx.createRadialGradient(sx, y, 4 * u, sx, y, R);
+  rg.addColorStop(0, 'rgba(254,240,138,0.85)');
+  rg.addColorStop(0.5, 'rgba(192,132,252,0.45)');
+  rg.addColorStop(1, 'rgba(126,34,206,0)');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.arc(sx, y, R, 0, Math.PI * 2);
+  ctx.fill();
+  // 放射光（回転する結晶の光芒）
+  const n = 12;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + t * 0.8;
+    const len = R * (i % 2 ? 0.7 : 1);
+    const hw = 0.07;
+    ctx.fillStyle = i % 2 ? 'rgba(250,204,21,0.6)' : 'rgba(216,180,254,0.65)';
+    ctx.beginPath();
+    ctx.moveTo(sx, y);
+    ctx.lineTo(sx + Math.cos(a - hw) * len, y + Math.sin(a - hw) * len * 0.6);
+    ctx.lineTo(sx + Math.cos(a) * len * 1.1, y + Math.sin(a) * len * 0.66);
+    ctx.lineTo(sx + Math.cos(a + hw) * len, y + Math.sin(a + hw) * len * 0.6);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  // 広がるリング
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 2; i++) {
+    const f = (e * 1.1 + i * 0.4) % 1;
+    ctx.strokeStyle = `rgba(${i ? '250,204,21' : '192,132,252'},${0.9 * (1 - f)})`;
+    ctx.lineWidth = Math.max(3, 9 * k);
+    ctx.beginPath();
+    ctx.ellipse(sx, y, R * f + 10 * u, (R * f + 10 * u) * 0.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // 舞うクリスタル片
+  for (let i = 0; i < 10; i++) {
+    const f = (t * 1.2 + i / 10) % 1;
+    const a = i * 2.4 + t;
+    const px = sx + Math.cos(a) * R * 0.9 * f;
+    const py = y + Math.sin(a) * R * 0.5 * f;
+    const s = Math.max(3, 9 * k * (1 - f * 0.4));
+    ctx.globalAlpha = 1 - f;
+    ctx.fillStyle = i % 2 ? '#FDE047' : '#E9D5FF';
+    ctx.beginPath();
+    ctx.moveTo(px, py - s);
+    ctx.lineTo(px + s * 0.6, py);
+    ctx.lineTo(px, py + s);
+    ctx.lineTo(px - s * 0.6, py);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 }
