@@ -2,7 +2,7 @@ import type { ComparisonResult, CourseId, GameState, PlayResult, StageDef } from
 import { bossIconDataUrl } from '../render/bossIcon';
 import { genreLabel } from './title';
 import { buildAiAnswerUrl, buildGeminiQuery, formatBossLine } from '../core/lines';
-import { worldOfStage } from '../data/worlds';
+import { WORLDS, worldOfStage } from '../data/worlds';
 import { isFunGenre } from '../data/fun';
 import { createMiniReview, isAllReviewed, isAnswerShown, showToggle, toggleFlip, toggleHidden, type MiniReviewState } from '../core/miniReview';
 
@@ -152,7 +152,8 @@ export function createResultScreen(onNext: () => void, onRetry: () => void, onBa
   return {
     show({ state, result, comparison, stage, outcome, next, playerName, title, newRewards, endless, gotItems, worldUnlocked, daily }) {
       const worldEl = $('result-world');
-      worldEl.textContent = worldUnlocked ? `🌍 新たな時代『${worldUnlocked}』が解放された！！` : '';
+      const isExtra = !!worldUnlocked && WORLDS.some((w) => w.extra && `${w.name}：${w.subtitle}` === worldUnlocked);
+      worldEl.textContent = worldUnlocked ? (isExtra ? `🌈 エクストラ時代『${worldUnlocked}』が解放された！！` : `🌍 新たな時代『${worldUnlocked}』が解放された！！`) : '';
       worldEl.classList.toggle('hidden', !worldUnlocked);
       const itemsEl = $('result-items');
       itemsEl.textContent = gotItems && gotItems.length > 0 ? `🎒 アイテム ゲット！ ${gotItems.join(' ・ ')}` : '';

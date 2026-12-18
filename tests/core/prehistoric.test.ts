@@ -25,7 +25,7 @@ const JR = [135, 160, 190, 220, 250];
 
 describe('prehistoric world data', () => {
   it('WORLDS の 4 番目に登録され、ステージから引ける', () => {
-    expect(WORLDS.map((w) => w.id)).toEqual(['medieval', 'ancient', 'myth', 'prehistoric', 'underground', 'future', 'space']);
+    expect(WORLDS.map((w) => w.id)).toEqual(['medieval', 'ancient', 'myth', 'prehistoric', 'underground', 'future', 'space', 'chaos']);
     for (let i = 1; i <= 5; i++) expect(worldOfStage(`prehistoric-${i}`).id).toBe('prehistoric');
   });
   it('基本情報・UI テーマ', () => {

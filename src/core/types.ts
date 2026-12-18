@@ -128,6 +128,8 @@ export interface WorldDef {
   bossDebuff?: StageDebuffKind;
   /** 解放条件（省略＝初期解放）：指定ステージを 1 回以上クリア（学年横断） */
   unlock?: { requiresStageId: string; hint: string };
+  /** エクストラ時代（EX）。「メイン時代制覇」系の判定からは除く */
+  extra?: boolean;
 }
 
 /** 知識系問題バンク。 bank[courseId][subjectId] = Question[] */

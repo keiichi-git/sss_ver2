@@ -6,6 +6,7 @@ import { underground } from './underground';
 import { future } from './future';
 import { space } from './space';
 import { medieval } from './medieval';
+import { chaos } from './chaos';
 import type { BgmTheme } from './types';
 
 export type { BgmTheme, Score, Note, JingleRank } from './types';
@@ -20,6 +21,7 @@ const THEMES: Record<string, BgmTheme> = {
   underground,
   future,
   space,
+  chaos,
 };
 
 /** 未知 ID・未指定は medieval にフォールバック */

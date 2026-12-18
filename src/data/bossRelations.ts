@@ -60,4 +60,14 @@ export const BOSS_RELATIONS: BossRelation[] = [
   // 宇宙内
   { a: 'space-admiral', b: 'space-emperor', tag: '銀河帝国フラッグシップ艦隊', enemyLine: '旗艦隊、全艦 出撃せよ！' },
   { a: 'space-princess', b: 'space-emperor', tag: '星雲と玉座のロイヤル銀河タッグ', enemyLine: '星雲と 玉座の 名にかけて！' },
+  // カオス（時代を超えた相関）
+  { a: 'chaos-dreamking', b: 'king', tag: 'お絵かきノートの創造主！？', enemyLine: 'ボクの 落書きの 続きだよ！' },
+  { a: 'chaos-dreamking', b: 'myth-zeus', tag: 'お絵かきノートの創造主！？', enemyLine: 'ボクの 落書きの 続きだよ！' },
+  { a: 'prehistoric-tamer', b: 'chaos-monster', tag: '恐竜＆怪獣ペット自慢仲間', enemyLine: 'ペット自慢なら 負けないガオ！' },
+  { a: 'underground-mole', b: 'chaos-blocks', tag: '掘る＆積み上げる建築コンビ', enemyLine: '建築コンビ、出動だよー！' },
+  { a: 'chaos-rabbit', b: 'myth-hermes', tag: '時間に追われる最速ライバル', enemyLine: '急げ急げ、加勢するよ！' },
+  { a: 'chaos-catfish', b: 'prince', tag: 'ひみつのネコ好き癒やしコンビ', enemyLine: 'ネコ好き仲間を 助けるにゃ！' },
+  // カオス内
+  { a: 'chaos-blocks', b: 'chaos-dreamking', tag: 'つみきとクレヨンの夢アトリエ', enemyLine: '夢アトリエ、集合だよー！' },
+  { a: 'chaos-monster', b: 'chaos-dreamking', tag: 'お菓子の雲のなかよしタッグ', enemyLine: 'なかよしタッグ、いくガオ！' },
 ];

@@ -97,6 +97,11 @@ export const ATTACK_DRAWERS: Record<string, AttackDrawer> = {
   admiral: (a) => drawTwinStarCannon(a),
   princess: (a) => drawStardustWaltz(a),
   'space/emperor': (a) => drawBigBangNebula(a),
+  catfish: (a) => drawRainbowFishSplash(a),
+  blocks: (a) => drawBlockShower(a),
+  rabbit: (a) => drawAlarmRings(a),
+  monster: (a) => drawRainbowTornado(a),
+  dreamking: (a) => drawCrayonRainbowBurst(a),
 };
 
 /** 未登録種別のフォールバック：白金色のエネルギー波が迫る */
@@ -1684,5 +1689,197 @@ function drawBigBangNebula({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
     ctx.ellipse(0, 0, R * (0.2 + 0.9 * f), R * (0.2 + 0.9 * f) * 0.55, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
+  ctx.restore();
+}
+
+const CRAYON = ['#EF4444', '#F97316', '#FACC15', '#4ADE80', '#38BDF8', '#818CF8', '#F472B6'];
+
+/** catfish: 虹色のスプラッシュと飛び跳ねる小魚 */
+function drawRainbowFishSplash({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const R = (40 + 120 * e) * u * (0.6 + k * 0.4);
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 7; i++) {
+    ctx.globalAlpha = 0.85;
+    ctx.strokeStyle = CRAYON[i];
+    ctx.lineWidth = Math.max(3, 7 * k);
+    ctx.beginPath();
+    ctx.ellipse(sx, y, R * (1 - i * 0.1), R * (1 - i * 0.1) * 0.45, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 8; i++) {
+    const f = (t * 0.9 + i / 8) % 1;
+    const dir = i % 2 ? 1 : -1;
+    const px = sx + dir * R * (0.2 + 0.9 * f) * (0.6 + (i % 3) * 0.25);
+    const py = y - Math.sin(f * Math.PI) * R * 0.9;
+    const s = Math.max(5, 12 * k);
+    ctx.globalAlpha = Math.min(1, 2 * (1 - f));
+    ctx.fillStyle = CRAYON[(i * 2) % 7];
+    ctx.beginPath();
+    ctx.ellipse(px, py, s, s * 0.5, (f - 0.5) * 2 * dir, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(px - dir * s * 0.8, py);
+    ctx.lineTo(px - dir * s * 1.7, py - s * 0.6);
+    ctx.lineTo(px - dir * s * 1.7, py + s * 0.6);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(px + dir * s * 0.4, py - s * 0.1, Math.max(1.5, s * 0.15), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** blocks: 赤青黄の積み木が降りそそぎ、星のシャワーが散る */
+function drawBlockShower({ ctx, v, sx, sy, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const cols = ['#EF4444', '#3B82F6', '#FACC15'];
+  ctx.save();
+  ctx.lineJoin = 'round';
+  for (let i = 0; i < 12; i++) {
+    const f = (t * 0.8 + i / 12) % 1;
+    const px = sx + Math.sin(i * 2.7) * 110 * u * (0.5 + e);
+    const py = lerp(sy, y, f);
+    const s = Math.max(6, (10 + 12 * f) * k);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(t * 2 + i);
+    ctx.globalAlpha = Math.min(1, f * 4) * 0.95;
+    ctx.fillStyle = cols[i % 3];
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = Math.max(2, 3 * k);
+    if (i % 4 === 3) {
+      ctx.beginPath();
+      ctx.moveTo(0, -s);
+      ctx.lineTo(s, s * 0.8);
+      ctx.lineTo(-s, s * 0.8);
+      ctx.closePath();
+    } else {
+      ctx.beginPath();
+      ctx.rect(-s, -s, s * 2, s * 2);
+    }
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = '#FEF08A';
+  for (let i = 0; i < 10; i++) {
+    const f = (t * 1.1 + i / 10) % 1;
+    ctx.globalAlpha = Math.sin(f * Math.PI);
+    sparkle4(ctx, sx + Math.cos(i * 1.9) * 130 * u * e, lerp(sy, y, f), Math.max(4, 10 * k), t * 3 + i);
+  }
+  ctx.restore();
+}
+
+/** rabbit: 飛び交うカラフルな数字と目覚まし音波リング */
+function drawAlarmRings({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const f = (t * 1.1 + i / 3) % 1;
+    ctx.globalAlpha = 0.9 * (1 - f);
+    ctx.strokeStyle = CRAYON[(i * 2 + 1) % 7];
+    ctx.lineWidth = Math.max(3, 8 * k * (1 - f * 0.5));
+    ctx.beginPath();
+    ctx.ellipse(sx, y, (20 + 150 * f) * u * (0.6 + e * 0.6), (20 + 150 * f) * u * 0.5 * (0.6 + e * 0.6), 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  for (let i = 0; i < 10; i++) {
+    const f = (t * 0.7 + i / 10) % 1;
+    const a = i * 0.63 + t * 1.5;
+    const rad = (20 + 120 * f) * u * (0.6 + e * 0.6);
+    const px = sx + Math.cos(a) * rad;
+    const py = y + Math.sin(a) * rad * 0.5 - f * 30 * u;
+    const fs = Math.max(14, (18 + 14 * f) * k);
+    ctx.globalAlpha = Math.sin(f * Math.PI);
+    ctx.font = `900 ${fs}px sans-serif`;
+    ctx.lineWidth = Math.max(3, fs * 0.2);
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.fillStyle = CRAYON[i % 7];
+    const ch = String((i * 3 + 1) % 10);
+    ctx.strokeText(ch, px, py);
+    ctx.fillText(ch, px, py);
+  }
+  ctx.restore();
+}
+
+/** monster: 虹色ぐるぐるトルネードビームとクッキー星 */
+function drawRainbowTornado({ ctx, v, sx, sy, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (let c = 0; c < 7; c++) {
+    ctx.strokeStyle = CRAYON[c];
+    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = Math.max(3, 8 * k);
+    ctx.beginPath();
+    for (let j = 0; j <= 16; j++) {
+      const f = j / 16;
+      const a = t * 6 + c * 0.9 + f * 9;
+      const rad = (8 + 70 * f) * u * (0.5 + e);
+      const px = sx + Math.cos(a) * rad;
+      const py = lerp(sy, y, f) + Math.sin(a) * rad * 0.3;
+      if (j === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+  for (let i = 0; i < 8; i++) {
+    const f = (t * 0.8 + i / 8) % 1;
+    const a = i * 0.785 + t * 3;
+    const rad = (30 + 90 * f) * u * (0.5 + e);
+    const px = sx + Math.cos(a) * rad;
+    const py = lerp(sy, y, f) + Math.sin(a) * rad * 0.3;
+    const r = Math.max(5, (8 + 8 * f) * k);
+    ctx.globalAlpha = Math.sin(f * Math.PI);
+    ctx.fillStyle = '#F4C98B';
+    star5(ctx, px, py, r);
+    ctx.fill();
+    ctx.fillStyle = '#92400E';
+    ctx.beginPath();
+    ctx.arc(px, py, Math.max(1.5, r * 0.18), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** dreamking: 巨大なクレヨン虹アークが広がり爆発する */
+function drawCrayonRainbowBurst({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const R = (50 + 200 * e) * u * (0.6 + k * 0.4);
+  ctx.save();
+  ctx.translate(sx, y);
+  ctx.lineCap = 'round';
+  const sweep = Math.min(1, 0.4 + e);
+  for (let i = 0; i < 7; i++) {
+    const r = R * (1 - i * 0.09);
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = CRAYON[i];
+    ctx.lineWidth = Math.max(4, 12 * k);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r, r * 0.6, 0, Math.PI, Math.PI + Math.PI * sweep);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 12; i++) {
+    const f = (t * 0.9 + i / 12) % 1;
+    const a = i * 0.5236 + 0.2;
+    ctx.globalAlpha = 1 - f;
+    ctx.fillStyle = CRAYON[i % 7];
+    sparkle4(ctx, Math.cos(a) * R * f, Math.sin(a) * R * 0.6 * f, Math.max(5, 12 * k * (1 - f * 0.4)), t * 2 + i);
+  }
+  const f = (t * 0.7) % 1;
+  ctx.globalAlpha = 0.8 * (1 - f);
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = Math.max(3, 8 * k * (1 - f));
+  ctx.beginPath();
+  ctx.ellipse(0, 0, R * (0.2 + 0.9 * f), R * (0.2 + 0.9 * f) * 0.6, 0, 0, Math.PI * 2);
+  ctx.stroke();
   ctx.restore();
 }

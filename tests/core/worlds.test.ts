@@ -91,13 +91,14 @@ describe('getStage / nextStage', () => {
       cur = nextStage(cur.id);
     }
     // 中世 5 → 古代 1〜5 → 神話 1〜5 とつながり、原始 5 が最後
-    expect(seen).toEqual([...ids, 'ancient-1', 'ancient-2', 'ancient-3', 'ancient-4', 'ancient-5', 'myth-1', 'myth-2', 'myth-3', 'myth-4', 'myth-5', 'prehistoric-1', 'prehistoric-2', 'prehistoric-3', 'prehistoric-4', 'prehistoric-5', 'underground-1', 'underground-2', 'underground-3', 'underground-4', 'underground-5', 'future-1', 'future-2', 'future-3', 'future-4', 'future-5', 'space-1', 'space-2', 'space-3', 'space-4', 'space-5']);
+    expect(seen).toEqual([...ids, 'ancient-1', 'ancient-2', 'ancient-3', 'ancient-4', 'ancient-5', 'myth-1', 'myth-2', 'myth-3', 'myth-4', 'myth-5', 'prehistoric-1', 'prehistoric-2', 'prehistoric-3', 'prehistoric-4', 'prehistoric-5', 'underground-1', 'underground-2', 'underground-3', 'underground-4', 'underground-5', 'future-1', 'future-2', 'future-3', 'future-4', 'future-5', 'space-1', 'space-2', 'space-3', 'space-4', 'space-5', 'chaos-1', 'chaos-2', 'chaos-3', 'chaos-4', 'chaos-5']);
     expect(nextStage('medieval-5')?.id).toBe('ancient-1');
     expect(nextStage('ancient-5')?.id).toBe('myth-1');
     expect(nextStage('myth-5')?.id).toBe('prehistoric-1');
     expect(nextStage('prehistoric-5')?.id).toBe('underground-1');
     expect(nextStage('underground-5')?.id).toBe('future-1');
     expect(nextStage('future-5')?.id).toBe('space-1');
-    expect(nextStage('space-5')).toBeNull();
+    expect(nextStage('space-5')?.id).toBe('chaos-1');
+    expect(nextStage('chaos-5')).toBeNull();
   });
 });
