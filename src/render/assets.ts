@@ -14,7 +14,7 @@ export const bossAttackFile = (kind: BossVisualKind): string => `boss-${kind}-at
 const MOB_FILES = ['mob-lv1', 'mob-lv2', 'mob-lv3', 'mob-lv4'] as const;
 const GATE_FILES = { blue: 'gate-blue', orange: 'gate-orange', gold: 'gate-gold' } as const;
 const LEADER_FILE = 'leader-hero'; // 先頭の別格勇者リーダー（読込前・失敗時は Canvas 仮ビジュアル）
-const GIMMICK_KINDS = ['guard', 'barricade', 'barrel', 'shield'] as const;
+const GIMMICK_KINDS = ['guard', 'barricade', 'barrel', 'shield', 'treasure'] as const;
 export type GimmickSpriteKind = (typeof GIMMICK_KINDS)[number];
 export type GateSpriteKind = keyof typeof GATE_FILES;
 
@@ -77,7 +77,7 @@ export const getMobImage = (level: number, world = getRenderTheme().assetDir): H
 export const getGateImage = (kind: GateSpriteKind, world = getRenderTheme().assetDir): HTMLImageElement | null =>
   getImage(world, GATE_FILES[kind]);
 
-/** 道中ギミック素材（barrel / shield は未配置でも null → Canvas 描画） */
+/** 道中ギミック素材（barrel / shield / treasure は未配置のワールドでも null → Canvas 描画） */
 export const getGimmickImage = (kind: GimmickSpriteKind, world = getRenderTheme().assetDir): HTMLImageElement | null =>
   getImage(world, `gimmick-${kind}`);
 

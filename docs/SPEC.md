@@ -383,3 +383,6 @@
 - **visualKind 衝突の対処**：宇宙の銀河皇帝は素材名の規約上 `visualKind: 'emperor'`（地底大帝と同じ）。攻撃演出と顔アイコンの背景色は `'<assetDir>/<visualKind>'`（例：`space/emperor`）を先に引き、無ければ `<visualKind>` を使う。`drawBossAttack` に末尾引数 `world` を追加。
 - BGM：`audio/themes/space.ts`（G マイナー系スペースオペラ）。ボス攻撃演出 5 種（pirate/alien/admiral/princess/space-emperor）。
 - 未検証：宇宙ボス戦の実画面（攻撃演出は単体描画のみ確認）、BGM の聴感、実機 60fps、`gimmick-treasure.webp` のワールド別読み込み（既存コードに経路が無く未対応）。
+
+## 宝箱のワールド別アセット
+- `gimmick-treasure.webp` を他ギミックと同様に `preloadAssets` で読み込み、`drawGimmick` の `treasure` は `getGimmickImage('treasure')` があればそれを描画、無いワールド（中世〜地底）は従来の🎁お宝袋を描画する。未来＝サイバー宝箱、宇宙＝星雲の宝玉。
