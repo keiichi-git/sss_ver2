@@ -21,6 +21,7 @@ export function drawBossAttack(
   g: AttackGeom,
   time: number,
   ultimate = false,
+  world?: string,
 ): void {
   if (p <= 0.01) return;
   const u = v.u;
@@ -40,7 +41,7 @@ export function drawBossAttack(
     ctx.scale(ULT_SCALE, ULT_SCALE);
     ctx.translate(-sx, -y);
   }
-  const draw = ATTACK_DRAWERS[kind] ?? drawGenericWave;
+  const draw = ATTACK_DRAWERS[`${world}/${kind}`] ?? ATTACK_DRAWERS[kind] ?? drawGenericWave;
   draw({ ctx, v, g, sx, sy, y, k, e, time });
   ctx.restore();
 }
@@ -91,6 +92,11 @@ export const ATTACK_DRAWERS: Record<string, AttackDrawer> = {
   hacker: (a) => drawCodeVortex(a),
   ceo: (a) => drawBigBangCoins(a),
   ai: (a) => drawHoloPulse(a),
+  pirate: (a) => drawPlasmaCrescent(a),
+  alien: (a) => drawStampBarrage(a),
+  admiral: (a) => drawTwinStarCannon(a),
+  princess: (a) => drawStardustWaltz(a),
+  'space/emperor': (a) => drawBigBangNebula(a),
 };
 
 /** 未登録種別のフォールバック：白金色のエネルギー波が迫る */
@@ -1436,6 +1442,247 @@ function drawHoloPulse({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
     ctx.beginPath();
     ctx.arc(Math.cos(a) * R * f, Math.sin(a) * R * 0.55 * f, Math.max(2, 5 * k), 0, Math.PI * 2);
     ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** 小さな 4 方向きらめき星（lighter 合成下で使う） */
+function sparkle4(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, rot: number): void {
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = rot + (i * Math.PI) / 4;
+    const rr = i % 2 ? r * 0.28 : r;
+    if (i === 0) ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    else ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+/** pirate: 炎とプラズマの赤い三日月斬撃が次々に迫る */
+function drawPlasmaCrescent({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const f = (e * 1.1 + i * 0.3) % 1;
+    const R = (30 + 130 * f) * u * (0.6 + k * 0.4);
+    const cy = y + (i - 1) * 8 * u;
+    const rot = (i - 1) * 0.35;
+    const w = Math.max(5, 16 * k * (1 - f * 0.4));
+    ctx.save();
+    ctx.translate(sx, cy);
+    ctx.rotate(rot);
+    ctx.scale(1, 0.45);
+    ctx.globalAlpha = 0.85 * (1 - f * 0.7);
+    // 外側の炎
+    ctx.strokeStyle = '#EF4444';
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.arc(0, 0, R, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.stroke();
+    // 内側のプラズマ芯
+    ctx.strokeStyle = '#FEF08A';
+    ctx.lineWidth = w * 0.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, R, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+    ctx.restore();
+  }
+  // 火の粉
+  for (let i = 0; i < 14; i++) {
+    const f = (t * 1.2 + i / 14) % 1;
+    const a = i * 2.4;
+    ctx.globalAlpha = (1 - f) * 0.9;
+    ctx.fillStyle = i % 2 ? '#FB923C' : '#F87171';
+    const r = Math.max(2, 5 * k * (1 - f));
+    ctx.beginPath();
+    ctx.arc(sx + Math.cos(a) * 110 * u * f * (0.5 + e), y - Math.abs(Math.sin(a)) * 40 * u * f, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** alien: 水色の銀河ハンコとホログラム弾が弾幕のように迫る */
+function drawStampBarrage({ ctx, v, sx, sy, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  // ホログラム弾幕
+  for (let i = 0; i < 18; i++) {
+    const f = (t * 0.9 + i / 18) % 1;
+    const a = (i / 18 - 0.5) * 1.6;
+    const px = sx + Math.sin(a) * 150 * u * f * (0.5 + e);
+    const py = lerp(sy, y, f) + Math.cos(a) * 10 * u;
+    const r = Math.max(3, 8 * k * (0.4 + f));
+    ctx.globalAlpha = Math.sin(f * Math.PI) * 0.9;
+    ctx.fillStyle = i % 2 ? '#67E8F9' : '#A5F3FC';
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // 銀河ハンコ（円と十字と星）
+  for (let i = 0; i < 2; i++) {
+    const f = (e * 1.05 + i * 0.5) % 1;
+    const R = (24 + 80 * f) * u * (0.6 + k * 0.4);
+    const cx = sx + (i ? 30 : -30) * u * f;
+    ctx.save();
+    ctx.translate(cx, y);
+    ctx.rotate(t * (i ? -1.2 : 1.2));
+    ctx.globalAlpha = 0.9 * (1 - f * 0.6);
+    ctx.strokeStyle = '#22D3EE';
+    ctx.lineWidth = Math.max(3, 6 * k);
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = Math.max(2, 3 * k);
+    ctx.beginPath();
+    ctx.arc(0, 0, R * 0.62, 0, Math.PI * 2);
+    ctx.moveTo(-R, 0);
+    ctx.lineTo(R, 0);
+    ctx.moveTo(0, -R);
+    ctx.lineTo(0, R);
+    ctx.stroke();
+    ctx.fillStyle = '#E0F2FE';
+    sparkle4(ctx, 0, 0, R * 0.35, 0);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/** admiral: 金と青のツインスター・レーザー砲が左右から交差して迫る */
+function drawTwinStarCannon({ ctx, v, sx, sy, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const spread = (30 + 60 * e) * u;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  const beams: Array<[number, string, string]> = [
+    [-1, 'rgba(250,204,21,0.55)', '#FEF08A'],
+    [1, 'rgba(59,130,246,0.55)', '#BFDBFE'],
+  ];
+  for (const [d, outer, core] of beams) {
+    const ex = sx + d * spread;
+    const wob = Math.sin(t * 14) * 0.15 + 1;
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = outer;
+    ctx.lineWidth = Math.max(8, 26 * k) * wob;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(ex, y);
+    ctx.stroke();
+    ctx.strokeStyle = core;
+    ctx.lineWidth = Math.max(3, 9 * k) * wob;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(ex, y);
+    ctx.stroke();
+    // 先端のスター
+    ctx.fillStyle = core;
+    ctx.globalAlpha = 0.95;
+    sparkle4(ctx, ex, y, Math.max(12, 34 * k), t * 2 * d);
+    // ビーム上を流れる光点
+    for (let j = 0; j < 4; j++) {
+      const f = (t * 1.5 + j / 4) % 1;
+      ctx.globalAlpha = 1 - f;
+      ctx.beginPath();
+      ctx.arc(lerp(sx, ex, f), lerp(sy, y, f), Math.max(2, 5 * k), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+/** princess: ピンクと紫のスターダストが渦を巻き、流れ星が横切る */
+function drawStardustWaltz({ ctx, v, sx, sy, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 26; i++) {
+    const f = (t * 0.7 + i / 26) % 1;
+    const a = i * 0.9 + t * 2.4 + f * 5;
+    const rad = (10 + 120 * f) * u * (0.5 + e);
+    const px = sx + Math.cos(a) * rad;
+    const py = lerp(sy, y, f) + Math.sin(a) * rad * 0.32;
+    ctx.globalAlpha = Math.sin(f * Math.PI) * 0.95;
+    ctx.fillStyle = i % 3 === 0 ? '#FDE68A' : i % 3 === 1 ? '#F9A8D4' : '#C4B5FD';
+    sparkle4(ctx, px, py, Math.max(3, (5 + 7 * f) * k), a);
+  }
+  // 流れ星
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const f = (t * 0.8 + i / 3) % 1;
+    const hx = sx - 150 * u + 300 * u * f;
+    const hy = y - 70 * u + 90 * u * f + i * 8 * u;
+    const tl = 60 * u;
+    const g = ctx.createLinearGradient(hx - tl, hy - tl * 0.35, hx, hy);
+    g.addColorStop(0, 'rgba(244,114,182,0)');
+    g.addColorStop(1, 'rgba(255,255,255,0.95)');
+    ctx.globalAlpha = Math.sin(f * Math.PI);
+    ctx.strokeStyle = g;
+    ctx.lineWidth = Math.max(3, 7 * k);
+    ctx.beginPath();
+    ctx.moveTo(hx - tl, hy - tl * 0.35);
+    ctx.lineTo(hx, hy);
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    sparkle4(ctx, hx, hy, Math.max(5, 11 * k), t * 3);
+  }
+  ctx.restore();
+}
+
+/** space/emperor: 紫と黄金のビッグバン星雲が渦を巻いて爆発し、衝撃リングが拡がる */
+function drawBigBangNebula({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const R = (50 + 190 * e) * u * (0.6 + k * 0.4);
+  ctx.save();
+  ctx.translate(sx, y);
+  ctx.globalCompositeOperation = 'lighter';
+  // 星雲コア
+  const rg = ctx.createRadialGradient(0, 0, 4 * u, 0, 0, R);
+  rg.addColorStop(0, 'rgba(255,255,255,0.9)');
+  rg.addColorStop(0.3, 'rgba(253,224,71,0.55)');
+  rg.addColorStop(0.65, 'rgba(147,51,234,0.4)');
+  rg.addColorStop(1, 'rgba(88,28,135,0)');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.arc(0, 0, R, 0, Math.PI * 2);
+  ctx.fill();
+  // 渦巻きの腕
+  ctx.lineCap = 'round';
+  for (let arm = 0; arm < 3; arm++) {
+    ctx.strokeStyle = arm % 2 ? 'rgba(250,204,21,0.7)' : 'rgba(192,132,252,0.75)';
+    ctx.lineWidth = Math.max(3, 8 * k);
+    ctx.beginPath();
+    for (let j = 0; j <= 14; j++) {
+      const f = j / 14;
+      const a = arm * 2.094 + t * 2 + f * 4;
+      const r = R * 0.9 * f;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r * 0.6;
+      if (j === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+  // 放射する星
+  ctx.fillStyle = '#FEF08A';
+  for (let i = 0; i < 12; i++) {
+    const f = (t * 0.9 + i / 12) % 1;
+    const a = i * 0.5236 + 0.3;
+    ctx.globalAlpha = 1 - f;
+    sparkle4(ctx, Math.cos(a) * R * f, Math.sin(a) * R * 0.6 * f, Math.max(4, 11 * k * (1 - f * 0.4)), t * 2 + i);
+  }
+  // 拡がる衝撃リング
+  for (let i = 0; i < 2; i++) {
+    const f = (t * 0.7 + i * 0.5) % 1;
+    ctx.globalAlpha = 0.8 * (1 - f);
+    ctx.strokeStyle = i ? '#FACC15' : '#E9D5FF';
+    ctx.lineWidth = Math.max(2, 6 * k * (1 - f));
+    ctx.beginPath();
+    ctx.ellipse(0, 0, R * (0.2 + 0.9 * f), R * (0.2 + 0.9 * f) * 0.55, 0, 0, Math.PI * 2);
+    ctx.stroke();
   }
   ctx.restore();
 }
