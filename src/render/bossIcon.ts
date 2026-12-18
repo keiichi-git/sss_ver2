@@ -34,6 +34,11 @@ const CROP: Record<string, [number, number, number]> = {
   crystal: [256, 110, 265],
   magma: [256, 115, 270],
   emperor: [256, 105, 270],
+  elite: [256, 110, 260],
+  secbot: [256, 115, 265],
+  hacker: [256, 110, 260],
+  ceo: [256, 105, 265],
+  ai: [256, 110, 270],
 };
 
 const BG: Record<string, [string, string]> = {
@@ -62,6 +67,11 @@ const BG: Record<string, [string, string]> = {
   crystal: ['#BAE6FD', '#4338CA'],
   magma: ['#FDBA74', '#9A3412'],
   emperor: ['#DDD6FE', '#581C87'],
+  elite: ['#BAE6FD', '#0369A1'],
+  secbot: ['#FCA5A5', '#1D4ED8'],
+  hacker: ['#FBCFE8', '#7E22CE'],
+  ceo: ['#FEF08A', '#B45309'],
+  ai: ['#A5F3FC', '#0E7490'],
 };
 
 /** ボスの顔アップの dataURL（同じ kind/size はキャッシュ）。DOM 非対応環境では空文字 */

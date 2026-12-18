@@ -366,3 +366,11 @@
 - ごほうび：地底スキン 4 種（地底探検家＝Stage1／光るキノコ魔導士＝Stage2／クリスタル聖騎士＝Stage3／装甲モグラの地底騎士＝全 5 体撃破）、称号 `title-underground-hero`「地底帝国の光」。`title-all-worlds` は「五時代を制す大英雄」へ文言更新。
 - BGM：`audio/themes/underground.ts`（D マイナー系、クリスタルベル風アルペジオ）。ボス攻撃演出 5 種（mole/mushroom/crystal/magma/emperor）を `ATTACK_DRAWERS` に登録、顔アイコンは `bossIcon.ts` に登録。
 - 未検証：地底ボス戦の実画面（攻撃演出は単体描画のみ確認）、BGM の聴感、実機 60fps。
+
+## ステップ 4.8 追加仕様（World 6 未来「ネオン・メガシティ」）
+- `src/data/worlds/future.ts`：`FUTURE`（5 ステージ・ボス 5 体：意識高い系エリート／警備ロボット隊長／天才ハッカー／メガ企業 CEO／暴走マザー AI、`bossDebuff: 'hacking'`＝ハッキング）。`prideHp` は小4 140→265／中3 145→270。バランス検証は `tests/core/future.test.ts`。
+- 解放：`underground-5`（地底大帝）クリア。`WORLDS` の末尾に `FUTURE`。`nextStage('underground-5')` は `future-1`、`future-5` が最終。
+- 相関データ `bossRelations` は 33 組（時代またぎ 3＋未来内 2 を追加。中世側の ID は `elite-student` / `local-lord`）。
+- ごほうび：未来スキン 4 種（サイバーハッカー＝Stage1／ネオンパトロール＝Stage2／電脳エンジニア＝Stage4／ホバーバイクの未来騎士＝全 5 体撃破）、称号 `title-future-hero`「未来都市の解放者」。`title-all-worlds` は「六時代を制す大英雄」へ文言更新。
+- BGM：`audio/themes/future.ts`（E マイナー系シンセウェーブ）。ボス攻撃演出 5 種（elite/secbot/hacker/ceo/ai）を `ATTACK_DRAWERS` に登録、顔アイコンは `bossIcon.ts`。
+- 未検証：未来ボス戦の実画面（攻撃演出は単体描画のみ確認）、BGM の聴感、実機 60fps、`gimmick-treasure.webp` のワールド別読み込み（既存コードに宝箱のワールド別読み込み経路が無いため未対応）。

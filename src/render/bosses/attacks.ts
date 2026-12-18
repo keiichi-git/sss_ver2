@@ -86,6 +86,11 @@ export const ATTACK_DRAWERS: Record<string, AttackDrawer> = {
   crystal: (a) => drawPrismCross(a),
   magma: (a) => drawMagmaShock(a),
   emperor: (a) => drawCrystalNova(a),
+  elite: (a) => drawHoloGraph(a),
+  secbot: (a) => drawCyberLaserNet(a),
+  hacker: (a) => drawCodeVortex(a),
+  ceo: (a) => drawBigBangCoins(a),
+  ai: (a) => drawHoloPulse(a),
 };
 
 /** 未登録種別のフォールバック：白金色のエネルギー波が迫る */
@@ -1208,4 +1213,229 @@ function drawCrystalNova({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+}
+
+/** elite: 水色ホログラムのグラフ（棒＋折れ線）がスライドして衝撃波に */
+function drawHoloGraph({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const W = (70 + 120 * e) * u * (0.6 + k * 0.4);
+  const H = W * 0.7;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // 広がる衝撃波リング
+  for (let i = 0; i < 2; i++) {
+    const f = (e * 1.1 + i * 0.4) % 1;
+    const r = (30 + 170 * f) * u * (0.6 + k * 0.4);
+    ctx.strokeStyle = `rgba(103,232,249,${0.8 * (1 - f)})`;
+    ctx.lineWidth = Math.max(3, 8 * k);
+    ctx.beginPath();
+    ctx.ellipse(sx, y, r, r * 0.35, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // ホログラムパネル（左右にスライド）
+  ctx.translate(sx + Math.sin(t * 3) * 14 * u, y);
+  ctx.fillStyle = 'rgba(56,189,248,0.22)';
+  ctx.strokeStyle = 'rgba(165,243,252,0.9)';
+  ctx.lineWidth = Math.max(2, 3 * k * 0.7);
+  ctx.beginPath();
+  ctx.rect(-W / 2, -H / 2, W, H);
+  ctx.fill();
+  ctx.stroke();
+  // 棒グラフ（脈動）
+  const n = 5;
+  const bw = W / (n * 1.6);
+  for (let i = 0; i < n; i++) {
+    const h = H * (0.25 + 0.55 * Math.abs(Math.sin(t * 3 + i * 0.9)));
+    ctx.fillStyle = i % 2 ? 'rgba(186,230,253,0.8)' : 'rgba(34,211,238,0.8)';
+    ctx.fillRect(-W / 2 + bw * 0.5 + i * bw * 1.6, H / 2 - h - 4, bw, h);
+  }
+  // 折れ線
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = Math.max(2, 3 * k * 0.7);
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const px = -W / 2 + bw + i * bw * 1.6;
+    const py = H / 2 - H * (0.35 + 0.45 * Math.abs(Math.sin(t * 2.2 + i * 1.3)));
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** secbot: 赤と青のサイバーレーザー網が走り、スタン波が広がる */
+function drawCyberLaserNet({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const L = (60 + 170 * e) * u * (0.6 + k * 0.4);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  // 交差するレーザー網
+  const n = 6;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI + Math.sin(t * 1.5) * 0.25;
+    const c = Math.cos(a);
+    const s = Math.sin(a) * 0.5;
+    ctx.strokeStyle = i % 2 ? 'rgba(248,113,113,0.85)' : 'rgba(96,165,250,0.85)';
+    ctx.lineWidth = Math.max(2, 5 * k * 0.8);
+    ctx.beginPath();
+    ctx.moveTo(sx - c * L, y - s * L);
+    ctx.lineTo(sx + c * L, y + s * L);
+    ctx.stroke();
+  }
+  // スタン波（電気リング）
+  for (let i = 0; i < 2; i++) {
+    const f = (e * 1.1 + i * 0.45) % 1;
+    const r = (25 + 170 * f) * u * (0.6 + k * 0.4);
+    ctx.strokeStyle = `rgba(${i ? '96,165,250' : '248,113,113'},${0.85 * (1 - f)})`;
+    ctx.lineWidth = Math.max(3, 9 * k * (1 - f * 0.4));
+    ctx.beginPath();
+    ctx.ellipse(sx, y, r, r * 0.38, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // 交点の光
+  const gr = ctx.createRadialGradient(sx, y, 2, sx, y, 26 * k);
+  gr.addColorStop(0, 'rgba(255,255,255,0.95)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gr;
+  ctx.beginPath();
+  ctx.arc(sx, y, 26 * k, 0, Math.PI * 2);
+  ctx.fill();
+  // ピカピカ火花
+  for (let i = 0; i < 8; i++) {
+    const f = (t * 1.8 + i / 8) % 1;
+    const a = i * 2.2;
+    ctx.globalAlpha = 1 - f;
+    ctx.fillStyle = i % 2 ? '#FCA5A5' : '#93C5FD';
+    ctx.fillRect(sx + Math.cos(a) * L * f, y + Math.sin(a) * L * 0.5 * f, Math.max(2, 5 * k), Math.max(2, 5 * k));
+  }
+  ctx.restore();
+}
+
+/** hacker: ネオンピンクと紫のデジタルコードが渦を巻いて迫る */
+function drawCodeVortex({ ctx, v, sx, sy, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const fs = Math.max(10, 18 * k);
+  ctx.font = `bold ${fs}px monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const glyphs = ['0', '1', '<', '>', '{', '}', '/', '#'];
+  for (let i = 0; i < 22; i++) {
+    const f = (t * 0.8 + i / 22) % 1;
+    const a = i * 0.8 + t * 3.2 + f * 6;
+    const rad = (12 + 130 * f) * u * (0.5 + e);
+    const px = sx + Math.cos(a) * rad;
+    const py = lerp(sy, y, f) + Math.sin(a) * rad * 0.3;
+    ctx.globalAlpha = Math.sin(f * Math.PI) * 0.95;
+    ctx.fillStyle = i % 2 ? '#F472B6' : '#C084FC';
+    ctx.fillText(glyphs[(i * 3 + Math.floor(t * 6)) % glyphs.length], px, py);
+  }
+  ctx.globalAlpha = 1;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const f = (e * 1.1 + i * 0.3) % 1;
+    const r = (25 + 150 * f) * u * (0.6 + k * 0.4);
+    ctx.strokeStyle = `rgba(${i % 2 ? '168,85,247' : '236,72,153'},${0.75 * (1 - f)})`;
+    ctx.lineWidth = Math.max(3, 7 * k);
+    ctx.beginPath();
+    ctx.ellipse(sx, y, r, r * 0.35, t * 2.5, 0, Math.PI * 1.5);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** ceo: 黄金コインのシャワーと光柱が降り注ぐビッグバン */
+function drawBigBangCoins({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const R = (50 + 190 * e) * u * (0.6 + k * 0.4);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  // 光柱
+  const pw = Math.max(10, 36 * k) * (0.8 + 0.2 * Math.sin(t * 8));
+  const lg = ctx.createLinearGradient(sx - pw, 0, sx + pw, 0);
+  lg.addColorStop(0, 'rgba(253,224,71,0)');
+  lg.addColorStop(0.5, 'rgba(254,249,195,0.85)');
+  lg.addColorStop(1, 'rgba(253,224,71,0)');
+  ctx.fillStyle = lg;
+  ctx.fillRect(sx - pw, y - R * 1.3, pw * 2, R * 1.3 + 12 * u);
+  // 爆発グロー
+  const rg = ctx.createRadialGradient(sx, y, 4 * u, sx, y, R);
+  rg.addColorStop(0, 'rgba(255,255,255,0.85)');
+  rg.addColorStop(0.45, 'rgba(250,204,21,0.45)');
+  rg.addColorStop(1, 'rgba(250,204,21,0)');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.arc(sx, y, R, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  // 金貨シャワー
+  for (let i = 0; i < 14; i++) {
+    const f = (t * 1.1 + i / 14) % 1;
+    const a = i * 2.3;
+    const px = sx + Math.cos(a) * R * 0.9 * f;
+    const py = y - R * 0.6 * (1 - f) + Math.sin(a) * 20 * u + f * R * 0.45;
+    const cr = Math.max(4, 11 * k * (1 - f * 0.3));
+    const sq = Math.abs(Math.cos(t * 6 + i));
+    ctx.globalAlpha = 1 - f * 0.5;
+    ctx.fillStyle = '#FACC15';
+    ctx.strokeStyle = '#B45309';
+    ctx.lineWidth = Math.max(1.5, cr * 0.2);
+    ctx.beginPath();
+    ctx.ellipse(px, py, cr * (0.25 + 0.75 * sq), cr, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** ai: シアン＆ゴールドの幾何学ホログラムがパルスのように広がる */
+function drawHoloPulse({ ctx, v, sx, y, k, e, time: t }: AttackArgs): void {
+  const u = v.u;
+  const R = (50 + 180 * e) * u * (0.6 + k * 0.4);
+  ctx.save();
+  ctx.translate(sx, y);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineJoin = 'round';
+  // 多角形パルス（三角・六角・八角が交互に回転）
+  for (let i = 0; i < 3; i++) {
+    const f = (e * 1.1 + i * 0.3) % 1;
+    const r = R * (0.3 + 0.7 * f);
+    const sides = 3 + i * 3 - (i === 2 ? 1 : 0);
+    ctx.strokeStyle = `rgba(${i % 2 ? '250,204,21' : '34,211,238'},${0.9 * (1 - f)})`;
+    ctx.lineWidth = Math.max(2.5, 6 * k * (1 - f * 0.4));
+    ctx.beginPath();
+    for (let j = 0; j <= sides; j++) {
+      const a = (j / sides) * Math.PI * 2 + t * (i % 2 ? -1 : 1);
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r * 0.55;
+      if (j === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+  // 中心のコア
+  const gr = ctx.createRadialGradient(0, 0, 2, 0, 0, 30 * k);
+  gr.addColorStop(0, 'rgba(255,255,255,0.95)');
+  gr.addColorStop(0.5, 'rgba(34,211,238,0.5)');
+  gr.addColorStop(1, 'rgba(34,211,238,0)');
+  ctx.fillStyle = gr;
+  ctx.beginPath();
+  ctx.arc(0, 0, 30 * k, 0, Math.PI * 2);
+  ctx.fill();
+  // 周回するゴールドの粒
+  for (let i = 0; i < 10; i++) {
+    const a = i * 0.63 + t * 1.5;
+    const f = (t * 1.2 + i / 10) % 1;
+    ctx.globalAlpha = 1 - f;
+    ctx.fillStyle = i % 2 ? '#FDE047' : '#67E8F9';
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * R * f, Math.sin(a) * R * 0.55 * f, Math.max(2, 5 * k), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }

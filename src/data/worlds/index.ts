@@ -5,8 +5,9 @@ import { ANCIENT } from './ancient';
 import { MYTH } from './myth';
 import { PREHISTORIC } from './prehistoric';
 import { UNDERGROUND } from './underground';
+import { FUTURE } from './future';
 
-export const WORLDS: WorldDef[] = [MEDIEVAL, ANCIENT, MYTH, PREHISTORIC, UNDERGROUND];
+export const WORLDS: WorldDef[] = [MEDIEVAL, ANCIENT, MYTH, PREHISTORIC, UNDERGROUND, FUTURE];
 export const DEFAULT_WORLD: WorldDef = MEDIEVAL;
 
 /** 全ワールドのステージを並び順に平坦化したもの */
